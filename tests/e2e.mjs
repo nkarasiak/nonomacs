@@ -546,7 +546,28 @@ try {
   step = 'help dialog';
   await page.keyboard.press('?');
   assert.equal(await page.locator('#help').isVisible(), true);
-  assert.ok((await page.locator('#keys dt').count()) > 25);
+  // terminal help (D44): a menu bar About / Keys, a terminal-session About, a keyboard map
+  assert.deepEqual(await page.locator('#help [role=tab]').allTextContents(), ['About', 'Keys'], 'two tabs, named only (no F1 / F2)');
+  assert.equal(await page.locator('#helpAbout').isVisible(), true, 'opens on About');
+  assert.equal(await page.locator('#helpKeys').isVisible(), false);
+  await page.keyboard.press('k');
+  assert.equal(await page.locator('#helpKeys').isVisible(), true, 'k: the Keys tab');
+  assert.equal(await page.locator('#helpAbout').isVisible(), false);
+  assert.equal(await page.evaluate(() => document.body.classList.contains('quiet') || document.body.classList.contains('drawer-info')), false, 'keys in the dialog do not reach the viewer');
+  assert.ok((await page.locator('#keyList li').count()) > 25, 'every shortcut is listed');
+  const lit = await page.locator('#kbd .key.lit').evaluateAll((ks) => ks.map((k) => k.textContent));
+  for (const k of ['Esc', 'F1', '1', '0', '-', '=', 'R', 'T', 'I', 'O', 'A', 'D', 'F', 'H', 'B', 'M', 'C', '/', 'Enter', 'Shift', 'Ctrl', 'Alt', 'Home', 'End', 'PgUp', 'PgDn', '←', '→', '↑', '↓'])
+    assert.ok(lit.includes(k), `key ${k} is lit`);
+  for (const k of ['Q', 'W', 'Z', 'F5']) assert.ok(!lit.includes(k), `key ${k} is not used, not lit`);
+  await page.locator('#kbd .key.lit', { hasText: /^R$/ }).hover();
+  assert.match(await page.locator('#kbdStatus').textContent(), /Rotate right.*Rotate left/, 'pointing at R tells what it does');
+  await page.locator('#keyList li', { hasText: 'Histogram' }).hover();
+  assert.deepEqual(await page.locator('#kbd .key.hl').allTextContents(), ['H', 'Shift', 'Shift'], 'pointing at a shortcut lights its keys');
+  await page.keyboard.press('a');
+  assert.equal(await page.locator('#helpAbout').isVisible(), true, 'a: back to About');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#helpKeys').isVisible(), true, '→ switches tabs');
+  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#help').isVisible(), false);
   assert.equal(await page.evaluate(() => document.body.classList.contains('viewing')), true, 'Esc closed the dialog only');
@@ -554,10 +575,10 @@ try {
   step = 'about: who makes it, the version, the source and the app (D35)';
   await page.keyboard.press('?');
   const about = await page.evaluate(() => ({
-    text: document.querySelector('#about').textContent,
-    links: [...document.querySelectorAll('#about a')].map((a) => a.href),
+    text: document.querySelector('#helpAbout').textContent,
+    links: [...document.querySelectorAll('#helpAbout a')].map((a) => a.href),
   }));
-  assert.match(about.text, /Nicolas Karasiak/);
+  assert.match(about.text, /Made by Nicolas Karasiak, and Claude/);
   assert.match(about.text, /dev/, 'the version (dev when run locally)');
   for (const u of ['https://github.com/nkarasiak/nonomacs', 'https://nkarasiak.github.io/nonomacs/', 'https://nomacs.org/', 'https://github.com/nkarasiak/nonomacs/issues'])
     assert.ok(about.links.includes(u), `link ${u}`);
@@ -566,6 +587,9 @@ try {
   await page.waitForFunction(() => document.body.classList.contains('home'));
   await page.click('#homeBar [data-act="help"]');
   assert.equal(await page.locator('#help').isVisible(), true, 'the folder page opens it too');
+  await page.click('#help .xc');
+  assert.equal(await page.locator('#help').isVisible(), false, 'the Close item closes it');
+  await page.click('#homeBar [data-act="help"]');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.body.classList.contains('viewing') && window.nonomacs.S.bmp);

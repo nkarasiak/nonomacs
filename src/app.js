@@ -947,7 +947,7 @@ const KEYS = [
   [['A'], 'smooth', 'Smooth / sharp pixels when magnified', 'v'], [['B'], 'checker', 'Transparency pattern', 'v'],
   [['Ctrl+D'], 'sync', 'Sync zoom and pan with other tabs'], [['Ctrl+F'], 'filter', 'Filter by name'],
   [['Ctrl+O'], 'openFiles', 'Open images'], [['Ctrl+Shift+O'], 'openDir', 'Open folder'],
-  [['Ctrl+Alt+C'], 'copyColor', 'Copy the colour under the cursor', 'v'], [['?', 'F1'], 'help', 'This list'],
+  [['Ctrl+Alt+C'], 'copyColor', 'Copy the colour under the cursor', 'v'], [['?', 'F1'], 'help', 'This window'],
 ];
 const PAN = { 'Ctrl+ArrowLeft': 'panLeft', 'Ctrl+ArrowRight': 'panRight', 'Ctrl+ArrowUp': 'panUp', 'Ctrl+ArrowDown': 'panDown' };
 const keymap = new Map();
@@ -977,8 +977,71 @@ addEventListener('keydown', (e) => {
 for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => act[b.dataset.act]());
 
 // help dialog from the same table
-const kd = $('#keys');
-for (const [keys, , text] of KEYS) kd.append(el('dt', '', keys.map((k) => k.replace('Arrow', '')).join(' ')), el('dd', '', text));
+// ---------- help: About and Keys (D44); the keyboard and the list come from KEYS ----------
+{
+  const NAME = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', PageUp: 'PgUp', PageDown: 'PgDn', Escape: 'Esc', '+': '=', '?': '/' };
+  const caps = (k) => { // 'Ctrl+Shift+O' -> ['Ctrl', 'Shift', 'O'] as printed on the keyboard
+    const parts = k === '+' ? ['+'] : k.split('+'), base = parts.pop();
+    return [...parts, ...(base === '?' ? ['Shift'] : []), NAME[base] || base];
+  };
+  const label = (k) => k.replace(/Arrow(Left|Right|Up|Down)/g, (m) => NAME[m]).replace('PageUp', 'PgUp').replace('PageDown', 'PgDn').replace('Escape', 'Esc');
+  const print = (keys) => { // 'Ctrl+← Ctrl+→ Ctrl+↑ Ctrl+↓' -> 'Ctrl+←→↑↓'
+    const ls = keys.map(label);
+    return ls.length > 1 && ls.every((k) => /^Ctrl\+.$/.test(k)) ? `Ctrl+${ls.map((k) => k.slice(5)).join('')}` : ls.join(' ');
+  };
+  const rows = KEYS.map(([keys, , text]) => ({ keys: print(keys), text, caps: new Set(keys.flatMap(caps)) }));
+  const used = new Set(rows.flatMap((r) => [...r.caps]));
+  // a 15-unit main block and the navigation keys beside it; [label, width in key units], '' is a gap
+  const F = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => [`F${a + i}`]);
+  const MAIN = [
+    [['Esc'], ['', 1], ...F(1, 4), ['', 0.5], ...F(5, 8), ['', 0.5], ...F(9, 12)],
+    [...'`1234567890-='].map((c) => [c]).concat([['⌫', 2]]),
+    [['Tab', 1.5], ...[...'QWERTYUIOP[]'].map((c) => [c]), ['\\', 1.5]],
+    [['Caps', 1.75], ...[..."ASDFGHJKL;'"].map((c) => [c]), ['Enter', 2.25]],
+    [['Shift', 2.25], ...[...'ZXCVBNM,./'].map((c) => [c]), ['Shift', 2.75]],
+    [['Ctrl', 1.5], ['Alt', 1.5], [' ', 9], ['Alt', 1.5], ['Ctrl', 1.5]],
+  ];
+  const SIDE = [[], [], [['', 1], ['Home'], ['PgUp']], [['', 1], ['End'], ['PgDn']], [['', 1], ['', 1], ['↑']], [['', 1], ['←'], ['↓'], ['→']]];
+  const status = $('#kbdStatus'), idle = () => { status.textContent = 'Point at a key to see what it does'; };
+  const light = (set) => { for (const k of $('#kbd').querySelectorAll('.key')) k.classList.toggle('hl', set.has(k.textContent)); };
+  const box = (tag, cls, ...kids) => { const e = el(tag, cls); e.append(...kids); return e; };
+  const key = ([t, w = 1]) => {
+    if (!t) { const g = el('span', 'sp'); g.style.setProperty('--w', w); return g; }
+    const on = used.has(t), k = el(on ? 'button' : 'span', on ? 'key lit' : 'key', t);
+    k.style.setProperty('--w', w);
+    if (!on) return k;
+    k.type = 'button';
+    k.onmouseenter = k.onfocus = () => {
+      light(new Set([t]));
+      status.replaceChildren(...rows.filter((r) => r.caps.has(t)).flatMap((r, i) => [...(i ? [el('i', '', ' · ')] : []), el('b', '', r.keys), r.text]));
+    };
+    k.onmouseleave = k.onblur = () => { light(new Set()); idle(); };
+    return k;
+  };
+  const block = (spec, cls) => box('div', cls, ...spec.map((row) => box('div', 'kr2', ...row.map(key))));
+  $('#kbd').append(block(MAIN, 'kmain'), block(SIDE, 'kside'));
+  $('#keyList').append(...rows.map((r) => {
+    const li = box('li', '', el('b', '', r.keys), el('span', '', r.text));
+    li.onmouseenter = () => light(r.caps); li.onmouseleave = () => light(new Set());
+    return li;
+  }));
+  idle();
+
+  const tabs = [...document.querySelectorAll('#help [role=tab]')];
+  const pick = (i, focus) => tabs.forEach((t, j) => {
+    t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1;
+    $(`#${t.getAttribute('aria-controls')}`).hidden = i !== j; // shown again, the About session types itself anew
+    if (focus && i === j) t.focus();
+  });
+  tabs.forEach((t, i) => { t.onclick = () => pick(i); });
+  $('#help').addEventListener('keydown', (e) => { // the dialog's own keys; Esc closes it (native)
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const cur = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+    const hot = tabs.findIndex((t) => t.dataset.key === e.key.toLowerCase());
+    if (hot >= 0) { e.preventDefault(); pick(hot, true); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pick((cur + 1) % tabs.length, true); }
+  });
+}
 
 // ---------- panels and controls ----------
 function togglePanel(name) { settings[name] = !settings[name]; save(); panelUi(); }

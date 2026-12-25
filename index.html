@@ -113,16 +113,36 @@
 <div id="drop" hidden>Drop to open</div>
 
 <div id="update" class="ask" role="dialog" aria-label="Update" hidden><span></span><button class="btn primary"></button><button class="close" aria-label="Later" title="Later">×</button></div>
-<dialog id="help" aria-labelledby="helpTitle">
-  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
-  <section id="about" aria-label="About nonomacs">
-    <div class="brand"><span class="logo" aria-hidden="true"></span>nonomacs <span id="version" class="mono"></span></div>
-    <p>A fast image viewer for the browser, inspired by <a href="https://nomacs.org/" target="_blank" rel="noopener">nomacs</a>. Your images are opened on your device and never uploaded.</p>
-    <p class="muted">Made by Nicolas Karasiak · <a href="https://github.com/nkarasiak/nonomacs" target="_blank" rel="noopener">Source code</a> · <a href="https://nkarasiak.github.io/nonomacs/" target="_blank" rel="noopener">App page</a> · <a href="https://github.com/nkarasiak/nonomacs/issues" target="_blank" rel="noopener">Report a problem</a></p>
-  </section>
-  <h2 id="helpTitle">Keyboard shortcuts</h2>
-  <p class="muted">Close to nomacs' own keys. The browser keeps F5, F11, Ctrl+T/W/N and Alt+arrows.</p>
-  <dl id="keys"></dl>
+<dialog id="help" aria-label="About nonomacs and its shortcuts">
+  <!-- terminal help (D44): an htop-style menu bar, a terminal-session About, a keyboard map -->
+  <div class="mbar mono" role="tablist" aria-label="Help">
+    <button id="tabAbout" role="tab" aria-controls="helpAbout" aria-selected="true" data-key="a"><span><u>A</u>bout</span></button>
+    <button id="tabKeys" role="tab" aria-controls="helpKeys" aria-selected="false" tabindex="-1" data-key="k"><span><u>K</u>eys</span></button>
+    <span class="grow"></span>
+    <form method="dialog"><button class="xc" aria-label="Close"><i>Esc</i><span>Close</span></button></form>
+  </div>
+  <div id="helpAbout" class="pane term mono" role="tabpanel" aria-labelledby="tabAbout">
+    <pre class="art" aria-hidden="true">▄▄▄   ▄▄  ▄▄▄   ▄▄  ▄▄▄▄   ▄▄▄  ▄▄▄  ▄▄▄
+█  █ █  █ █  █ █  █ █ █ █  ▄▄█ █    ▀▄▄ 
+█  █ ▀▄▄▀ █  █ ▀▄▄▀ █ █ █ ▀▄▄█ ▀▄▄▄ ▄▄▄▀</pre>
+    <div class="ln" style="--i:0"><span class="pr">$</span> nonomacs --version</div>
+    <div class="ln out" style="--i:1">nonomacs <span id="version"></span></div>
+    <div class="ln" style="--i:3"><span class="pr">$</span> nonomacs --about</div>
+    <div class="ln out" style="--i:4">A fast image viewer for the browser, inspired by <a href="https://nomacs.org/" target="_blank" rel="noopener">nomacs</a>.</div>
+    <div class="ln out" style="--i:5">Your images are opened on your device and never uploaded.</div>
+    <div class="ln out" style="--i:6">Made by Nicolas Karasiak, and Claude.</div>
+    <div class="ln" style="--i:8"><span class="pr">$</span> nonomacs --links</div>
+    <div class="ln out" style="--i:9"><span class="lk">Source</span><a href="https://github.com/nkarasiak/nonomacs" target="_blank" rel="noopener">github.com/nkarasiak/nonomacs</a></div>
+    <div class="ln out" style="--i:10"><span class="lk">App</span><a href="https://nkarasiak.github.io/nonomacs/" target="_blank" rel="noopener">nkarasiak.github.io/nonomacs/</a></div>
+    <div class="ln out" style="--i:11"><span class="lk">Report a problem</span><a href="https://github.com/nkarasiak/nonomacs/issues" target="_blank" rel="noopener">github.com/nkarasiak/nonomacs/issues</a></div>
+    <div class="ln" style="--i:13"><span class="pr">$</span> <span class="cur"></span></div>
+  </div>
+  <div id="helpKeys" class="pane" role="tabpanel" aria-labelledby="tabKeys" hidden>
+    <div id="kbd" class="kb mono" aria-hidden="true"></div>
+    <div id="kbdStatus" class="st mono" aria-live="polite"></div>
+    <ul id="keyList" class="ls mono" aria-label="Keyboard shortcuts"></ul>
+    <p class="muted hint">Close to nomacs' own keys. The browser keeps F5, F11, Ctrl+T/W/N and Alt+arrows.</p>
+  </div>
 </dialog>
 
 <input id="dirInput" type="file" webkitdirectory multiple hidden>

@@ -474,3 +474,27 @@ A held key paints 61 images in 2 s.
 
   It failed on the old code, and the errored mode failed before its fix.
 - **Review:** the "old image after returning from the grid" finding doesn't happen. A refresh leaves `S.idx` at −1, and `openViewer(i)` drops the old picture when `i !== S.idx`. The test now guards it.
+
+**D44. The terminal help window (user: B "is great, just remove the F1 and F2 text"; content from round 2 C).**
+
+- **Top bar:** **About** and **Keys** with underlined letters, the active one in amber reverse video, and `Esc Close` on the right. The F1 / F2 labels are gone. The keys: a / k, ← →, click; Esc closes.
+- **About:** the pixel wordmark, then a short terminal session:
+  - `--version`, with the deploy version linked to its commit;
+  - `--about`, ending "Made by Nicolas Karasiak, and Claude.";
+  - `--links`: Source, App, Report a problem.
+
+  It types itself in over about 1 s each time the tab is shown, and appears at once with reduced motion.
+- **Keys:** a drawn keyboard with every key nonomacs uses lit, built from `KEYS`, so it can't drift from the real shortcuts.
+  - Pointing at or focusing a key tells what it does (R: "Rotate right · Shift+R Rotate left").
+  - Pointing at a list row lights its keys.
+  - The full list sits below in two columns.
+- **On a phone:** the list alone, in one column, with a smaller wordmark.
+- The dialog keeps its own keys: a / k / ← → don't reach the viewer.
+- **Test:**
+  - the tabs are named only About / Keys;
+  - a / k / → switch tabs;
+  - keys in the dialog don't act in the viewer;
+  - every used key is lit and unused keys are not;
+  - pointing at R or at the Histogram row;
+  - the credit text, version and links;
+  - the Close item closes the window.
