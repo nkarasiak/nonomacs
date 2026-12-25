@@ -630,9 +630,12 @@ function markStrip(cur) {
   cur.thumbEl?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
+const stripX = el('button', 'strip-x', '×'); // closes the thumbnails (D63)
+stripX.title = 'Hide the thumbnails (Shift+T)'; stripX.setAttribute('aria-label', stripX.title);
+stripX.onclick = () => togglePanel('strip');
 function renderStrip() {
   const strip = $('#strip');
-  strip.replaceChildren(...S.list.map((it) => {
+  strip.replaceChildren(stripX, ...S.list.map((it) => {
     if (!it.thumbEl) {
       const b = el('button', 'thumb');
       b.title = it.name; b.setAttribute('aria-label', it.name);
@@ -792,15 +795,13 @@ addEventListener('pointermove', (e) => {
   if (!S.viewing || e.pointerType !== 'mouse' || pointers.size) return; // not while panning
   const b = document.body.classList, y = e.clientY;
   if (y >= $('#bar').offsetHeight + EDGE) b.remove('show-top');
-  if (y <= innerHeight - $('#strip').offsetHeight - EDGE) b.remove('show-bottom');
-  const edge = y <= TOUCH ? 'show-top' : settings.strip && y >= innerHeight - 1 - TOUCH ? 'show-bottom' : '';
+  const edge = y <= TOUCH ? 'show-top' : ''; // only the toolbar comes from an edge; Shift+T shows the thumbnails (D63)
   clearTimeout(dwellTimer);
   if (edge && !b.contains(edge)) dwellTimer = setTimeout(() => b.add(edge), DWELL);
   b.remove('idle'); clearTimeout(cursorTimer); cursorTimer = setTimeout(() => { if (!pointers.size) b.add('idle'); }, 1800); // never during a drag
 });
 document.addEventListener('mouseout', (e) => { if (!e.relatedTarget) { clearTimeout(dwellTimer); document.body.classList.remove('show-top', 'show-bottom'); } }); // left the window
-$('#bar').addEventListener('focusin', wake); $('#strip').addEventListener('focusin', () => document.body.classList.add('show-bottom'));
-$('#strip').addEventListener('focusout', (e) => { if (!e.currentTarget.contains(e.relatedTarget) && !e.currentTarget.matches(':hover')) document.body.classList.remove('show-bottom'); }); // Tab must not land on hidden controls
+$('#bar').addEventListener('focusin', wake);
 stage.addEventListener('pointerdown', (e) => { tap = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; });
 stage.addEventListener('pointerup', (e) => { // touch has no hover: a tap shows or hides the controls
   if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 8 && performance.now() - tap.t < 300) toggleChrome();
@@ -946,8 +947,8 @@ const KEYS = [
   [['Ctrl+ArrowLeft', 'Ctrl+ArrowRight', 'Ctrl+ArrowUp', 'Ctrl+ArrowDown'], null, 'Pan', 'v'],
   [['Enter'], 'enter', 'Open image / full screen'], [['Escape'], 'escape', 'Back: image → folder → start'], [['T'], 'grid', 'Grid ↔ viewer'],
   [['R'], 'rotCw', 'Rotate right', 'v'], [['Shift+R'], 'rotCcw', 'Rotate left', 'v'], [['Shift+F'], 'flip', 'Flip horizontally', 'v'],
-  [['F'], 'fullscreen', 'Full screen'], [['M'], 'pin', 'Show toolbar and thumbnails', 'v'], [['I'], 'info', 'Details panel'],
-  [['Shift+T'], 'strip', 'Thumbnail strip', 'v'], [['H'], 'quiet', 'Hide all the info (image only)', 'v'], [['Shift+H'], 'hist', 'Histogram'], [['Shift+I'], 'file', 'File info'], [['O'], 'overview', 'Zoom overview', 'v'],
+  [['F'], 'fullscreen', 'Full screen'], [['M'], 'pin', 'Keep the toolbar shown', 'v'], [['I'], 'info', 'Details panel'],
+  [['Shift+T'], 'strip', 'Thumbnails: show / hide', 'v'], [['H'], 'quiet', 'Hide all the info (image only)', 'v'], [['Shift+H'], 'hist', 'Histogram'], [['Shift+I'], 'file', 'File info'], [['O'], 'overview', 'Zoom overview', 'v'],
   [['A'], 'smooth', 'Smooth / sharp pixels when magnified', 'v'], [['B'], 'checker', 'Transparency pattern', 'v'],
   [['Ctrl+F'], 'filter', 'Filter by name'],
   [['Ctrl+O'], 'openFiles', 'Open images'], [['Ctrl+Shift+O'], 'openDir', 'Open folder'],

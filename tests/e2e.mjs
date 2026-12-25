@@ -60,23 +60,27 @@ try {
   await page.mouse.move(700, 30); await settleBars();
   assert.equal((await shown()).top, true, 'stays while the cursor is on it');
   await page.mouse.move(700, 897); await settleBars();
-  assert.deepEqual(await shown(), { top: false, bottom: false }, 'bottom edge: no thumbnails by default');
-  await page.keyboard.press('Shift+T');
-  await page.mouse.move(700, 450); await page.mouse.move(700, 897); await settleBars();
-  assert.deepEqual(await shown(), { top: false, bottom: true }, 'Shift+T on: the strip comes from the bottom edge');
-  await page.keyboard.press('Shift+T');
+  assert.deepEqual(await shown(), { top: false, bottom: false }, 'bottom edge: nothing, no thumbnails by default');
+  await page.mouse.move(700, 450); await page.keyboard.press('Shift+T'); await settleBars();
+  assert.deepEqual(await shown(), { top: false, bottom: true }, 'Shift+T: the thumbnails show (D63)');
+  const above = await page.evaluate(() => { const t = document.querySelector('#strip').getBoundingClientRect(), c = document.querySelector('#stage').getBoundingClientRect(); return [Math.round(t.top - c.bottom), window.nonomacs.S.view.vh === Math.round(t.top - c.top), Math.round(t.bottom) === innerHeight]; });
+  assert.deepEqual(above, [0, true, true], 'the image sits above them, uncovered');
+  await page.mouse.move(720, 460); await page.waitForTimeout(2600);
+  assert.equal((await shown()).bottom, true, 'they stay: no fading');
+  await page.click('#strip .strip-x'); await settleBars();
+  assert.deepEqual([(await shown()).bottom, await page.evaluate(() => document.body.classList.contains('no-strip'))], [false, true], '× closes them');
   await page.mouse.move(400, 2); await settleBars(); await page.mouse.move(400, 24); await page.click('[data-act="next"]'); await page.click('[data-act="prev"]');
   await page.selectOption('#keepZoom', 'same-size');
   await page.mouse.move(700, 450); await page.mouse.move(720, 460);
   await page.waitForTimeout(2600);
   assert.deepEqual(await shown(), { top: false, bottom: false }, 'controls fade after a toolbar click');
   await page.keyboard.press('m'); await page.waitForTimeout(2300);
-  assert.deepEqual(await shown(), { top: true, bottom: true }, 'M pins the toolbar and the strip');
+  assert.deepEqual(await shown(), { top: true, bottom: false }, 'M pins the toolbar only (D63)');
   const between = await page.evaluate(() => {
-    const b = document.querySelector('#bar').getBoundingClientRect(), t = document.querySelector('#strip').getBoundingClientRect(), c = document.querySelector('#stage').getBoundingClientRect();
-    return { top: Math.round(c.top - b.bottom), bottom: Math.round(t.top - c.bottom), vh: window.nonomacs.S.view.vh, want: Math.round(t.top - b.bottom) };
+    const b = document.querySelector('#bar').getBoundingClientRect(), c = document.querySelector('#stage').getBoundingClientRect();
+    return { top: Math.round(c.top - b.bottom), bottom: Math.round(innerHeight - c.bottom), vh: window.nonomacs.S.view.vh, want: Math.round(innerHeight - b.bottom) };
   });
-  assert.deepEqual(between, { top: 0, bottom: 0, vh: between.want, want: between.want }, 'M: the image area sits between the bars (D40)');
+  assert.deepEqual(between, { top: 0, bottom: 0, vh: between.want, want: between.want }, 'M: the image area sits under the toolbar (D40)');
   await page.keyboard.press('m'); await settleBars();
   assert.deepEqual(await shown(), { top: false, bottom: false }, 'M again puts them away');
   assert.deepEqual(await page.evaluate(() => [window.nonomacs.S.view.vw, window.nonomacs.S.view.vh]), [area.w, area.h], 'M off: the whole window again');
@@ -636,7 +640,7 @@ try {
     await window.nonomacs.openFiles(Array.from({ length: 40 }, (_, i) => new File([b], `s${String(i).padStart(2, '0')}.jpg`, { type: 'image/jpeg' })));
   });
   await page.waitForFunction(() => window.nonomacs.S.list.length === 40 && document.body.classList.contains('viewing'));
-  await page.keyboard.press('m');
+  await page.keyboard.press('Shift+T'); // the thumbnails have their own key; M is the toolbar only (D63)
   await page.waitForTimeout(400);
   const strip = await page.evaluate(() => {
     const s = document.querySelector('#strip'), r = s.getBoundingClientRect();
@@ -650,7 +654,7 @@ try {
   await page.mouse.wheel(0, 300);
   await page.waitForTimeout(200);
   assert.ok((await page.evaluate(() => document.querySelector('#strip').scrollLeft)) > left0, 'the wheel scrolls the strip sideways');
-  await page.keyboard.press('m');
+  await page.keyboard.press('Shift+T');
 
   step = 'stepping through images of mixed sizes: only the current thumbnail changes, no blinking neighbours';
   await page.evaluate(async () => {
@@ -658,7 +662,7 @@ try {
     await window.nonomacs.openFiles(await Promise.all(Array.from({ length: 10 }, (_, i) => mk(i))));
   });
   await page.waitForFunction(() => window.nonomacs.S.list.length === 10 && window.nonomacs.S.bmp && window.nonomacs.S.all.every((x) => x.width));
-  await page.keyboard.press('m'); await page.waitForTimeout(300);
+  await page.keyboard.press('Shift+T'); await page.waitForTimeout(300);
   await page.evaluate(() => {
     window.__touched = new Set();
     window.__mo = new MutationObserver((ms) => { for (const m of ms) if (m.attributeName === 'class') window.__touched.add(m.target.item?.name); });
@@ -671,7 +675,7 @@ try {
     seen.push(await page.evaluate(() => window.nonomacs.S.item.name));
   }
   assert.deepEqual(await page.evaluate(() => { window.__mo.disconnect(); return [...window.__touched].sort(); }), seen.sort(), 'only the thumbnails stepped through changed');
-  await page.keyboard.press('m');
+  await page.keyboard.press('Shift+T');
 
   step = 'a changed default reaches people who saved settings before (D37)';
   await page.evaluate(() => localStorage.setItem('nonomacs.settings', JSON.stringify({ strip: true, smooth: true }))); // saved by an older version

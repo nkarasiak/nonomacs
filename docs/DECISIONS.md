@@ -719,3 +719,16 @@ A held key paints 61 images in 2 s.
 - **The zoom level** in the viewer bar is amber bold text, no longer an amber block.
 - **The folder bar logo** is 5 px, about as tall as the folder name.
 - **Tests:** none of these prompts is left; the zoom has no background and amber text; the logo is at most 16 px tall.
+
+**D63. Thumbnails: their own key and a close button; M is the toolbar only (user: "I want to be able to close the thumbnail bar … hiding the thumbnail, then add a shortcut only for that. And keep only the top toolbar").**
+
+- **Thumbnails:** hidden by default, as before. Shift+T now shows them, and they stay. They take their own row under the photo, which is no longer covered.
+  - A × at the left end of the bar closes them. Shift+T closes them too.
+- **M:** keeps only the top toolbar shown, with the photo under it (D40).
+- **Bottom edge:** brings nothing up any more. Only the top edge reveals the toolbar.
+- Key list: "M Keep the toolbar shown", "Shift+T Thumbnails: show / hide".
+- **Tests:**
+  - the bottom edge shows nothing; Shift+T shows the thumbnails, under the photo and touching the window bottom, and they don't fade;
+  - × closes them;
+  - M shows the toolbar alone, with the photo between it and the window bottom;
+  - the thumbnail scrolling and no-blink steps use Shift+T.
