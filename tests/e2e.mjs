@@ -64,9 +64,13 @@ try {
   await page.keyboard.press('i');
   assert.equal(await page.locator('#info').isVisible(), false, 'I closes it');
   await page.keyboard.press('f');
+  await page.waitForFunction(() => !!document.fullscreenElement);
+  await page.mouse.move(600, 450); await settleBars();
+  assert.deepEqual(await shown(), { top: false, bottom: false }, 'F: full screen, image only');
   await page.mouse.move(600, 10); await settleBars();
-  assert.deepEqual(await shown(), { top: false, bottom: false }, 'F: nothing appears, even at the edge');
+  assert.deepEqual(await shown(), { top: true, bottom: false }, 'F: the toolbar still comes from the edge (D31)');
   await page.keyboard.press('f');
+  await page.waitForFunction(() => !document.fullscreenElement);
   const fails2 = [];
   const check2 = async (name, fn) => { try { await fn(); } catch (e) { fails2.push(`${name}: ${e.message}`); } };
   await check2('a toolbar that wraps stays reachable', async () => {

@@ -32,8 +32,6 @@ body.home.no-info, body.home:not(.has-folder) { --info: 0px; }
 body.home.no-info #info, body.home:not(.has-folder) #info { display: none; }
 body.no-strip #strip { display: none !important; }
 body.no-hist #histBox, body.no-file #fileBox, body.no-exif #exifBox { display: none; }
-body.bare { --info: 0px; }
-body.bare #info, body.bare #bar, body.bare #strip { display: none !important; }
 
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; background: none; border: 0; padding: 0; color: var(--text); }
 .brand.big { font-size: 28px; gap: 12px; justify-content: center; }

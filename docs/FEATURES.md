@@ -53,7 +53,7 @@ v1 was built on 2026-12-25. What it covers and what was measured are in ROADMAP.
 | Metadata / EXIF panel (M) | yes | our own small JPEG EXIF reader | v1 |
 | File info: name, size, dimensions, date, index (I) | yes | yes | v1 |
 | Histogram RGB + luminance (H) | yes | canvas, on a smaller copy of the image | v1 |
-| Hide all panels (F), full screen (F11, Enter); double-click zooms (D29) | yes | Fullscreen API | v1 |
+| Full screen (F, Enter; bars still come from the edges, D31); double-click zooms (D29) | yes | Fullscreen API | v1 |
 | Settings panel (Ctrl+Shift+P), kept in `localStorage` | yes | yes | v1 |
 | Shortcut help overlay | shortcut editor (Ctrl+K) | read-only list | v1 |
 | Notes / comments (N) | stored in metadata | — | later |

@@ -282,3 +282,16 @@ A held key paints 61 images in 2 s.
   - hidden under the toolbar.
 
   It failed on the old code.
+
+**D31. F is real full screen; the separate "hide all" mode is gone (user's choice).**
+
+- F (and Enter) toggle the browser's full screen. In full screen the bars still come from the edges, and M still pins them.
+- That leaves two ideas instead of three: full screen or not, and bars pinned or not.
+- The `bare` setting, its CSS and its key are removed.
+- **Test:** F enters full screen with the image alone, the toolbar comes from the top edge, and F exits. It failed on the old code.
+- **Speed after D29 to D31** (24 MP, software rendering), key press to frame:
+  - at fit: 7.4 to 9.7 ms;
+  - zoomed 69 %: about 17.6 ms, the same with and without the caption;
+  - zoomed 262 %: about 10 ms.
+
+  A held key paints 59 images in 2 s.

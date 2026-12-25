@@ -13,7 +13,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const DEFAULTS = {
   keepZoom: V.KEEP.SAME_SIZE, sync: false, smooth: false, checker: true, loop: true,
   sort: 'name', desc: false, group: true, tile: 160,
-  info: true, strip: true, overview: true, hist: true, file: true, exif: true, bare: false,
+  info: true, strip: true, overview: true, hist: true, file: true, exif: true,
   dInfo: false, pin: false, // viewer: details drawer closed, bars not pinned: the image comes first (D25, D26)
 };
 const settings = { ...DEFAULTS };
@@ -676,7 +676,7 @@ stage.addEventListener('pointermove', (e) => {
 // ---------- focus on content: the controls float over the image and fade when idle (D25) ----------
 let idleTimer = 0, tap = null;
 function wake() {
-  if (!S.viewing || settings.bare) return;
+  if (!S.viewing) return;
   document.body.classList.add('chrome'); document.body.classList.remove('idle');
   clearTimeout(idleTimer); idleTimer = setTimeout(sleep, 1800);
 }
@@ -844,7 +844,6 @@ const act = {
   checker: () => { settings.checker = !settings.checker; save(); draw(); },
   pin: () => togglePanel('pin'), info: () => togglePanel(S.viewing ? 'dInfo' : 'info'), strip: () => togglePanel('strip'),
   hist: () => togglePanel('hist'), file: () => togglePanel('file'), overview: () => { settings.overview = !settings.overview; save(); draw(); },
-  bare: () => togglePanel('bare'),
   filter: () => { $('#filter').focus(); $('#filter').select(); },
   openDir: pickDir, openFiles: pickFiles,
   copyColor: () => { if (lastHex) navigator.clipboard?.writeText(lastHex).then(() => toast(`Copied ${lastHex}`), () => {}); },
@@ -873,7 +872,7 @@ const KEYS = [
   [['Ctrl+ArrowLeft', 'Ctrl+ArrowRight', 'Ctrl+ArrowUp', 'Ctrl+ArrowDown'], null, 'Pan', 'v'],
   [['Enter'], 'enter', 'Open image / full screen'], [['Escape'], 'escape', 'Back to the grid'], [['T'], 'grid', 'Grid ↔ viewer'],
   [['R'], 'rotCw', 'Rotate right', 'v'], [['Shift+R'], 'rotCcw', 'Rotate left', 'v'], [['Shift+F'], 'flip', 'Flip horizontally', 'v'],
-  [['F'], 'bare', 'Hide all panels'], [['M'], 'pin', 'Show toolbar and thumbnails', 'v'], [['I'], 'info', 'Details panel'],
+  [['F'], 'fullscreen', 'Full screen'], [['M'], 'pin', 'Show toolbar and thumbnails', 'v'], [['I'], 'info', 'Details panel'],
   [['Shift+T'], 'strip', 'Thumbnail strip', 'v'], [['H'], 'hist', 'Histogram'], [['Shift+I'], 'file', 'File info'], [['O'], 'overview', 'Zoom overview', 'v'],
   [['A'], 'smooth', 'Smooth / sharp pixels when magnified', 'v'], [['B'], 'checker', 'Transparency pattern', 'v'],
   [['Ctrl+D'], 'sync', 'Sync zoom and pan with other tabs'], [['Ctrl+F'], 'filter', 'Filter by name'],
@@ -919,8 +918,6 @@ function panelUi() {
   b.toggle('no-hist', !settings.hist); b.toggle('no-file', !settings.file);
   b.toggle('drawer-info', settings.dInfo);
   $('#infoBtn').setAttribute('aria-pressed', String(settings.dInfo));
-  b.toggle('bare', settings.bare);
-  if (settings.bare) b.remove('chrome');
   if (settings.hist && S.bmp) updateHistogram(S.bmp);
   if (S.item) renderInfo();
 }
