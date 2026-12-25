@@ -438,3 +438,11 @@ A held key paints 61 images in 2 s.
 - **B: tmux.** The tabs are a tmux status bar (`[nonomacs] 0:about* 1:shortcuts`). About and Shortcuts are box-drawn panes, the keys in amber caps.
 - **C: terminal session + keyboard map.** About: `$ nonomacs --version / --about / --links / --privacy`, typed in over about 1 s (none with reduced motion). Shortcuts: a drawn keyboard with the used keys lit; hovering or focusing a key shows its action, and a list below.
 - Waiting for the user's choice.
+
+**D43. Help window round 3: terminal-style tab switchers on C (user: "I love the C. But the button for shortcut is really not the good spirit of the terminal ui/ux, suggest 3 others. Also 'Made by Nicolas Karasiak, and Claude'").**
+
+- **Kept from round 2 C:** the wordmark, the About session and the keyboard map. The credit now reads "Made by Nicolas Karasiak, and Claude". Live at https://nkarasiak.github.io/nonomacs/mockups/help3/.
+- **A, prompt commands:** `$ nonomacs --about▮` and `$ nonomacs --keys`. The active one is bright with a block cursor. Choosing one re-types its output. Keys: 1/2, a/k, ← →.
+- **B, htop/mc menu bar:** `F1 About  F2 Keys` with underlined accelerators, the active one in reverse video, and `Esc Close` in place of ×. Keys: F1/F2, a/k, ← →.
+- **C, vim status line:** `-- ABOUT --  1:about  2:keys` at the bottom, plus a `:` command line (`:about`, `:keys`, `:q`). Keys: 1/2, a/k, q, ← →.
+- Waiting for the user's choice.
