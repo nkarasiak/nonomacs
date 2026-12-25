@@ -642,3 +642,8 @@ A held key paints 61 images in 2 s.
   - no top bar;
   - O opens the folder picker and ? the help;
   - in the reopen step, R reopens, with the command highlighted.
+
+**D56. Square corners everywhere (user: "For an old design, we must avoid round border etc").**
+
+- All 27 `border-radius` rules are removed. A global `*, *::before, *::after { border-radius: 0 }` also squares the browser's own controls: buttons, selects, fields, the dialog, pills, tiles, thumbnails, toasts, prompts and key caps.
+- **Test:** no element in the page has a non-zero border radius, checked with the dialog open. It failed on the old code (27 radii).

@@ -550,6 +550,8 @@ try {
     const ff = (q) => getComputedStyle(document.querySelector(q)).fontFamily;
     return [document.fonts.check('13px "IBM Plex Mono"'), /^"?IBM Plex Mono/.test(ff('body')), /^"?IBM Plex Mono/.test(ff('#helpAbout .out')), /Plex/.test(ff('#helpAbout .art')), [...document.querySelectorAll('*')].filter((e) => getComputedStyle(e).animationIterationCount === 'infinite').length];
   }), [true, true, true, false, 0], 'IBM Plex Mono everywhere but the wordmark; no blinking block (D54)');
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => getComputedStyle(e).borderRadius !== '0px').map((e) => e.id || e.className || e.tagName).slice(0, 8)),
+    [], 'square corners everywhere: an old design has no rounded borders (D56)');
   assert.equal(await page.locator('#helpAbout').isVisible(), true, 'opens on About');
   assert.equal(await page.locator('#helpKeys').isVisible(), false);
   await page.keyboard.press('k');
