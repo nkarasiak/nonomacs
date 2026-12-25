@@ -90,6 +90,13 @@ export function zoomToFit(st) {
   return level > 1 ? scaleAt(r, level, st.vw / 2, st.vh / 2) : r;
 }
 
+// Double-click: from fit, large images go to 100 % around the click and small ones fill the window;
+// from any other view, back to fit.
+export function toggleZoom(st, cx, cy) {
+  if (st.k !== 1 || st.tx || st.ty) return reset(st);
+  return fit(st).s < 1 ? setZoomLevel(st, 1, cx, cy) : zoomToFit(st);
+}
+
 // A new image is shown: nomacs' updateImageMatrix(keepZoom).
 export function setImage(st, iw, ih, mode = KEEP.SAME_SIZE) {
   const oldZoom = zoomLevel(st);

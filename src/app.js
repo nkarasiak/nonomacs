@@ -706,7 +706,11 @@ const up = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch =
 stage.addEventListener('pointerup', up);
 stage.addEventListener('pointercancel', up);
 stage.addEventListener('pointerleave', () => { $('#pixel').hidden = true; });
-stage.addEventListener('dblclick', toggleFullscreen);
+stage.addEventListener('dblclick', (e) => { // zoom, not full screen (Enter): D29
+  if (!S.bmp) return;
+  const r = stage.getBoundingClientRect();
+  S.view = V.toggleZoom(S.view, e.clientX - r.left, e.clientY - r.top); draw(true);
+});
 
 // pixel under the cursor, read from the original through a 1x1 canvas (D16)
 const px = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });

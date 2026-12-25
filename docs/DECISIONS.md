@@ -260,3 +260,12 @@ A held key paints 61 images in 2 s.
 - **Limits:**
   - A single image dropped on the page doesn't offer its folder yet (`getAsFileSystemHandle`).
   - Real Chrome permission prompts were not tested: headless storage is always granted.
+
+**D29. Double-click zooms instead of toggling full screen (user's choice).**
+
+- **From fit:**
+  - A large image goes to 100 % (actual pixels), with the clicked point kept under the cursor.
+  - A small image fills the window.
+- **From any other view:** back to fit.
+- Full screen stays on Enter. F becomes real full screen in D31.
+- Pure function `toggleZoom` in `view.js`. The unit test runs it over large, tall, small and window-sized images, at fit and zoomed. A browser check adds a real double-click and confirms there is no full screen.

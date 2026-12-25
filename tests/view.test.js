@@ -123,3 +123,23 @@ test('centerImage centres a small image and closes edge gaps of a large one', ()
   const moved = V.centerImage({ ...big, tx: big.tx + 1e4 });
   near(V.rect(moved).x, 0, 'left gap closed');
 });
+
+test('double-click zoom: fit -> 100 % at the click (large), fit -> fill (small), anything else -> fit', () => {
+  const cases = [
+    { size: BIG, want: 1 }, // 4000x3000 in 1000x800: actual pixels
+    { size: BIG2, want: 1 },
+    { size: SMALL, want: Math.min(1000 / 200, 800 / 100) }, // fills the window
+    { size: VIEW, want: 1 }, // already exactly the window: nothing to do
+  ];
+  for (const { size, want } of cases) {
+    const st = V.setImage(V.create(...VIEW), ...size, V.KEEP.NEVER);
+    const at = [300, 200], before = V.toImage(st, ...at);
+    const z = V.toggleZoom(st, ...at);
+    near(V.zoomLevel(z), want, `${size} level`);
+    if (want === 1 && size !== VIEW) { const after = V.toImage(z, ...at); near(after.x, before.x, `${size} x under click`); near(after.y, before.y, `${size} y under click`); }
+    const back = V.toggleZoom(z, 500, 400);
+    assert.deepEqual([back.k, back.tx, back.ty], [1, 0, 0], `${size} back to fit`);
+    const zoomed = inspect(st); // any user zoom: double-click returns to fit
+    assert.deepEqual([V.toggleZoom(zoomed, 10, 10).k, V.toggleZoom(zoomed, 10, 10).tx], [1, 0], `${size} zoomed -> fit`);
+  }
+});

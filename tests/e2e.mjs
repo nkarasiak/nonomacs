@@ -113,6 +113,14 @@ try {
   await page.keyboard.press('Control+0');
   assert.deepEqual(fails2, [], 'review of the minimal UI');
 
+  step = 'double-click zooms to 100 % and back to fit, without full screen (D29)';
+  await page.keyboard.press('Control+0');
+  await page.mouse.dblclick(500, 400);
+  assert.ok(Math.abs(await page.evaluate(() => window.nonomacs.V.zoomLevel(window.nonomacs.S.view)) - 1) < 1e-9, '100 %');
+  assert.equal(await page.evaluate(() => !!document.fullscreenElement), false, 'no full screen');
+  await page.mouse.dblclick(500, 400);
+  assert.equal((await view()).k, 1, 'back to fit');
+
   step = 'zoom in with the wheel and pan by dragging';
   const box = await page.locator('#stage').boundingBox();
   await page.mouse.move(box.x + 300, box.y + 200);
