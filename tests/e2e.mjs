@@ -717,6 +717,17 @@ try {
     await p2.click('#openMenu > summary');
     assert.equal(await p2.locator('#openFiles').isVisible(), true);
     if (shots) { await p2.click('#openMenu > summary'); await p2.screenshot({ path: `${shots}/10-folder-a.png` }); }
+
+    step = 'grid: pointing selects (the details follow), one click opens, a double-click opens without zooming (D47)';
+    await p2.locator('.tile', { hasText: 'mid.jpg' }).hover();
+    assert.equal(await p2.locator('.tile.sel span').textContent(), 'mid.jpg', 'pointing at a tile selects it');
+    await p2.locator('.tile', { hasText: 'old.jpg' }).click();
+    await p2.waitForFunction(() => window.nonomacs.S.item?.name === 'old.jpg' && window.nonomacs.S.bmp && document.body.classList.contains('viewing'));
+    await p2.keyboard.press('Escape'); await p2.waitForFunction(() => document.body.classList.contains('home'));
+    await p2.locator('.tile', { hasText: 'new2.jpg' }).dblclick();
+    await p2.waitForFunction(() => window.nonomacs.S.item?.name === 'new2.jpg' && window.nonomacs.S.bmp && document.body.classList.contains('viewing'));
+    await p2.waitForTimeout(300);
+    assert.deepEqual(await p2.evaluate(() => { const v = window.nonomacs.S.view; return [v.k, v.tx, v.ty]; }), [1, 0, 0], 'a habitual double-click does not also zoom the opened image');
     await ctx2.close();
   }
 
@@ -768,7 +779,7 @@ try {
     await until(() => window.nonomacs.S.all.find((x) => x.name === 'b.jpg')?.width === 400);
     assert.equal(await names3(), 'b.jpg,c.jpg', 'a changed file is read again, not doubled');
 
-    await p3.locator('.tile', { hasText: 'c.jpg' }).click(); await p3.keyboard.press('Enter');
+    await p3.locator('.tile', { hasText: 'c.jpg' }).click(); // one click opens it (D47)
     await p3.waitForFunction(() => window.nonomacs.S.item?.name === 'c.jpg' && window.nonomacs.S.bmp && document.body.classList.contains('viewing'));
     await p3.evaluate(() => window.__rm('c.jpg'));
     await until(() => window.nonomacs.S.item?.name === 'b.jpg' && window.nonomacs.S.bmp && window.nonomacs.S.list.length === 1);

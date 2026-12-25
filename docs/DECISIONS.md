@@ -512,3 +512,18 @@ A held key paints 61 images in 2 s.
 - **Why it blinked:** the strip outlined in amber every thumbnail with the current image's size (D13). In a folder of mixed sizes, each step lit some outlines and dropped others, which read as blinking. The thumbnails themselves were never redrawn: a MutationObserver showed 0 node or `src` changes per step, only class changes.
 - **Now:** only the current thumbnail has its white frame. Keep-zoom between same-size images is unchanged; only the hint is gone.
 - **Test:** step four times through 10 images of two sizes. Only the thumbnails stepped through may change. It failed on the old code.
+
+**D47. One click opens an image; pointing selects it (user: "A simple clic must open the image I clicked on (otherwise hover is enough)").**
+
+- **On the folder page:**
+  - one click (or tap) on a thumbnail opens it in the viewer;
+  - pointing at a thumbnail with a mouse selects it, so the details panel follows the pointer;
+  - the keyboard selection (arrows, Enter) is unchanged.
+- A double-click out of habit opens the image without also zooming it. The viewer's double-click zoom ignores the second click for 600 ms after opening from the grid. Without that guard, a quick check showed the zoom jumping from fit to 2.34.
+- This also removes the phone limit that "opening from the grid needs a double tap".
+- **Test:**
+  - pointing selects;
+  - one click opens;
+  - a double-click opens at fit.
+
+  It failed on the old code, where pointing did not select.

@@ -352,8 +352,9 @@ function select(i, scroll = true) {
   clearTimeout(selTimer); selTimer = setTimeout(prefetch, 150); // Enter then opens it at once
 }
 
-$('#grid').addEventListener('click', (e) => { const t = e.target.closest('.tile'); if (t) select(S.list.indexOf(t.item), false); });
-$('#grid').addEventListener('dblclick', (e) => { const t = e.target.closest('.tile'); if (t) openViewer(S.list.indexOf(t.item)); });
+// one click opens; pointing with a mouse selects, so the details follow the pointer (D47)
+$('#grid').addEventListener('click', (e) => { const t = e.target.closest('.tile'); if (t) { S.openedAt = performance.now(); openViewer(S.list.indexOf(t.item)); } });
+$('#grid').addEventListener('pointerover', (e) => { const t = e.pointerType === 'mouse' && e.target.closest('.tile'); if (t && t.item !== S.list[S.sel]) select(S.list.indexOf(t.item), false); });
 $('#openViewer').onclick = () => openViewer(S.sel);
 
 // Up/Down in justified rows (no columns): the tile of the next row nearest in x
@@ -773,6 +774,7 @@ stage.addEventListener('pointerleave', () => { $('#pixel').hidden = true; });
 stage.addEventListener('dblclick', (e) => { // zoom, not full screen (Enter): D29
   if (!S.bmp) return;
   const r = stage.getBoundingClientRect();
+  if (performance.now() - (S.openedAt || 0) < 600) return; // the second click of a double-click that opened it from the grid
   S.view = V.toggleZoom(S.view, e.clientX - r.left, e.clientY - r.top); draw(true);
 });
 
