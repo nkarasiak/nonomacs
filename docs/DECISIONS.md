@@ -732,3 +732,8 @@ A held key paints 61 images in 2 s.
   - × closes them;
   - M shows the toolbar alone, with the photo between it and the window bottom;
   - the thumbnail scrolling and no-blink steps use Shift+T.
+
+**D64. Mockup: three hover styles and a menu bar in the title bar (`mockups/menubar/`).** The user found the zoom level's hover too strong (bold, amber text on an amber block), asked for three other highlights, and suggested menus in the window's title bar.
+
+- **Hover options:** H1 underline, H2 grey key, H3 amber brackets. In all three, weight and width never change, and the zoom level stays amber text.
+- **Menu bar:** File · View · Image · Help, drawn in the title bar of the installed app (Window Controls Overlay, Chrome and Edge on a computer), or as the page's top row in a browser tab. Each menu item shows its key. With it, the photo view needs no other bar.

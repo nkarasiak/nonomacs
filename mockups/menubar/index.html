@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nonomacs: hover styles and a menu bar in the title bar</title>
+<link rel="stylesheet" href="../retro/retro.css"><link rel="stylesheet" href="menubar.css"></head>
+<body class="mock mb-mock">
+
+<div class="note"><b>1 · Hover, three ways.</b> Today the zoom level turns bold and amber on an amber block when hovered. In all three below, nothing changes weight or width, and the zoom level is amber text that stays readable. Point at the buttons: each row is live, and the second copy shows the hovered state.</div>
+
+<div class="hv">
+  <div class="opt"><h3>H1 · Underline</h3><p>The text brightens and an amber line appears under it. Quietest.</p>
+    <div class="row h1"><span class="b"><i>[</i>‹<i>]</i></span><span class="b"><i>[</i>›<i>]</i></span><span class="b"><i>[</i>−<i>]</i></span><span class="b z"><i>[</i>38 %<i>]</i></span><span class="b"><i>[</i>+<i>]</i></span><span class="b"><i>[</i>fit<i>]</i></span><span class="b"><i>[</i>rotate<i>]</i></span></div>
+    <div class="row h1"><span class="b"><i>[</i>‹<i>]</i></span><span class="b"><i>[</i>›<i>]</i></span><span class="b"><i>[</i>−<i>]</i></span><span class="b z on"><i>[</i>38 %<i>]</i></span><span class="b"><i>[</i>+<i>]</i></span><span class="b on"><i>[</i>fit<i>]</i></span><span class="b"><i>[</i>rotate<i>]</i></span></div></div>
+  <div class="opt"><h3>H2 · Grey key</h3><p>A dark grey block behind, like a key pressed down. Text stays its colour.</p>
+    <div class="row h2"><span class="b"><i>[</i>‹<i>]</i></span><span class="b"><i>[</i>›<i>]</i></span><span class="b"><i>[</i>−<i>]</i></span><span class="b z"><i>[</i>38 %<i>]</i></span><span class="b"><i>[</i>+<i>]</i></span><span class="b"><i>[</i>fit<i>]</i></span><span class="b"><i>[</i>rotate<i>]</i></span></div>
+    <div class="row h2"><span class="b"><i>[</i>‹<i>]</i></span><span class="b"><i>[</i>›<i>]</i></span><span class="b"><i>[</i>−<i>]</i></span><span class="b z on"><i>[</i>38 %<i>]</i></span><span class="b"><i>[</i>+<i>]</i></span><span class="b on"><i>[</i>fit<i>]</i></span><span class="b"><i>[</i>rotate<i>]</i></span></div></div>
+  <div class="opt"><h3>H3 · Amber brackets</h3><p>Only the brackets light up amber, the text turns white. Most "terminal".</p>
+    <div class="row h3"><span class="b"><i>[</i>‹<i>]</i></span><span class="b"><i>[</i>›<i>]</i></span><span class="b"><i>[</i>−<i>]</i></span><span class="b z"><i>[</i>38 %<i>]</i></span><span class="b"><i>[</i>+<i>]</i></span><span class="b"><i>[</i>fit<i>]</i></span><span class="b"><i>[</i>rotate<i>]</i></span></div>
+    <div class="row h3"><span class="b"><i>[</i>‹<i>]</i></span><span class="b"><i>[</i>›<i>]</i></span><span class="b"><i>[</i>−<i>]</i></span><span class="b z on"><i>[</i>38 %<i>]</i></span><span class="b"><i>[</i>+<i>]</i></span><span class="b on"><i>[</i>fit<i>]</i></span><span class="b"><i>[</i>rotate<i>]</i></span></div></div>
+</div>
+
+<div class="note"><b>2 · A menu bar in the window's title bar.</b> Installed as an app (Chrome or Edge on a computer), nonomacs can draw in its own title bar, next to the window buttons. A menu bar there gives every command a home, so the photo view needs no other bar.
+<ul><li><b>File · View · Image · Help</b>, opened by click or Alt+letter. Each item shows its key, so the menus also teach the shortcuts.</li>
+<li><b>View</b> switches the toolbar (M), the thumbnails (Shift+T), the details (I), the overview, the histogram, full screen.</li>
+<li>The bar is always there and takes 32 px, the height of the title bar it replaces. The photo gets the rest of the window.</li>
+<li>In a browser tab, or on a phone, the same bar is simply the top row of the page.</li></ul></div>
+
+<div class="cap">2a · Installed window, photo view, View menu open</div>
+<div class="screen win">
+  <header class="tbar">
+    <pre class="art" data-art aria-label="nonomacs"></pre>
+    <nav class="menus"><button><u>F</u>ile</button><button class="open"><u>V</u>iew</button><button><u>I</u>mage</button><button><u>H</u>elp</button></nav>
+    <span class="ttl">Trip / IMG_2051.jpg · 3 / 14 · 3000 × 2000 · <span class="acc">36 %</span></span>
+    <span class="grow drag"></span>
+    <span class="wc"><i>—</i><i>▢</i><i class="x">✕</i></span>
+    <div class="menu" style="left:150px">
+      <div class="it">Toolbar<kbd>M</kbd></div>
+      <div class="it">Thumbnails<kbd>Shift+T</kbd></div>
+      <div class="it">Details<kbd>I</kbd></div>
+      <div class="it chk">Overview<kbd>O</kbd></div>
+      <div class="it chk">Histogram<kbd>Shift+H</kbd></div>
+      <hr>
+      <div class="it">Image only<kbd>H</kbd></div>
+      <div class="it">Full screen<kbd>F</kbd></div>
+    </div>
+  </header>
+  <div class="stage"><div class="photo" data-photo="350" role="img" aria-label="IMG_2051.jpg"></div></div>
+</div>
+
+<div class="cap">2b · Browser tab, folder page, File menu open</div>
+<div class="screen tab">
+  <header class="tbar">
+    <pre class="art" data-art aria-label="nonomacs"></pre>
+    <nav class="menus"><button class="open"><u>F</u>ile</button><button><u>V</u>iew</button><button><u>I</u>mage</button><button><u>H</u>elp</button></nav>
+    <span class="ttl">Photos / Trip ▾ <span class="muted">14</span></span>
+    <span class="grow"></span>
+    <span class="ctl fld">Filter…<b>Ctrl+F</b></span><span class="ctl car">Newest first</span><span class="ctl car">All sizes</span>
+    <div class="menu" style="left:96px">
+      <div class="it">Open a folder…<kbd>O</kbd></div>
+      <div class="it">Open images…</div>
+      <div class="it">Reopen “Trip”<kbd>R</kbd></div>
+      <hr>
+      <div class="it">Close folder<kbd>Esc</kbd></div>
+      <div class="it">Install as an app</div>
+    </div>
+  </header>
+  <main class="gridp"><div class="h">Today <span class="muted">· 6 images</span></div><div class="rows" data-n="6" data-start="2053" data-sel="2"></div>
+    <div class="h">Yesterday <span class="muted">· 9 images</span></div><div class="rows" data-n="9" data-start="2040"></div></main>
+</div>
+<script src="../retro/retro.js"></script></body></html>
