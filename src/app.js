@@ -15,10 +15,10 @@ const DEFAULTS = {
   keepZoom: V.KEEP.SAME_SIZE, smooth: false, checker: true, loop: true,
   sort: 'date', desc: true, group: false, tile: 160, // newest first, not grouped (D38)
   info: true, strip: false, overview: true, hist: true, file: true, exif: true, // strip: off, M shows it (D37)
-  dInfo: false, pin: false, // viewer: details drawer closed, bars not pinned: the image comes first (D25, D26)
+  dInfo: false, pin: true, // viewer: details drawer closed (D25); the menu bar stays shown, M hides it (D69)
 };
 // A default that changes must reach people who saved settings before: values saved before version v are dropped.
-const CHANGED = { 2: ['strip'], 3: ['sort', 'desc', 'group'] }; // v2: D37, v3: D38
+const CHANGED = { 2: ['strip'], 3: ['sort', 'desc', 'group'], 4: ['pin'] }; // v2: D37, v3: D38, v4: D69
 const settings = { ...DEFAULTS };
 try {
   const saved = JSON.parse(localStorage.getItem('nonomacs.settings') || '{}');

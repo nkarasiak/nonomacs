@@ -17,7 +17,7 @@ let step = 'start';
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   // the steps below were written for name order grouped by size; the new defaults (D38) have their own step
-  await context.addInitScript(() => { if (!localStorage.getItem('nonomacs.settings')) localStorage.setItem('nonomacs.settings', JSON.stringify({ v: 3, sort: 'name', desc: false, group: true })); });
+  await context.addInitScript(() => { if (!localStorage.getItem('nonomacs.settings')) localStorage.setItem('nonomacs.settings', JSON.stringify({ v: 4, sort: 'name', desc: false, group: true, pin: false })); });
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
@@ -705,10 +705,11 @@ try {
   await page.keyboard.press('Shift+T');
 
   step = 'a changed default reaches people who saved settings before (D37)';
-  await page.evaluate(() => localStorage.setItem('nonomacs.settings', JSON.stringify({ strip: true, smooth: true }))); // saved by an older version
+  await page.evaluate(() => localStorage.setItem('nonomacs.settings', JSON.stringify({ strip: true, smooth: true, pin: false }))); // saved by an older version
   await page.reload();
   await page.waitForFunction(() => !!window.nonomacs);
-  assert.deepEqual(await page.evaluate(() => { const s = window.nonomacs.settings; return [s.strip, s.smooth]; }), [false, true], 'strip: new default; smooth: kept');
+  assert.deepEqual(await page.evaluate(() => { const s = window.nonomacs.settings; return [s.strip, s.smooth, s.pin, document.body.classList.contains('pinned')]; }), [false, true, true, true], 'strip and the shown menu bar (D69): new defaults; smooth: kept');
+  await page.evaluate(() => localStorage.setItem('nonomacs.settings', JSON.stringify({ ...window.nonomacs.settings, pin: false }))); await page.reload(); await page.waitForFunction(() => !!window.nonomacs); // the steps below test the hiding bar
 
   step = 'folder page (design A): newest first, no grouping, one menu each for sort, size, view, open; date headers (D38)';
   {

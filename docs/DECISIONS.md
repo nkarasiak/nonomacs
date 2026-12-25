@@ -802,3 +802,10 @@ A held key paints 61 images in 2 s.
   - Alt+V opens View, and its Details check follows the panel;
   - pointing moves to the next menu, and Esc closes the menu but not the folder;
   - at 390 px, View and Help stay on the screen (failed without the phone rule).
+
+**D69. The photo view's menu bar stays shown (user: "keep the top toolbar visible").**
+
+- The menu bar is now pinned by default: it no longer fades out after a moment. The photo starts right under it.
+- M still hides it (and shows it again), as does H for the image alone.
+- People who saved settings before get the new default too (settings version 4 drops their saved `pin`).
+- **Test (browser):** settings saved by an older version with the bar not pinned now come back pinned (failed on the old default). The other tests start unpinned, so the hiding bar stays covered.
