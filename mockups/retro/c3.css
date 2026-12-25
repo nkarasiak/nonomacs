@@ -1,0 +1,19 @@
+/* C3: C2 + bottom status lines (folder page and viewer). Loaded after c2.css. */
+.sb { display: flex; align-items: stretch; gap: 14px; height: 28px; padding: 0 0 0 0; background: var(--deep); border-top: 1px solid var(--line2); white-space: nowrap; line-height: 27px; overflow: hidden; }
+.sb > span { padding: 0; } .sb .grow { gap: 0; }
+.sb .seg { padding: 0 12px; background: var(--accent); color: #1B1B1F; font-weight: 700; }
+.sb .nm { color: var(--text); font-weight: 600; }
+.sb > :last-child { margin-right: 12px; }
+.c3 #folder { grid-template-rows: auto minmax(0, 1fr) 28px; } .c3 #folder .sb { grid-column: 1 / -1; }
+/* viewer: no top bar; photo, strip, then the status line */
+.c.c3 #viewer { grid-template-rows: minmax(0, 1fr) 100px 28px; }
+.c3 #viewer .strip { border-top: 1px solid var(--line2); }
+.c3 .sb button { height: 27px; min-width: 28px; padding: 0 8px; border: 0; background: none; color: var(--text); border-radius: 0; line-height: 27px; }
+.c3 .sb button:hover { background: var(--accent); color: #1B1B1F; }
+.c3 .sb button.z { color: var(--accent-text); font-weight: 700; }
+.c3 .sb .br { height: 27px; padding: 0 4px; margin: 0 4px; } .c3 .sb .br::before, .c3 .sb .br::after { color: var(--muted); }
+.c3 .sb button:last-child { margin-right: 6px; }
+.c3 #folder .sb > span:not(.grow):not(.muted)::before { content: '·'; margin-right: 14px; color: var(--muted); }
+.c3 #viewer .sb { gap: 0; } .c3 #viewer .sb > span { padding: 0 12px 0 0; } .c3 #viewer .sb .nm { padding: 0 12px; } .c3 #viewer .sb button { min-width: 0; padding: 0 10px; } .c3 #viewer .sb .br { padding: 0 4px; margin: 0 6px; }
+.c3 #folder .sb { gap: 0; } .c3 #folder .sb > span { padding-right: 10px; } .c3 #folder .sb .seg { margin-right: 12px; }
+.c3 #folder .sb > span:not(.grow):not(.muted)::before { margin-right: 10px; }

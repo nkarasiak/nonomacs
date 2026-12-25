@@ -582,3 +582,21 @@ A held key paints 61 images in 2 s.
   - the viewer has a `$ view …` bar and a prompt caption.
 - **C, subtle vintage:** today's layout kept, with mono type, square corners, amber reverse video, `── Today ──` rules, the pixel wordmark as the logo, and a faint scanline and vignette.
 - Waiting for the user's choice.
+
+**D52. C, round 2: the folder page and the viewer (user: "the C is good, but what about the app when in a folder or when in a photo?").**
+
+- C only changed the landing page; its folder page and viewer were nearly today's. Its scanline also covered the photos, so it now sits on the empty landing background only: nothing goes over images.
+- **C2, medium:**
+  - **Folder page:**
+    - bracket buttons (`[Newest first ▾] [All sizes ▾] [⋯] [Open ▾] [?]`);
+    - a `/ filter…` prompt field;
+    - `── Today ──── 6 ──` rules;
+    - the details in a box-drawn frame with the file name in its border, and `── File ──` / `── Exif ──` sections.
+  - **Viewer:**
+    - a square mono toolbar, the zoom % in amber reverse video, `[keep zoom: same size ▾]`;
+    - a square amber frame on the current thumbnail;
+    - with the bars hidden, only the photo and a prompt caption `$ IMG_2051.jpg · 3/412 · 3000 × 2000 · 36 %▮`.
+- **C3, stronger:** C2, plus:
+  - the viewer toolbar as a bottom status line (`3/412` in amber, name, size; ‹ › − 36 % + fit rotate keep zoom i ? on the right), so the top edge is all photo;
+  - a status line at the bottom of the folder page.
+- Waiting for the user's choice.

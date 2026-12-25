@@ -1,6 +1,8 @@
 /* C: subtle vintage. Same layout as today; mono type, square corners, amber reverse-video, rules, faint CRT. */
 .c .screen { font-size: 12.5px; }
-.c .screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 20; background: repeating-linear-gradient(0deg, #0000 0 2px, #00000012 2px 3px), radial-gradient(ellipse at center, #0000 55%, #00000040 100%); }
+/* faint CRT on the empty landing background only: never over photos, thumbnails or the preview */
+.c #landing::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: repeating-linear-gradient(0deg, #0000 0 2px, #00000012 2px 3px), radial-gradient(ellipse at center, #0000 55%, #00000040 100%); }
+.c #landing > * { position: relative; z-index: 1; }
 .c .glow { text-shadow: 0 0 6px #F5A52466; }
 .c .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); }
 .c .brand .art { font-size: 6.5px; }

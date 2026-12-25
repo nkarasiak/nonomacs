@@ -1,0 +1,42 @@
+/* C2: C's landing untouched; folder page and viewer go further toward the terminal. Loaded after retro.css + c.css. */
+.c2 .screen { font-size: 12.5px; }
+.c2 svg { stroke-linecap: square; stroke-linejoin: miter; }
+/* box-drawing rule: a long run of ─ clipped to the free width, so it joins the "──" around the text */
+.c2 .rl { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--line2); letter-spacing: 0; }
+.c2 .rl::before { content: '────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────'; }
+/* [bracket] buttons */
+.c2 .br { display: inline-flex; align-items: center; height: 30px; padding: 0 2px; border: 0; background: none; color: var(--text); white-space: nowrap; border-radius: 0; }
+.c2 .br::before { content: '['; color: var(--muted); margin-right: 3px; } .c2 .br::after { content: ']'; color: var(--muted); margin-left: 3px; }
+.c2 .br:hover { background: var(--accent); color: #1B1B1F; } .c2 .br:hover::before, .c2 .br:hover::after { color: #1B1B1F; }
+.c2 .br.hi { color: var(--accent-text); } .c2 .br.hi:hover { color: #1B1B1F; }
+.c2 .bar { gap: 6px; }
+/* prompt-style filter */
+.c2 .pr { display: inline-flex; align-items: center; gap: 8px; height: 30px; width: 230px; padding: 0 10px; margin-right: 8px; border: 1px solid var(--line2); background: var(--deep); }
+.c2 .pr:focus-within { border-color: var(--accent); }
+.c2 .pr b { color: var(--accent-text); font-weight: 700; }
+.c2 .pr input { flex: 1; min-width: 0; border: 0; padding: 0; background: none; color: var(--text); font: inherit; outline: 0; } .c2 .pr input::placeholder { color: #8E8E98; opacity: 1; }
+/* folder page */
+.c2 #folder { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto minmax(0, 1fr); }
+.c2 #folder .bar { grid-column: 1 / -1; border-bottom: 1px solid var(--line2); }
+.c2 #folder main { padding: 6px 16px 0; overflow: hidden; min-width: 0; }
+.c2 .h { gap: 0; margin: 10px 0 10px; white-space: pre; color: var(--text); } .c2 .h .n { color: var(--accent-text); }
+.c2 .t.sel i { padding: 4px 8px; font-size: 11.5px; }
+/* details: one single-line frame, file name in the border */
+.c2 .info { background: var(--bg); border-left: 0; padding: 16px 14px 14px 4px; }
+.c2 .box { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 20px 14px 14px; border: 1px solid var(--line2); background: var(--panel); }
+.c2 .box .ttl { position: absolute; top: -9px; left: 10px; max-width: calc(100% - 20px); padding: 0 6px; background: var(--bg); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c2 .box .ttl::before { content: '─ '; color: var(--line2); font-weight: 400; }
+.c2 .sec { display: flex; gap: 0; margin: 0 0 6px; font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); white-space: pre; } .c2 .sec::after { display: none; }
+.c2 dl { grid-template-columns: 96px minmax(0, 1fr); } .c2 dt { color: var(--muted); }
+.c2 .go { height: 34px; border-radius: 0; display: flex; align-items: center; justify-content: center; gap: 10px; } .c2 .go small { font-weight: 400; opacity: .75; }
+/* viewer, bars shown */
+.c2 .tb { border: 1px solid var(--line); width: 32px; height: 32px; border-radius: 0; font-size: 14px; } .c2 .tb:hover { border-color: var(--accent); background: none; }
+.c2 .tb svg { width: 16px; height: 16px; }
+.c2 .tb.zoom { width: 70px; background: var(--accent); border-color: var(--accent); color: #1B1B1F; font-weight: 700; font-size: 12.5px; }
+.c2 .title b { color: var(--text); font-weight: 700; } .c2 .title { margin: 0 8px; color: var(--muted); }
+.c2 #viewer .strip { gap: 10px; padding: 0 16px; } .c2 .th { outline-offset: 3px; } .c2 .th.now { outline-color: var(--accent); }
+/* viewer, bars hidden */
+.c2 #quiet { grid-template-rows: minmax(0, 1fr); }
+.c2 .prompt { position: absolute; left: 14px; bottom: 14px; padding: 6px 10px; background: #0B0B0DE6; color: var(--text); white-space: nowrap; }
+.c2 .prompt b { color: var(--accent-text); margin-right: 8px; } .c2 .prompt .cur { margin-left: 6px; width: 7px; height: 13px; }
+.c2 .brand { margin-right: 10px; } .c2 .title { margin-right: 14px; }

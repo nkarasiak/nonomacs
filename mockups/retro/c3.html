@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nonomacs retro C3: status lines</title><link rel="stylesheet" href="retro.css"><link rel="stylesheet" href="c.css"><link rel="stylesheet" href="c2.css"><link rel="stylesheet" href="c3.css"></head>
+<body class="mock c c2 c3">
+<div class="note"><b>C3 · Same as C2, plus the status line.</b> Landing unchanged; nothing over the photos.
+<ul><li><b>Viewer:</b> the toolbar moves to a vim/tmux-style status line at the bottom: <code>3/412</code> in reverse amber, name and size on the left; <code>‹ › − 36 % + fit rotate [keep zoom ▾] i ?</code> on the right. The top edge is completely free for the photo. The thumbnail strip, when shown, sits just above the status line. Bars hidden: only the photo and the prompt caption, as in C2.</li>
+<li><b>Folder page:</b> same top bar and details as C2, plus a one-line status bar at the bottom: <code>3 of 412 · IMG_2051.jpg · Enter opens · ? help</code>, with the sort and filter state on the right.</li></ul></div>
+
+<div class="cap">1 · Landing (unchanged from C)</div>
+<div class="screen" id="landing">
+  <header class="bar"><span class="grow"></span><button class="ctl ghost car">Open</button><button class="ctl ghost sq" aria-label="Help">?</button></header>
+  <main style="display:grid"><section class="card" aria-label="Welcome">
+    <pre class="art" data-art aria-label="nonomacs"></pre>
+    <p>A fast image viewer that runs in your browser.<br>Your files stay on your device: nothing is uploaded.</p>
+    <div class="row"><button class="ctl on">Reopen ~/Photos/Trip</button><button class="ctl">Open a folder</button><button class="ctl ghost">Open images</button></div>
+    <hr class="rule">
+    <p class="muted">Images of the same size keep zoom and pan when you step through them.<br>Or drop a folder or images anywhere · paste with Ctrl+V · ? for shortcuts</p>
+  </section></main>
+</div>
+
+
+<div class="cap">2 · Folder page</div>
+<div class="screen" id="folder" style="grid-template-rows:auto minmax(0,1fr) 28px">
+  <header class="bar"><div class="brand"><pre class="art" data-art aria-label="nonomacs"></pre></div>
+    <div class="crumb"><span>Photos /</span><b>Trip ▾</b><span class="n">412</span></div><span class="grow"></span>
+    <label class="pr"><b>/</b><input type="text" placeholder="filter…" aria-label="Filter"></label><button class="br">Newest first ▾</button><button class="br">All sizes ▾</button><button class="br" aria-label="View options">⋯</button><button class="br">Open ▾</button><button class="br" aria-label="Help">?</button></header>
+  <main>
+    <div class="h"><span>── Today </span><span class="rl"></span><span class="n"> 6 ──</span></div><div class="rows" data-n="6" data-start="2053" data-sel="2"></div>
+    <div class="h"><span>── Yesterday </span><span class="rl"></span><span class="n"> 9 ──</span></div><div class="rows" data-n="9" data-start="2047"></div>
+    <div class="h"><span>── December 2026 </span><span class="rl"></span><span class="n"> 140 ──</span></div><div class="rows" data-n="14" data-start="2038"></div>
+  </main>
+  <aside class="info" aria-label="Details"><div class="box"><span class="ttl">IMG_2051.jpg</span>
+    <div class="pv photo" data-photo="350" role="img" aria-label="Preview"></div>
+    <svg class="hist" data-hist role="img" aria-label="RGB histogram"></svg>
+    <section><h2 class="sec"><span>── File </span><span class="rl"></span></h2><dl><dt>Dimensions:</dt><dd>3000 × 2000</dd><dt>File size:</dt><dd>4.2 MB</dd><dt>Modified:</dt><dd>12/25/2026 7:17 PM</dd><dt>Type:</dt><dd>JPEG</dd><dt>Position:</dt><dd>3 of 412</dd></dl></section>
+    <section><h2 class="sec"><span>── Exif </span><span class="rl"></span></h2><dl><dt>Camera:</dt><dd>FUJIFILM X-T4</dd><dt>Lens:</dt><dd>XF 23mm f/2</dd><dt>Exposure:</dt><dd>1/250 s · f/5.6</dd><dt>ISO:</dt><dd>160</dd></dl></section>
+    <button class="go">Open in viewer <small>Enter</small></button></div>
+  </aside>
+  <footer class="sb"><b class="seg">3 of 412</b><span class="nm">IMG_2051.jpg</span><span>Enter opens</span><span>? help</span><span class="grow"></span><span class="muted">Newest first · All sizes · 412 images</span></footer>
+</div>
+
+<div class="cap">3 · Viewer, bars shown (M): the top edge is all photo</div>
+<div class="screen" id="viewer">
+  <div class="stage"><div class="photo" data-photo="350" role="img" aria-label="IMG_2051.jpg"></div></div>
+  <div class="strip" data-strip="14" data-cur="2" data-hue="350" aria-label="Thumbnails"></div>
+  <footer class="sb"><b class="seg">3/412</b><span class="nm">IMG_2051.jpg</span><span class="muted">3000 × 2000</span><span class="grow"></span>
+    <button aria-label="Previous">‹</button><button aria-label="Next">›</button><button aria-label="Zoom out">−</button><button class="z">36 %</button><button aria-label="Zoom in">+</button><button>fit</button><button>rotate</button><button class="br">keep zoom ▾</button><button aria-label="Details">i</button><button aria-label="Help">?</button></footer>
+</div>
+
+<div class="cap">4 · Viewer, bars hidden (the default while stepping through photos)</div>
+<div class="screen" id="quiet">
+  <div class="stage"><div class="photo" data-photo="350" role="img" aria-label="IMG_2051.jpg"></div></div>
+  <div class="prompt" role="status"><b>$</b>IMG_2051.jpg · 3/412 · 3000 × 2000 · 36 %<span class="cur"></span></div>
+</div>
+<script src="retro.js"></script></body></html>
