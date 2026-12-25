@@ -6,7 +6,7 @@ Newest at the bottom. Each entry: date, decision, why, and what would change it.
 
 **D1. Name: "nocry", described as "a web image viewer inspired by nomacs".**
 
-- Why: the repo is `nomacsnocry`. Using the name "nomacs" for the app itself would read as the official nomacs project.
+- Why: the repo was `nomacsnocry` (renamed `nonomacs` on 2026-12-25). Using the name "nomacs" for the app itself would read as the official nomacs project.
 - The user's message "nomacs online" was read as "research nomacs online". That was done (FINDINGS.md), and the source was cloned for exact behaviour.
 - Revisit if the user wants another name.
 
