@@ -182,7 +182,7 @@ dt { color: var(--muted); } dd { margin: 0; color: #D4D4D8; overflow-wrap: anywh
 #toast.on { opacity: 1; }
 #caption { position: absolute; left: 16px; bottom: 16px; padding: 5px 10px; background: #0F0F11B3; color: #D4D4D8; font-size: 12px; white-space: pre; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 32px); pointer-events: none; opacity: 0; transition: opacity .25s; }
 body.viewing.caption #caption { opacity: 1; }
-body.viewing:is(.chrome, .pinned, .show-top, .show-bottom) #caption { opacity: 0; } /* the toolbar shows the same */
+body.viewing:is(.chrome, .pinned, .wco, .show-top, .show-bottom) #caption { opacity: 0; } /* the toolbar shows the same */
 #ask, .ask { position: fixed; left: 50%; bottom: 124px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: #0F0F11E6; border: 1px solid var(--line2); color: #D4D4D8; max-width: calc(100% - 32px); }
 .ask .btn { min-height: 32px; padding: 4px 14px; }
 #update { top: 64px; bottom: auto; z-index: 20; }
@@ -246,7 +246,7 @@ dialog a { color: var(--accent-text); }
 body.viewing { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "main"; }
 body.viewing #bar { position: fixed; left: 0; right: 0; z-index: 5; border: 0; background: #0F0F11D9; transition: opacity .18s, transform .18s; }
 body.viewing #bar { top: 0; }
-body.viewing:not(.chrome):not(.pinned):not(.show-top) #bar { opacity: 0; transform: translateY(-6px); pointer-events: none; }
+body.viewing:not(.chrome):not(.pinned):not(.wco):not(.show-top) #bar { opacity: 0; transform: translateY(-6px); pointer-events: none; }
 body.viewing #info { position: fixed; top: 0; bottom: 0; right: 0; width: var(--info); z-index: 4; border: 0; background: #18181BF0; padding-top: 64px; padding-bottom: 108px; }
 body.viewing:not(.drawer-info) #info { display: none; }
 body.viewing.idle #stage { cursor: none; }
@@ -256,9 +256,15 @@ body.viewing.drawer-info #overview { right: calc(var(--info) + 16px); } /* besid
 /* the thumbnails, when shown, take their own row under the image (D63) */
 body.viewing:not(.no-strip) { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "main" "strip"; }
 body.viewing #strip { grid-area: strip; background: #0F0F11; }
-body.viewing.pinned { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "bar" "main"; }
-body.viewing.pinned:not(.no-strip) { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "bar" "main" "strip"; }
-body.viewing.pinned #bar { position: static; grid-area: bar; }
+body.viewing:is(.pinned, .wco) { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "bar" "main"; }
+body.viewing:is(.pinned, .wco):not(.no-strip) { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "bar" "main" "strip"; }
+body.viewing:is(.pinned, .wco) #bar { position: static; grid-area: bar; }
+/* installed, in the window's title bar (D66): the bar is the title bar; it drags the window, stays, and leaves room for the window buttons */
+body.wco #bar, body.wco #homeBar { app-region: drag; padding-left: max(12px, env(titlebar-area-x, 0px)); padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); }
+body.wco #bar { height: env(titlebar-area-height, 32px); }
+body.wco :is(#bar, #homeBar) :is(button, summary, select, input, label, .pop) { app-region: no-drag; }
+body.viewing.quiet.wco #bar { display: flex !important; } /* H: the image only, but a window keeps its title bar */
+body.wco:not(.has-folder) #empty { app-region: drag; } body.wco #empty button { app-region: no-drag; } /* the landing has no bar: it drags the window */
 
 @media (max-width: 900px) {
   /* phone: the top bar wraps; the details drawer narrows to the screen */

@@ -764,3 +764,19 @@ A held key paints 61 images in 2 s.
   - Esc closes only the menu, and Alt+V opens View;
   - one row at 700 px.
   - The old toolbar steps go through the Image menu.
+
+**D66. Installed, the menu bar is the window's title bar (mockup 2a, Chromium's Window Controls Overlay).**
+
+- The manifest asks for `display_override: ["window-controls-overlay"]`. On a computer, Chrome and Edge then let the app draw in its title bar; the user can switch back with the chevron there. The media query `(display-mode: window-controls-overlay)` sets `body.wco`.
+- **In that mode:**
+  - the photo view's menu bar sits in the title bar area (`env(titlebar-area-*)`), clear of the window buttons;
+  - it drags the window, while its menus and buttons don't;
+  - it never fades, and the photo sits under it;
+  - H hides everything else but keeps the title bar.
+  - The folder bar also drags the window and leaves room for the buttons. On the landing, the page itself drags the window.
+- No fake window buttons are drawn: the system draws the real ones.
+- **Not testable here:** headless Chromium has no installed-app title bar.
+- **Tests:**
+  - the manifest asks for the mode, and the styles use the title bar area and drag regions (unit);
+  - with `wco` set, the bar stays after the idle time, the photo starts right under it, and H keeps the bar (browser, failed on the old code).
+- **Limit:** an app installed before this picks up the new manifest when Chrome next updates it, which can take up to a day.

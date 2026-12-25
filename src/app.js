@@ -1057,6 +1057,10 @@ for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('cli
 }
 
 // ---------- panels and controls ----------
+// ---------- installed with the menu bar in the window title bar (D66): Chromium's window controls overlay ----------
+const wco = matchMedia('(display-mode: window-controls-overlay)');
+const wcoUi = () => document.body.classList.toggle('wco', wco.matches);
+wco.addEventListener('change', wcoUi); wcoUi();
 // ---------- the menu bar (D65): each item shows its key from KEYS; View shows what is on; one menu open at a time ----------
 for (const b of document.querySelectorAll('#bar .pop [data-act]')) {
   const row = KEYS.find((r) => r[1] === b.dataset.act);

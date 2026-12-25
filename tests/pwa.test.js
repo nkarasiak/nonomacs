@@ -20,6 +20,13 @@ test('every font in style.css exists and is cached: the app looks the same offli
   for (const u of urls) { assert.ok(exists(u), `${u} is missing`); assert.ok(assets.includes(`'${u}'`), `${u} is not cached by sw.js`); }
 });
 
+test('installed, the app draws its menu bar in the window title bar (D66)', () => {
+  assert.deepEqual(JSON.parse(read('manifest.webmanifest')).display_override, ['window-controls-overlay']);
+  const css = read('style.css');
+  for (const v of ['titlebar-area-x', 'titlebar-area-width', 'titlebar-area-height']) assert.ok(css.includes(`env(${v}`), v);
+  assert.ok(/app-region:\s*drag/.test(css) && /app-region:\s*no-drag/.test(css), 'the bar drags the window, its controls do not');
+});
+
 test('manifest is valid and its icons exist', () => {
   const m = JSON.parse(read('manifest.webmanifest'));
   for (const k of ['name', 'short_name', 'start_url', 'display', 'icons']) assert.ok(m[k], k);

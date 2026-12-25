@@ -142,6 +142,16 @@ try {
   await check2('the details button names its key', async () => {
     assert.match(await page.locator('#infoBtn').getAttribute('title'), /\(I\)/);
   });
+  await check2('in the window title bar (installed app, D66) the bar stays, the image sits under it, H keeps it', async () => {
+    await page.evaluate(() => document.body.classList.add('wco')); // what the display-mode media query sets
+    await page.mouse.move(700, 450); await page.mouse.move(720, 460); await page.waitForTimeout(2400);
+    const geo = () => page.evaluate(() => { const b = document.querySelector('#bar'), r = b.getBoundingClientRect(), c = document.querySelector('#stage').getBoundingClientRect(); return [b.checkVisibility() && getComputedStyle(b).opacity === '1', Math.round(c.top - r.bottom), window.nonomacs.S.view.vh === Math.round(c.height)]; });
+    assert.deepEqual(await geo(), [true, 0, true], 'no fading: it is the window title bar');
+    await page.keyboard.press('h'); await page.waitForTimeout(300);
+    assert.equal((await geo())[0], true, 'H hides the rest, not the title bar');
+    await page.keyboard.press('h');
+    await page.evaluate(() => document.body.classList.remove('wco'));
+  });
   await check2('the viewer bar is a menu bar: File, View, Image, Help (D65)', async () => {
     assert.deepEqual(await page.evaluate(() => {
       const b = document.querySelector('#bar'), z = getComputedStyle(document.querySelector('#zoomLabel'));
