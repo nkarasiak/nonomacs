@@ -128,8 +128,7 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 
 /* the folder page as a terminal session (D57): $ ls path, [bracket] controls */
 /* the folder bar (D60): the logo as in mockup A, then boxed controls as in mockup C */
-#homeBar .brand { font-size: 12.5px; color: var(--accent-text); }
-#homeBar .brand .logo { width: 10px; height: 10px; }
+#homeBar .brand .art { font-size: 8px; margin: 0 6px 0 0; } /* the landing wordmark, small (D61) */
 #homeBar :is(.btn, .field input[type=search], .field select) { min-height: 30px; height: 30px; padding: 0 10px; border: 1px solid var(--line2); }
 #homeBar .btn.square { width: 30px; padding: 0; }
 #homeBar > .field:has(select) { position: relative; }

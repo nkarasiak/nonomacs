@@ -702,3 +702,9 @@ A held key paints 61 images in 2 s.
 - **Kept from D57:** the `#` date headers, the `$ exiftool` details panel and the amber selected tile.
 - **Phone:** the bar wraps, so the ⋯ and Open menus open full width under their button and stay on screen.
 - **Test:** the logo is visible at 12.5 px; there is no `$ ls` and a plain count; Open and sort are 30 px boxes with a solid border; the selects leave room for their `▾`.
+
+**D61. The landing wordmark as the folder bar's logo (user: "I want the same logo as the landing page (in the top toolbar)").**
+
+- The amber square and "nonomacs" text of D60 are replaced by the landing's pixel wordmark, at 8 px. That is 3 lines, 24 px tall, about 200 px wide, and it fits on a phone.
+- It uses the same font stack as the other wordmarks: not Plex (D54).
+- **Test:** the bar's logo is the landing's wordmark, at most 30 px tall.

@@ -716,9 +716,9 @@ try {
       const pc = (q, w = '::before') => getComputedStyle(document.querySelector(q), w).content;
       const brand = document.querySelector('#homeBar .brand'), box = (q) => { const c = getComputedStyle(document.querySelector(q)); return [c.height, c.borderTopStyle]; };
       return [pc('#folder'), document.querySelector('#folder .n').textContent, pc('#grid h3'), pc('label:has(#sort)', '::after'), pc('#infoName'), pc('#openViewer', '::after'),
-        brand?.checkVisibility() ?? false, brand && getComputedStyle(brand).fontSize, box('#openMenu > summary'), box('#sort'), getComputedStyle(document.querySelector('#sizeSel')).paddingRight];
-    }), ['none', '4', '"# "', '"▾"', '"$ exiftool "', '"Enter"', true, '12.5px', ['30px', 'solid'], ['30px', 'solid'], '26px'],
-      'the folder page: the logo as in mockup A, boxed controls as in C, no $ ls (D57, D60)');
+        brand?.checkVisibility() ?? false, brand.querySelector('.art')?.textContent === document.querySelector('#empty .art').textContent && brand.getBoundingClientRect().height <= 30, box('#openMenu > summary'), box('#sort'), getComputedStyle(document.querySelector('#sizeSel')).paddingRight];
+    }), ['none', '4', '"# "', '"▾"', '"$ exiftool "', '"Enter"', true, true, ['30px', 'solid'], ['30px', 'solid'], '26px'],
+      'the folder page: the landing wordmark as the logo, boxed controls as in C, no $ ls (D57, D60, D61)');
     assert.equal(order, 'new.jpg,new2.jpg,mid.jpg,old.jpg', 'newest first by default');
     assert.equal(await p2.locator('#sort').inputValue(), 'date-desc');
     assert.equal(await p2.locator('#group').isChecked(), false, 'not grouped by size');
