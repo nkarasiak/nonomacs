@@ -121,6 +121,23 @@ try {
   await page.mouse.dblclick(500, 400);
   assert.equal((await view()).k, 1, 'back to fit');
 
+  step = 'a caption names the image for a moment after each change (D30)';
+  const cap = () => page.evaluate(() => { const c = document.querySelector('#caption'); return { on: c.checkVisibility() && getComputedStyle(c).opacity === '1', text: c.textContent }; });
+  await page.mouse.move(700, 450); await page.waitForTimeout(2300);
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(300);
+  let c = await cap();
+  assert.equal(c.on, true, 'shown after the change');
+  assert.match(c.text, /a2\.jpg.*2 \/ 3.*1600 × 1200.*%/);
+  await page.waitForTimeout(2200);
+  assert.equal((await cap()).on, false, 'fades');
+  await page.keyboard.press('Equal'); await page.waitForTimeout(300);
+  assert.equal((await cap()).on, true, 'a zoom change shows it too');
+  await page.mouse.move(700, 10); await page.waitForTimeout(400);
+  assert.equal((await cap()).on, false, 'hidden while the toolbar (which shows the same) is up');
+  await page.mouse.move(700, 450);
+  await page.keyboard.press('Control+0'); await page.keyboard.press('ArrowLeft');
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 'a1.jpg' && window.nonomacs.S.bmp);
+
   step = 'zoom in with the wheel and pan by dragging';
   const box = await page.locator('#stage').boundingBox();
   await page.mouse.move(box.x + 300, box.y + 200);

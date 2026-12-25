@@ -269,3 +269,16 @@ A held key paints 61 images in 2 s.
 - **From any other view:** back to fit.
 - Full screen stays on Enter. F becomes real full screen in D31.
 - Pure function `toggleZoom` in `view.js`. The unit test runs it over large, tall, small and window-sized images, at fit and zoomed. A browser check adds a real double-click and confirms there is no full screen.
+
+**D30. A caption names the image for a moment (user's choice).**
+
+- **What it shows:** after each change of image or zoom, a small caption bottom-left reads name · position · size · zoom, and fades after 1.5 s.
+- **While a bar is up:** the caption is hidden, because the toolbar already shows the same text.
+- **How:** it is set from `updateStatus()`, which runs on each paint, only when its text changes.
+- **Test:** a browser check covers four cases:
+  - shown after a change;
+  - fades;
+  - shown on zoom;
+  - hidden under the toolbar.
+
+  It failed on the old code.

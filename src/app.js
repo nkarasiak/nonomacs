@@ -780,8 +780,16 @@ function updateStatus() {
   const z = S.bmp ? `${Math.round(V.zoomLevel(S.view) * 100)} %` : '—';
   $('#zoomLabel').textContent = z;
   if (!S.viewing) return;
-  $('#title').textContent = it ? [it.name, `${S.list.indexOf(it) + 1} / ${S.list.length}`, S.bmp && `${S.bmp.width} × ${S.bmp.height}`].filter(Boolean).join('  ·  ') : '';
+  const text = it ? [it.name, `${S.list.indexOf(it) + 1} / ${S.list.length}`, S.bmp && `${S.bmp.width} × ${S.bmp.height}`].filter(Boolean).join('  ·  ') : '';
+  $('#title').textContent = text;
+  const cap = text && `${text}  ·  ${z}`;
+  if (cap !== lastCap) { // a new image or zoom: name it for a moment (D30)
+    lastCap = cap; $('#caption').textContent = cap;
+    document.body.classList.toggle('caption', !!cap);
+    clearTimeout(capTimer); capTimer = setTimeout(() => document.body.classList.remove('caption'), 1500);
+  }
 }
+let lastCap = '', capTimer = 0;
 
 let toastTimer = 0;
 function toast(text, ms = 1400) {
