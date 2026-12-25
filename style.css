@@ -148,6 +148,10 @@ body.viewing:is(.chrome, .pinned, .show-top, .show-bottom) #caption { opacity: 0
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line2); border-radius: 12px; padding: 20px 24px; max-width: 760px; width: calc(100% - 32px); max-height: 85dvh; }
 dialog::backdrop { background: #000000A0; }
 dialog h2 { font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); }
+#about { margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+#about p { margin: 8px 0 0; line-height: 1.5; }
+#about #version { font-size: 12px; font-weight: 400; color: var(--muted); }
+dialog a { color: var(--accent-text); }
 dialog .close { float: right; width: 36px; height: 36px; border: 0; background: var(--raise); border-radius: 6px; font-size: 18px; }
 #keys { grid-template-columns: 150px minmax(0, 1fr) 150px minmax(0, 1fr); }
 #keys dt { font-family: 'JetBrains Mono', ui-monospace, monospace; color: var(--accent-text); }

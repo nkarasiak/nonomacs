@@ -947,7 +947,11 @@ let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('#install').hidden = false; });
 $('#install').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#install').hidden = true; };
 // ---------- versions (D32): checked on every open, installed whole in the background, applied when the user agrees ----------
-$('#version').textContent = `nonomacs ${pretty(VERSION)}`;
+{ // the version links to its commit; a local copy is 'dev'
+  const hash = VERSION.split('-')[1];
+  if (hash) { const a = el('a', 'mono', pretty(VERSION)); a.href = `https://github.com/nkarasiak/nonomacs/commit/${hash}`; a.target = '_blank'; a.rel = 'noopener'; $('#version').replaceChildren(a); }
+  else $('#version').textContent = pretty(VERSION);
+}
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   let restarting = false;
   const versionOf = (w) => new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); w.postMessage('version', [c.port2]); setTimeout(() => ok(''), 1000); });

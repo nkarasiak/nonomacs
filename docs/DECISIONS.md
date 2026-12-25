@@ -343,3 +343,14 @@ A held key paints 61 images in 2 s.
 - A toast says how to undo it.
 - The histogram toggle moved from H to Shift+H.
 - **Test:** H with a zoomed image hides the overview, the caption and the pixel readout, keeps the toolbar from the top edge, and keeps the drawer from opening with I. H brings the info back, and Shift+H toggles the histogram. It failed on the old code.
+
+**D35. About panel (user: "an info/help button that says who develops, the version, the git and app page url etc").**
+
+- The ? dialog now starts with an About section, followed by the keyboard shortcuts. It holds:
+  - the name and the version, which links to its commit on GitHub;
+  - one line on what nonomacs is, with "inspired by nomacs" and that images never leave the device;
+  - "Made by Nicolas Karasiak" (the repo's git author name, no email);
+  - links to the source code, the app page and "Report a problem" (GitHub issues).
+- Links open in a new tab, so the installed app opens them in the browser.
+- The folder page gets its own ? button; before, only the viewer had one.
+- **Test:** the dialog shows the name and the version, has the four links, and opens from the folder page. It failed on the old code.

@@ -526,6 +526,25 @@ try {
   assert.equal(await page.locator('#help').isVisible(), false);
   assert.equal(await page.evaluate(() => document.body.classList.contains('viewing')), true, 'Esc closed the dialog only');
 
+  step = 'about: who makes it, the version, the source and the app (D35)';
+  await page.keyboard.press('?');
+  const about = await page.evaluate(() => ({
+    text: document.querySelector('#about').textContent,
+    links: [...document.querySelectorAll('#about a')].map((a) => a.href),
+  }));
+  assert.match(about.text, /Nicolas Karasiak/);
+  assert.match(about.text, /dev/, 'the version (dev when run locally)');
+  for (const u of ['https://github.com/nkarasiak/nonomacs', 'https://nkarasiak.github.io/nonomacs/', 'https://nomacs.org/', 'https://github.com/nkarasiak/nonomacs/issues'])
+    assert.ok(about.links.includes(u), `link ${u}`);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); // to the folder page: it has its own ? button
+  await page.waitForFunction(() => document.body.classList.contains('home'));
+  await page.click('#homeBar [data-act="help"]');
+  assert.equal(await page.locator('#help').isVisible(), true, 'the folder page opens it too');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.body.classList.contains('viewing') && window.nonomacs.S.bmp);
+
   step = 'sync between two tabs';
   const page2 = await context.newPage();
   page2.on('pageerror', (e) => errors.push(`page2: ${e.message}`));
