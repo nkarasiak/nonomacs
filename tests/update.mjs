@@ -16,7 +16,7 @@ const stamp = (v) => { // what .github/workflows/pages.yml does
   }
 };
 rmSync(site, { recursive: true, force: true });
-for (const f of ['index.html', 'style.css', 'manifest.webmanifest', 'sw.js', 'src', 'icons']) cpSync(`${repo}/${f}`, `${site}/${f}`, { recursive: true });
+for (const f of ['index.html', 'style.css', 'manifest.webmanifest', 'sw.js', 'src', 'icons', 'fonts']) cpSync(`${repo}/${f}`, `${site}/${f}`, { recursive: true });
 stamp('v0.1-aaaaaaa');
 
 const server = spawn('python3', ['-m', 'http.server', '8771', '--bind', '127.0.0.1'], { cwd: site, stdio: 'ignore' });
