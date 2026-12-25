@@ -354,3 +354,18 @@ A held key paints 61 images in 2 s.
 - Links open in a new tab, so the installed app opens them in the browser.
 - The folder page gets its own ? button; before, only the viewer had one.
 - **Test:** the dialog shows the name and the version, has the four links, and opens from the folder page. It failed on the old code.
+
+**D36. Folder page mockups (user: default newest first, group by size off, too many size buttons; "mockups please, may include other changes").**
+
+- **What the user picked:**
+  - newest first by default;
+  - Group by size off;
+  - one Size menu in place of the buttons;
+  - one sort menu;
+  - date headers;
+  - a ⋯ View menu.
+- **Three static variants in `mockups/folder/`**, live at https://nkarasiak.github.io/nonomacs/mockups/folder/:
+  - **A · one quiet bar:** one line with folder ▾ (subfolders, parent), filter, sort, sizes, ⋯, Open ▾ and ?.
+  - **B · image wall:** icons only. Size, group, names, details and thumbnail size all sit in ⋯. No details panel by default (I opens a drawer). Sticky date header, bigger photos.
+  - **C · timeline:** A, plus a month rail on the right to jump through a big folder, and smaller tiles.
+- Waiting for the user's choice before building.
