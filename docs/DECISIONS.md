@@ -407,3 +407,12 @@ A held key paints 61 images in 2 s.
   - a unit test for `dateLabel`: today, yesterday, this month, other months, other years, and a date ahead of the clock;
   - a browser step in a first-visit browser: newest first, not grouped, date headers, the Size menu by count, no button row, the sort menu orders, grouping replaces date headers, and the menus show and hide. It failed on the old code.
 - The older browser steps start from the old settings (name order, grouped), which they were written for.
+
+**D39. Help window mockups with an ASCII wordmark (user: "too many things… I would like an ASCII Nonomacs very beautiful, like the terminal ascii art. Suggest 3 in mockups").**
+
+- **Three static variants in `mockups/help/`**, live at https://nkarasiak.github.io/nonomacs/mockups/help/, made by a subagent:
+  - **A:** an ANSI Shadow block wordmark, and two tabs: About (logo, one line, version, maker, link pills) and Shortcuts (all keys, in 4 groups).
+  - **B:** a thin double-line wordmark, with version and maker under it, an 8-key "Essentials" card, and "All shortcuts · 38" folded with a search field. The links are in the footer.
+  - **C:** a half-block pixel wordmark in a terminal panel (`$ nonomacs --version`, `--about`, `--keys`). It shows 4 keys per group and folds the other 18.
+- The ASCII was checked in DejaVu Sans Mono only: JetBrains Mono isn't on this machine.
+- Waiting for the user's choice.
