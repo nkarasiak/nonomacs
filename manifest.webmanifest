@@ -1,6 +1,6 @@
 {
-  "name": "nocry image viewer",
-  "short_name": "nocry",
+  "name": "nonomacs image viewer",
+  "short_name": "nonomacs",
   "description": "A fast image viewer, inspired by nomacs. Your files stay on your device.",
   "id": "./",
   "start_url": "./",

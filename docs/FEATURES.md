@@ -1,4 +1,4 @@
-# Features: nomacs and the web version (nocry)
+# Features: nomacs and the web version (nonomacs)
 
 ## Tiers
 

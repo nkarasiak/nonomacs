@@ -29,16 +29,16 @@ try {
       for (let x = 0; x < w; x += 50) for (let y = 0; y < h; y += 50) { g.fillStyle = `hsl(${(hue + x / 5 + y / 7) % 360} 70% 50%)`; g.fillRect(x, y, 50, 50); }
       return new File([await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 })], name, { type: 'image/jpeg', lastModified: Date.now() });
     };
-    await window.nocry.openFiles([await make('a1.jpg', 1600, 1200, 0), await make('a2.jpg', 1600, 1200, 120), await make('b.jpg', 900, 1400, 240)]);
+    await window.nonomacs.openFiles([await make('a1.jpg', 1600, 1200, 0), await make('a2.jpg', 1600, 1200, 120), await make('b.jpg', 900, 1400, 240)]);
   });
-  const cur = () => page.evaluate(() => window.nocry.S.item?.name);
-  await page.waitForFunction(() => window.nocry.S.bmp && window.nocry.S.item?.name === 'a1.jpg');
+  const cur = () => page.evaluate(() => window.nonomacs.S.item?.name);
+  await page.waitForFunction(() => window.nonomacs.S.bmp && window.nonomacs.S.item?.name === 'a1.jpg');
   assert.equal(await page.evaluate(() => document.body.classList.contains('viewing')), true, 'opens in the viewer');
-  const view = () => page.evaluate(() => { const v = window.nocry.S.view; return { k: v.k, tx: v.tx, ty: v.ty, iw: v.iw }; });
+  const view = () => page.evaluate(() => { const v = window.nonomacs.S.view; return { k: v.k, tx: v.tx, ty: v.ty, iw: v.iw }; });
   assert.equal((await view()).k, 1, 'starts at fit');
 
   step = 'focus on content: the image fills the window, controls appear on demand';
-  const area = await page.evaluate(() => ({ vw: window.nocry.S.view.vw, vh: window.nocry.S.view.vh, w: innerWidth, h: innerHeight }));
+  const area = await page.evaluate(() => ({ vw: window.nonomacs.S.view.vw, vh: window.nonomacs.S.view.vh, w: innerWidth, h: innerHeight }));
   assert.deepEqual([area.vw, area.vh], [area.w, area.h], 'image area = whole window');
   const shown = () => page.evaluate(() => { const on = (q) => { const e = document.querySelector(q); return e.checkVisibility() && getComputedStyle(e).opacity === '1'; }; return { top: on('#bar'), bottom: on('#strip') }; });
   const settleBars = () => page.waitForTimeout(400); // the fade is 180 ms
@@ -60,7 +60,7 @@ try {
   assert.deepEqual(await shown(), { top: false, bottom: false }, 'M again puts them away');
   await page.keyboard.press('i');
   assert.equal(await page.locator('#info').isVisible(), true, 'I opens the details drawer');
-  assert.deepEqual(await page.evaluate(() => [window.nocry.S.view.vw, window.nocry.S.view.vh]), [area.w, area.h], 'the drawer does not resize the image');
+  assert.deepEqual(await page.evaluate(() => [window.nonomacs.S.view.vw, window.nonomacs.S.view.vh]), [area.w, area.h], 'the drawer does not resize the image');
   await page.keyboard.press('i');
   assert.equal(await page.locator('#info').isVisible(), false, 'I closes it');
   await page.keyboard.press('f');
@@ -79,7 +79,7 @@ try {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
   for (let i = 0; i < 6; i++) await page.keyboard.press('Equal');
-  await page.waitForFunction(() => !document.querySelector('#overview').hidden && window.nocry.S.ovBmp);
+  await page.waitForFunction(() => !document.querySelector('#overview').hidden && window.nonomacs.S.ovBmp);
   await check2('the overview stays put when the strip shows', async () => {
     await page.mouse.move(700, 450); await settleBars();
     const a = (await page.locator('#overview').boundingBox()).y;
@@ -128,35 +128,35 @@ try {
 
   step = 'next image has the same size: zoom AND pan are kept';
   await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(() => window.nocry.S.item?.name === 'a2.jpg' && window.nocry.S.bmp);
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 'a2.jpg' && window.nonomacs.S.bmp);
   assert.deepEqual(await view(), zoomed, 'same view on a2.jpg');
   assert.match(await page.locator('#toast').textContent(), /zoom and pan kept/i);
   assert.equal(await page.evaluate(() => document.querySelector('.thumb.cur')?.title), 'a2.jpg');
 
   step = 'next image has another size: back to fit';
   await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(() => window.nocry.S.item?.name === 'b.jpg' && window.nocry.S.bmp);
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 'b.jpg' && window.nonomacs.S.bmp);
   const other = await view();
   assert.deepEqual([other.k, other.tx, other.ty], [1, 0, 0], 'different size resets to fit');
 
   step = 'keep zoom "always" keeps the zoom level on a different size';
   await page.keyboard.press('ArrowLeft');
-  await page.waitForFunction(() => window.nocry.S.item?.name === 'a2.jpg' && window.nocry.S.bmp);
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 'a2.jpg' && window.nonomacs.S.bmp);
   await page.selectOption('#keepZoom', 'always');
   await page.mouse.move(box.x + 400, box.y + 300);
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -200);
   await page.waitForTimeout(50);
-  const before = await page.evaluate(() => window.nocry.V.zoomLevel(window.nocry.S.view));
+  const before = await page.evaluate(() => window.nonomacs.V.zoomLevel(window.nonomacs.S.view));
   await page.keyboard.press('ArrowRight'); // focus left the select, so arrows navigate
-  await page.waitForFunction(() => window.nocry.S.item?.name === 'b.jpg' && window.nocry.S.bmp);
-  const after = await page.evaluate(() => window.nocry.V.zoomLevel(window.nocry.S.view));
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 'b.jpg' && window.nonomacs.S.bmp);
+  const after = await page.evaluate(() => window.nonomacs.V.zoomLevel(window.nonomacs.S.view));
   assert.ok(Math.abs(after - before) < 1e-9, `absolute zoom kept (${before} vs ${after})`);
   await page.selectOption('#keepZoom', 'same-size');
 
   step = 'speed: an image decoded ahead is painted inside the keydown itself';
-  await page.waitForFunction(() => { const { S } = window.nocry; return S.cache.get(S.list[(S.idx + 1) % S.list.length])?.bmp; });
+  await page.waitForFunction(() => { const { S } = window.nonomacs; return S.cache.get(S.list[(S.idx + 1) % S.list.length])?.bmp; });
   const sameTask = await page.evaluate(() => {
-    const { S } = window.nocry;
+    const { S } = window.nonomacs;
     const want = S.list[(S.idx + 1) % S.list.length];
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     return { shown: S.item === want, painted: S.painted === S.bmp, ms: S.switches.at(-1) };
@@ -166,7 +166,7 @@ try {
 
   step = 'speed: a held key never waits on a decode';
   const held = await page.evaluate(() => {
-    const { S } = window.nocry;
+    const { S } = window.nonomacs;
     const next = S.list[(S.idx + 1) % S.list.length];
     const e = S.cache.get(next);
     if (e) { S.cache.delete(next); e.dead = true; } // as if it had not been decoded yet
@@ -176,21 +176,21 @@ try {
   });
   assert.deepEqual(held, { stayed: true, decoding: true }, 'stays on the current image and decodes the next one');
   await page.keyboard.press('ArrowLeft'); // back to b.jpg for the next steps
-  await page.waitForFunction(() => window.nocry.S.item?.name === 'b.jpg');
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 'b.jpg');
 
   step = 'cache and paint edge cases (review of the speed work)';
   const fails = [];
   const check = async (name, fn) => { try { await fn(); } catch (e) { fails.push(`${name}: ${e.message}`); } };
-  const settle = () => page.waitForFunction(() => { const { S } = window.nocry; return S.bmp && S.list[S.idx] === S.item; });
+  const settle = () => page.waitForFunction(() => { const { S } = window.nonomacs; return S.bmp && S.list[S.idx] === S.item; });
   const dropNext = (k = 1) => page.evaluate((k) => { // as if image idx+k had not been decoded yet
-    const { S } = window.nocry; const it = S.list[(S.idx + k) % S.list.length]; const e = S.cache.get(it);
+    const { S } = window.nonomacs; const it = S.list[(S.idx + k) % S.list.length]; const e = S.cache.get(it);
     if (e) { S.cache.delete(it); e.dead = true; } return it.name;
   }, k);
 
   await check('a pending jump target survives a list refresh', async () => {
     await settle();
     const r = await page.evaluate(() => {
-      const { S, show } = window.nocry;
+      const { S, show } = window.nonomacs;
       const t = S.list[(S.idx + 1) % S.list.length]; const e = S.cache.get(t); if (e) { S.cache.delete(t); e.dead = true; }
       const p = show(S.list.indexOf(t));
       document.querySelector('#filter').dispatchEvent(new Event('input')); // list refresh while t decodes
@@ -203,7 +203,7 @@ try {
   await check('a held key waits for a pending image instead of skipping it', async () => {
     await settle();
     const r = await page.evaluate(() => {
-      const { S } = window.nocry; const n = S.list.length;
+      const { S } = window.nonomacs; const n = S.list.length;
       const t = S.list[(S.idx + 1) % n]; const e = S.cache.get(t); if (e) { S.cache.delete(t); e.dead = true; }
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); // t now pending
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', repeat: true, bubbles: true }));
@@ -215,10 +215,10 @@ try {
   await check('the overview of the previous image is not drawn for the new one', async () => {
     await settle();
     for (let i = 0; i < 6; i++) await page.keyboard.press('Equal');
-    await page.waitForFunction(() => window.nocry.S.ovBmp);
-    await page.waitForFunction(() => { const { S } = window.nocry; return S.cache.get(S.list[(S.idx + 1) % S.list.length])?.bmp; });
+    await page.waitForFunction(() => window.nonomacs.S.ovBmp);
+    await page.waitForFunction(() => { const { S } = window.nonomacs; return S.cache.get(S.list[(S.idx + 1) % S.list.length])?.bmp; });
     const stale = await page.evaluate(() => {
-      const { S } = window.nocry; const old = S.ovBmp;
+      const { S } = window.nonomacs; const old = S.ovBmp;
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
       return S.ovBmp === old;
     });
@@ -228,12 +228,12 @@ try {
 
   await check('with smoothing on, a sharp frame follows when magnified', async () => {
     await settle();
-    await page.evaluate(() => { window.nocry.settings.smooth = true; });
+    await page.evaluate(() => { window.nonomacs.settings.smooth = true; });
     await page.keyboard.press('Control+1');
     await page.keyboard.press('Equal');
     await page.waitForTimeout(400);
     const q = await page.evaluate(() => document.querySelector('#stage').getContext('2d').imageSmoothingQuality);
-    await page.evaluate(() => { window.nocry.settings.smooth = false; });
+    await page.evaluate(() => { window.nonomacs.settings.smooth = false; });
     await page.keyboard.press('Control+0');
     assert.equal(q, 'high');
   });
@@ -241,7 +241,7 @@ try {
   await check('after a resize, an old fit copy is never drawn at the wrong size', async () => {
     await settle();
     await page.evaluate(() => {
-      const { S } = window.nocry; window.__bad = 0;
+      const { S } = window.nonomacs; window.__bad = 0;
       const loop = () => {
         const b = S.bmp, f = b?.fit, key = `${S.view.vw}x${S.view.vh}@${devicePixelRatio || 1}`;
         if (f && b.fitKey === key) {
@@ -256,7 +256,7 @@ try {
     await page.waitForTimeout(700);
     // the moment a rebuild starts: the old copy must not count as the copy for the new size
     const startCheck = page.evaluate(() => new Promise((done) => {
-      const { S, makeFit } = window.nocry;
+      const { S, makeFit } = window.nonomacs;
       const t = setInterval(() => {
         if (S.view.vw <= 800) return; // wait in the page for the new size, before its own 200 ms rebuild
         clearInterval(t);
@@ -276,12 +276,12 @@ try {
   await check('an image left on screen by a rotate is freed when another image is opened from the grid', async () => {
     await settle();
     await page.evaluate(() => {
-      window.__old = window.nocry.S.bmp;
+      window.__old = window.nonomacs.S.bmp;
       const key = (k, o = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...o }));
-      const other = window.nocry.S.idx === 0 ? 'End' : 'Home'; // open a different image from the grid
+      const other = window.nonomacs.S.idx === 0 ? 'End' : 'Home'; // open a different image from the grid
       key('r'); key('Escape'); key(other); key('Enter'); // in one task: the turned image is not decoded yet
     });
-    await page.waitForFunction(() => window.nocry.S.bmp && window.nocry.S.bmp !== window.__old);
+    await page.waitForFunction(() => window.nonomacs.S.bmp && window.nonomacs.S.bmp !== window.__old);
     await page.waitForTimeout(300);
     const w = await page.evaluate(() => window.__old.width); // a closed ImageBitmap reports width 0
     await page.keyboard.press('Shift+R').catch(() => {});
@@ -291,7 +291,7 @@ try {
   await check('a decode that ends after a folder change does not show the old folder', async () => {
     await settle();
     const r = await page.evaluate(async () => {
-      const { S, show, openDir, fromFiles } = window.nocry;
+      const { S, show, openDir, fromFiles } = window.nonomacs;
       const oldAll = S.all;
       const c = new OffscreenCanvas(10, 10); c.getContext('2d').fillRect(0, 0, 10, 10);
       const file = new File([await c.convertToBlob()], 'new.png', { type: 'image/png' });
@@ -313,17 +313,17 @@ try {
       for (let x = 0; x < w; x += 50) for (let y = 0; y < h; y += 50) { g.fillStyle = `hsl(${(hue + x / 5 + y / 7) % 360} 70% 50%)`; g.fillRect(x, y, 50, 50); }
       return new File([await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 })], name, { type: 'image/jpeg' });
     };
-    await window.nocry.openFiles([await make('a1.jpg', 1600, 1200, 0), await make('a2.jpg', 1600, 1200, 120), await make('b.jpg', 900, 1400, 240)]);
+    await window.nonomacs.openFiles([await make('a1.jpg', 1600, 1200, 0), await make('a2.jpg', 1600, 1200, 120), await make('b.jpg', 900, 1400, 240)]);
   });
-  await page.waitForFunction(() => window.nocry.S.bmp && window.nocry.S.item?.name === 'a1.jpg');
+  await page.waitForFunction(() => window.nonomacs.S.bmp && window.nonomacs.S.item?.name === 'a1.jpg');
   await page.keyboard.press('End');
-  await page.waitForFunction(() => window.nocry.S.item?.name === 'b.jpg' && window.nocry.S.bmp);
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 'b.jpg' && window.nonomacs.S.bmp);
 
   step = 'rotate swaps the size';
   await page.keyboard.press('r');
-  await page.waitForFunction(() => window.nocry.S.bmp?.width === 1400);
+  await page.waitForFunction(() => window.nonomacs.S.bmp?.width === 1400);
   await page.keyboard.press('Shift+R');
-  await page.waitForFunction(() => window.nocry.S.bmp?.width === 900);
+  await page.waitForFunction(() => window.nonomacs.S.bmp?.width === 900);
 
   step = 'Esc goes back to the grid, grouped by size';
   await page.keyboard.press('Escape');
@@ -361,17 +361,17 @@ try {
   assert.equal(await page.locator('.tile.sel span').textContent(), 'a1.jpg', 'Up: back, nearest in x');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => window.nocry.S.item?.name === 'a2.jpg' && document.body.classList.contains('viewing'));
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 'a2.jpg' && document.body.classList.contains('viewing'));
 
   step = 'the position follows the image when the list changes during a decode';
   await page.evaluate(async () => {
-    const { S, show } = window.nocry;
+    const { S, show } = window.nonomacs;
     const target = S.list.find((x) => x.name === 'b.jpg');
     const p = show(S.list.indexOf(target));
     document.querySelector('#desc').click(); // re-sorts the list while b.jpg decodes
     await p;
   });
-  assert.equal(await page.evaluate(() => { const { S } = window.nocry; return S.list[S.idx] === S.item; }), true, 'S.idx points at the shown image');
+  assert.equal(await page.evaluate(() => { const { S } = window.nonomacs; return S.list[S.idx] === S.item; }), true, 'S.idx points at the shown image');
   await page.evaluate(() => document.querySelector('#desc').click()); // back to ascending (the sidebar is hidden in the viewer)
 
   step = 'shortcuts still work after clicking the checkbox and the slider';
@@ -386,16 +386,16 @@ try {
   assert.equal(await page.locator('.tile.sel span').textContent(), 'a1.jpg', 'keys work after the slider');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => window.nocry.S.item?.name === 'a2.jpg' && document.body.classList.contains('viewing'));
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 'a2.jpg' && document.body.classList.contains('viewing'));
 
   step = 'a large folder is not redrawn on every frame while its headers are read';
   const renders = await page.evaluate(async () => {
     const c = new OffscreenCanvas(8, 8); c.getContext('2d').fillRect(0, 0, 8, 8);
     const blob = await c.convertToBlob({ type: 'image/png' });
     const files = Array.from({ length: 3000 }, (_, i) => new File([blob], `p${i}.png`, { type: 'image/png' }));
-    const { S } = window.nocry;
+    const { S } = window.nonomacs;
     const start = S.renders;
-    await window.nocry.openFiles(files);
+    await window.nonomacs.openFiles(files);
     await new Promise((r) => { const t = setInterval(() => { if (S.all.every((x) => x.width === 8)) { clearInterval(t); r(); } }, 20); });
     await new Promise((r) => setTimeout(r, 600)); // let the last refresh run
     return { n: S.renders - start, grouped: document.querySelector('#grid h3')?.textContent };
@@ -418,16 +418,16 @@ try {
   await page2.goto(`http://127.0.0.1:${PORT}/`);
   await page2.evaluate(async () => {
     const c = new OffscreenCanvas(1600, 1200); c.getContext('2d').fillRect(0, 0, 1600, 1200);
-    await window.nocry.openFiles([new File([await c.convertToBlob({ type: 'image/png' })], 'other.png', { type: 'image/png' })]);
+    await window.nonomacs.openFiles([new File([await c.convertToBlob({ type: 'image/png' })], 'other.png', { type: 'image/png' })]);
   });
-  await page2.waitForFunction(() => window.nocry.S.bmp);
-  for (const p of [page, page2]) await p.evaluate(() => { window.nocry.settings.sync = true; });
+  await page2.waitForFunction(() => window.nonomacs.S.bmp);
+  for (const p of [page, page2]) await p.evaluate(() => { window.nonomacs.settings.sync = true; });
   await page.bringToFront();
   await page.mouse.move(box.x + 500, box.y + 300);
   await page.mouse.wheel(0, -400);
-  await page2.waitForFunction(() => window.nocry.S.view.k > 1, null, { timeout: 3000 });
-  const a = await page.evaluate(() => window.nocry.V.syncState(window.nocry.S.view));
-  const b = await page2.evaluate(() => window.nocry.V.syncState(window.nocry.S.view));
+  await page2.waitForFunction(() => window.nonomacs.S.view.k > 1, null, { timeout: 3000 });
+  const a = await page.evaluate(() => window.nonomacs.V.syncState(window.nonomacs.S.view));
+  const b = await page2.evaluate(() => window.nonomacs.V.syncState(window.nonomacs.S.view));
   for (const k of ['zoom', 'u', 'v']) assert.ok(Math.abs(a[k] - b[k]) < 1e-6, `synced ${k}`);
 
   step = 'installable: manifest and service worker';
@@ -442,13 +442,13 @@ try {
   await context.setOffline(true);
   await page2.close();
   await page.reload();
-  await page.waitForFunction(() => !!window.nocry);
+  await page.waitForFunction(() => !!window.nonomacs);
   await context.setOffline(false);
 
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.waitForFunction(() => !!window.nocry);
+  await page.waitForFunction(() => !!window.nonomacs);
   if (shots) await page.screenshot({ path: `${shots}/4-phone-empty.png` });
 
   assert.deepEqual(errors, [], 'no page errors');

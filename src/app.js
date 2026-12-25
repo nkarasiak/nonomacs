@@ -1,4 +1,4 @@
-// nocry: the UI. Pure logic lives in view.js, meta.js, folder.js and histogram.js (tested); this file wires it to the page.
+// nonomacs: the UI. Pure logic lives in view.js, meta.js, folder.js and histogram.js (tested); this file wires it to the page.
 import * as V from './view.js';
 import { readMeta, formatExif } from './meta.js';
 import { sortItems, filterItems, sizeKey, groupBySize, fromHandle, fromFileList, fromEntry, fromFiles } from './folder.js';
@@ -17,9 +17,9 @@ const DEFAULTS = {
   dInfo: false, pin: false, // viewer: details drawer closed, bars not pinned: the image comes first (D25, D26)
 };
 const settings = { ...DEFAULTS };
-try { Object.assign(settings, JSON.parse(localStorage.getItem('nocry.settings') || '{}')); } catch { /* bad JSON: keep defaults */ }
+try { Object.assign(settings, JSON.parse(localStorage.getItem('nonomacs.settings') || '{}')); } catch { /* bad JSON: keep defaults */ }
 if (!Object.values(V.KEEP).includes(settings.keepZoom)) settings.keepZoom = DEFAULTS.keepZoom;
-const save = () => { try { localStorage.setItem('nocry.settings', JSON.stringify(settings)); } catch { /* storage full or blocked */ } };
+const save = () => { try { localStorage.setItem('nonomacs.settings', JSON.stringify(settings)); } catch { /* storage full or blocked */ } };
 
 // ---------- state ----------
 const S = {
@@ -76,7 +76,7 @@ async function pool(items, n, fn, cancelled, progress) {
 
 async function pickDir() {
   if (window.showDirectoryPicker) {
-    try { openDir(fromHandle(await showDirectoryPicker({ id: 'nocry', mode: 'read' }))); }
+    try { openDir(fromHandle(await showDirectoryPicker({ id: 'nonomacs', mode: 'read' }))); }
     catch (e) { if (e.name !== 'AbortError') toast(e.message); }
   } else $('#dirInput').click();
 }
@@ -105,7 +105,7 @@ addEventListener('paste', (e) => {
   const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
   if (files.length) openFiles(files, 'Pasted');
 });
-// installed app opened from the OS ("Open with nocry"), Chromium
+// installed app opened from the OS ("Open with nonomacs"), Chromium
 if ('launchQueue' in window) {
   launchQueue.setConsumer(async (p) => {
     if (!p.files?.length) return;
@@ -715,7 +715,7 @@ function toast(text) {
 }
 
 // ---------- sync between tabs (nomacs' instance sync, D8) ----------
-const bc = 'BroadcastChannel' in self ? new BroadcastChannel('nocry-sync') : null;
+const bc = 'BroadcastChannel' in self ? new BroadcastChannel('nonomacs-sync') : null;
 function broadcast() {
   if (bc && settings.sync && S.bmp) bc.postMessage(V.syncState(S.view)); // only user actions call this, never an applied sync: no echo
 }
@@ -754,7 +754,7 @@ const act = {
   // shown = rotate(rot) * flip; a flip on screen turns rotate(rot) into rotate(-rot)
   flip: () => { const it = S.item; if (!it) return; it.flip = !it.flip; it.rot = (360 - it.rot) % 360; reload(it); },
   fullscreen: toggleFullscreen,
-  sync: () => { settings.sync = !settings.sync; save(); syncUi(); toast(settings.sync ? 'Zoom and pan synced with other nocry tabs' : 'Tab sync off'); if (settings.sync) broadcast(); },
+  sync: () => { settings.sync = !settings.sync; save(); syncUi(); toast(settings.sync ? 'Zoom and pan synced with other nonomacs tabs' : 'Tab sync off'); if (settings.sync) broadcast(); },
   smooth: () => { settings.smooth = !settings.smooth; save(); draw(); toast(settings.smooth ? 'Smooth when magnified' : 'Sharp pixels when magnified'); },
   checker: () => { settings.checker = !settings.checker; save(); draw(); },
   pin: () => togglePanel('pin'), info: () => togglePanel(S.viewing ? 'dInfo' : 'info'), strip: () => togglePanel('strip'),
@@ -865,4 +865,4 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.ser
 renderSide();
 
 // for the browser test (tests/e2e.mjs) and the console
-window.nocry = { S, V, settings, openFiles, openDir, fromFiles, show, makeFit };
+window.nonomacs = { S, V, settings, openFiles, openDir, fromFiles, show, makeFit };

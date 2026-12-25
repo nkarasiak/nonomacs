@@ -1,4 +1,4 @@
-# nocry
+# nonomacs
 
 A web image viewer inspired by [nomacs](https://nomacs.org). It runs in the browser only, with no install and no server.
 

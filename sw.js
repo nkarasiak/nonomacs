@@ -1,6 +1,6 @@
 // Offline app shell. Answers from the cache at once and refreshes the cache in the background,
 // so a new deploy shows on the next visit. Bump VERSION to drop old caches.
-const VERSION = 'nocry-v4';
+const VERSION = 'nonomacs-v5';
 const ASSETS = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'src/app.js', 'src/view.js', 'src/meta.js', 'src/folder.js', 'src/histogram.js', 'src/prefetch.js',

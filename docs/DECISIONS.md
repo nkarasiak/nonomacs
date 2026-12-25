@@ -4,11 +4,11 @@ Newest at the bottom. Each entry: date, decision, why, and what would change it.
 
 ## 2026-12-25
 
-**D1. Name: "nocry", described as "a web image viewer inspired by nomacs".**
+**D1. Name: "nocry" (renamed "nonomacs", see D27), described as "a web image viewer inspired by nomacs".**
 
-- Why: the repo was `nomacsnocry` (renamed `nonomacs` on 2026-12-25). Using the name "nomacs" for the app itself would read as the official nomacs project.
+- Why: the repo was `nomacsnonomacs` (renamed `nonomacs` on 2026-12-25). Using the name "nomacs" for the app itself would read as the official nomacs project.
 - The user's message "nomacs online" was read as "research nomacs online". That was done (FINDINGS.md), and the source was cloned for exact behaviour.
-- Revisit if the user wants another name.
+- Revisit if the user wants another name: done in D27.
 
 **D2. Plain HTML, CSS and ES modules. No framework, no build step, no runtime dependencies.**
 
@@ -229,3 +229,10 @@ A held key paints 61 images in 2 s.
   - On a phone, the grid's details panel and its "Open in viewer" button are hidden: open with a double tap.
   - Enter on a focused strip thumbnail toggles full screen instead of opening it.
 - Not checked: real touch devices (a sticky `:hover` after a tap).
+
+**D27. The app is renamed "nonomacs", like the repo (user's choice, 2026-12-25).**
+
+- The rename covers every name: the title, the install name, the brand, the localStorage key, the sync channel, the service worker cache and the `window.nonomacs` test hook.
+- D1's concern was that a name containing "nomacs" could read as the official project. That concern was raised, and the user chose the name. The description keeps saying "inspired by nomacs", not "nomacs".
+- Settings saved under the old key are not carried over. The app has had no users yet.
+- The cache version goes up, so the old `nocry-*` caches are deleted when the new worker activates.
