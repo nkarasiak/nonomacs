@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help 2 B: tmux panes</title><link rel="stylesheet" href="help2.css"><style>.pane{--h:312px}</style></head><body>
+<div class="viewer"><div class="vtop"><span>IMG_2041.jpg</span><span class="muted">14 / 412</span><span class="grow"></span><span class="muted">− 62 % +</span></div><div class="vstat mono">IMG_2041.jpg · 14/412 · 6000×4000 · 62 %</div></div><div class="dim"></div>
+<dialog open id="help" aria-labelledby="ht">
+<button class="close" aria-label="Close">×</button>
+<div id="p1" class="pane" role="tabpanel"><h2 id="ht" class="sr">nonomacs</h2><div class="center"><pre class="art " aria-hidden="true">▄▄▄   ▄▄  ▄▄▄   ▄▄  ▄▄▄▄   ▄▄▄  ▄▄▄  ▄▄▄
+█  █ █  █ █  █ █  █ █ █ █  ▄▄█ █    ▀▄▄ 
+█  █ ▀▄▄▀ █  █ ▀▄▄▀ █ █ █ ▀▄▄█ ▀▄▄▄ ▄▄▄▀</pre></div>
+<div class="panes mono tm"><pre><i class="b">┌─ </i><i class="ti">about</i><i class="b"> ──────────────────────────────────────────────┐</i>
+<i class="b">│</i> A fast image viewer for the browser,                 <i class="b">│</i>
+<i class="b">│</i> inspired by <a href="https://nomacs.org/" target="_blank" rel="noopener">nomacs</a>.                                  <i class="b">│</i>
+<i class="b">│</i> Your images are opened on your device                <i class="b">│</i>
+<i class="b">│</i> and never uploaded.                                  <i class="b">│</i>
+<i class="b">│</i>                                                      <i class="b">│</i>
+<i class="b">│</i> <span class="k">version</span>  <a href="https://github.com/nkarasiak/nonomacs/commit/009bd58" target="_blank" rel="noopener">v0.18 · 009bd58</a>                             <i class="b">│</i>
+<i class="b">│</i> <span class="k">author</span>   Nicolas Karasiak                            <i class="b">│</i>
+<i class="b">│</i> <span class="k">files</span>    <span class="ok">never uploaded</span>                              <i class="b">│</i>
+<i class="b">└──────────────────────────────────────────────────────┘</i></pre><pre><i class="b">┌─ </i><i class="ti">links</i><i class="b"> ──────────────────────────────┐</i>
+<i class="b">│</i>                                      <i class="b">│</i>
+<i class="b">│</i> ↗ <a href="https://github.com/nkarasiak/nonomacs" target="_blank" rel="noopener">Source</a>                             <i class="b">│</i>
+<i class="b">│</i> ↗ <a href="https://nkarasiak.github.io/nonomacs/" target="_blank" rel="noopener">App</a>                                <i class="b">│</i>
+<i class="b">│</i> ↗ <a href="https://github.com/nkarasiak/nonomacs/issues" target="_blank" rel="noopener">Report a problem</a>                   <i class="b">│</i>
+<i class="b">│</i>                                      <i class="b">│</i>
+<i class="b">│</i> <span class="muted">inspired by</span>                          <i class="b">│</i>
+<i class="b">│</i> ↗ <a href="https://nomacs.org/" target="_blank" rel="noopener">nomacs.org</a>                         <i class="b">│</i>
+<i class="b">│</i>                                      <i class="b">│</i>
+<i class="b">└──────────────────────────────────────┘</i></pre></div><div class="panes mono tm"><pre><i class="b">┌─ </i><i class="ti">help</i><i class="b"> ────────────────────────────────────────────────────────────────────────────────────────┐</i>
+<i class="b">│</i> <b class="kc"> ← </b> <b class="kc"> → </b> switch window    <b class="kc"> ? </b> open this window anywhere    <b class="kc"> Esc </b> close                         <i class="b">│</i>
+<i class="b">└───────────────────────────────────────────────────────────────────────────────────────────────┘</i></pre></div></div>
+<div id="p2" class="pane" role="tabpanel" hidden><div class="panes mono tm"><pre><i class="b">┌─ </i><i class="ti">Navigate</i><i class="b"> ───────────────────────────────────┐</i>
+<i class="b">│</i> <b class="kc"> ← </b> <b class="kc"> → </b>        Previous / next image         <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Home </b> <b class="kc"> End </b>   First / last image            <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> PgUp </b> <b class="kc"> PgDn </b>  10 images back / ahead        <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> T </b>            Grid ↔ viewer                 <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Enter </b>        Open image / full screen      <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Esc </b>          Back to the grid              <i class="b">│</i>
+<i class="b">└──────────────────────────────────────────────┘</i>
+
+<i class="b">┌─ </i><i class="ti">View</i><i class="b"> ───────────────────────────────────────┐</i>
+<i class="b">│</i> <b class="kc"> H </b>            Hide all the info             <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Shift+H </b>      Histogram                     <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> M </b>            Show toolbar and thumbnails   <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> I </b>            Details panel                 <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Shift+I </b>      File info                     <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Shift+T </b>      Thumbnail strip               <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> F </b>            Full screen                   <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> R </b> <b class="kc"> Shift+R </b>  Rotate right / left           <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Shift+F </b>      Flip horizontally             <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> B </b>            Transparency pattern          <i class="b">│</i>
+<i class="b">└──────────────────────────────────────────────┘</i></pre><pre><i class="b">┌─ </i><i class="ti">Zoom</i><i class="b"> ───────────────────────────────────────┐</i>
+<i class="b">│</i> <b class="kc"> + </b> <b class="kc"> − </b>        Zoom in / out                 <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> ↑ </b> <b class="kc"> ↓ </b>        Zoom in / out (grid: rows)    <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Ctrl+0 </b>       Fit to window                 <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Ctrl+1 </b>       Actual size (100 %)           <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Ctrl+←↑↓→ </b>    Pan                           <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> O </b>            Zoom overview                 <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> A </b>            Smooth / sharp pixels         <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> dbl-click </b>    Fit ↔ 100 % at the cursor     <i class="b">│</i>
+<i class="b">└──────────────────────────────────────────────┘</i>
+
+<i class="b">┌─ </i><i class="ti">Files</i><i class="b"> ──────────────────────────────────────┐</i>
+<i class="b">│</i> <b class="kc"> Ctrl+O </b>       Open images                   <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Ctrl+Shift+O </b> Open folder                   <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Ctrl+F </b>       Filter by name                <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Ctrl+D </b>       Sync zoom and pan across tabs <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> Ctrl+Alt+C </b>   Copy colour under the cursor  <i class="b">│</i>
+<i class="b">│</i> <b class="kc"> ? </b> <b class="kc"> F1 </b>       This window                   <i class="b">│</i>
+<i class="b">└──────────────────────────────────────────────┘</i></pre></div></div>
+<div class="sb mono" role="tablist"><span class="ses">[nonomacs]</span><button id="t1" class="on" role="tab" aria-controls="p1" aria-selected="true">0:about*</button><button id="t2" role="tab" aria-controls="p2" aria-selected="false">1:shortcuts</button><span class="grow"></span><span class="rt">v0.18 · 009bd58 │ ←/→</span></div>
+</dialog>
+<div class="note"><b>B: tmux panes</b><ul><li>Tabs are a tmux status bar at the bottom: <code>[nonomacs] 0:about* 1:shortcuts</code>.</li><li>Content in box-drawing panes; key caps in amber, grouped Navigate / Zoom / View / Files.</li><li>Click a window name, or ← →.</li></ul></div>
+<script src="help2.js"></script>
+</body></html>

@@ -430,3 +430,11 @@ A held key paints 61 images in 2 s.
 
   It failed on the old code.
 - The help mockup deploy (`3f6d255`) failed in GitHub's deploy step ("No artifacts named github-pages"), a GitHub-side fault; a re-run published it. Deploys are now checked after each push.
+
+**D41. Help window mockups, round 2 (user: "the nonomacs ascii from the C, but the modal from A… a better design for About/shortcuts, maybe like a terminal design? be creative, suggest 3").**
+
+- **Every variant:** C's pixel wordmark (the "a" now has a full top bar) in A's tabbed window. Tabs switch on click and on ← →. The shortcut list comes from `KEYS` in `src/app.js`, 30 rows. Live at https://nkarasiak.github.io/nonomacs/mockups/help2/.
+- **A: fastfetch + man page.** About: `key: value` rows (version, author, source, app, issues, inspired by, files) and a swatch strip. Shortcuts: a `NONOMACS(1)` man page with a less-style `/` filter.
+- **B: tmux.** The tabs are a tmux status bar (`[nonomacs] 0:about* 1:shortcuts`). About and Shortcuts are box-drawn panes, the keys in amber caps.
+- **C: terminal session + keyboard map.** About: `$ nonomacs --version / --about / --links / --privacy`, typed in over about 1 s (none with reduced motion). Shortcuts: a drawn keyboard with the used keys lit; hovering or focusing a key shows its action, and a list below.
+- Waiting for the user's choice.
