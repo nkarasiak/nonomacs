@@ -110,7 +110,6 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 
 /* the viewer bar as a terminal session (D58): $ view <folder>/<name>, [bracket] text commands */
 #toHome { flex: none; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
-#toHome::before { content: '$ view '; color: var(--accent); white-space: pre; }
 #toHome:hover { color: var(--text); text-decoration: underline; }
 #bar .path { display: flex; min-width: 0; align-items: baseline; } /* folder and name stay one line */
 #toHome + #title { color: var(--text); }
@@ -121,29 +120,24 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 #bar .pill.keep::after { content: ' ▾]'; }
 #bar .pill.keep { gap: 0; }
 #bar .pill select { appearance: none; field-sizing: content; font: inherit; color: inherit; padding: 0; }
-#bar :is(.tools button, .pills > button, .pill):hover, #bar .pills > button[aria-pressed="true"], #bar #zoomLabel { background: var(--accent) !important; color: #1B1B1F; }
-#bar :is(.tools button, .pills > button, .pill):hover::before, #bar :is(.tools button, .pills > button, .pill):hover::after, #bar .pills > button[aria-pressed="true"]::before, #bar .pills > button[aria-pressed="true"]::after, #bar #zoomLabel::before, #bar #zoomLabel::after { color: #1B1B1F; }
-#bar #zoomLabel { min-width: 8ch; justify-content: center; font-weight: 700; }
-#caption::before { content: '$ '; color: var(--accent); }
+#bar :is(.tools button, .pills > button, .pill):hover, #bar .pills > button[aria-pressed="true"] { background: var(--accent) !important; color: #1B1B1F; }
+#bar :is(.tools button, .pills > button, .pill):hover::before, #bar :is(.tools button, .pills > button, .pill):hover::after, #bar .pills > button[aria-pressed="true"]::before, #bar .pills > button[aria-pressed="true"]::after { color: #1B1B1F; }
+#bar #zoomLabel { min-width: 8ch; justify-content: center; font-weight: 700; color: var(--accent-text); } /* amber text, not an amber block: it was too strong (D62) */
 
 /* the folder page as a terminal session (D57): $ ls path, [bracket] controls */
 /* the folder bar (D60): the logo as in mockup A, then boxed controls as in mockup C */
-#homeBar .brand .art { font-size: 8px; margin: 0 6px 0 0; } /* the landing wordmark, small (D61) */
+#homeBar .brand .art { font-size: 5px; margin: 0 4px 0 0; } /* the landing wordmark, about as tall as the folder name (D61, D62) */
 #homeBar :is(.btn, .field input[type=search], .field select) { min-height: 30px; height: 30px; padding: 0 10px; border: 1px solid var(--line2); }
 #homeBar .btn.square { width: 30px; padding: 0; }
 #homeBar > .field:has(select) { position: relative; }
 #homeBar > .field > select[id] { appearance: none; padding-right: 26px; cursor: pointer; } /* room for the ▾ */
 #homeBar > .field:has(select)::after { content: '▾'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 11px; pointer-events: none; }
 #homeBar :is(.btn, .field input, .field select):hover { border-color: var(--accent); }
-#grid h3::before { content: '# '; color: var(--accent); }
 #grid h3 span::before { content: '· '; }
 .tile.sel img { box-shadow: 0 0 18px #F5A52444; }
 .tile.sel span { right: auto; background: var(--accent); color: #1B1B1F; font-weight: 700; padding: 2px 8px; }
 #info { font-size: 12.5px; line-height: 1.6; }
 #infoName { font-size: 12.5px; font-weight: 400; }
-#infoName::before { content: '$ exiftool '; color: var(--accent); }
-#info h2 { text-transform: lowercase; letter-spacing: 0; font-size: 12.5px; font-weight: 400; color: var(--text); }
-#info h2::before { content: '$ '; color: var(--accent); }
 #info dl { grid-template-columns: 104px minmax(0, 1fr); row-gap: 2px; }
 #info dt { display: flex; justify-content: space-between; } #info dt:not(:empty)::after { content: ':'; padding-right: 4px; }
 #openViewer { display: flex; justify-content: space-between; text-align: left; }

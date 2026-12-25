@@ -708,3 +708,14 @@ A held key paints 61 images in 2 s.
 - The amber square and "nonomacs" text of D60 are replaced by the landing's pixel wordmark, at 8 px. That is 3 lines, 24 px tall, about 200 px wide, and it fits on a phone.
 - It uses the same font stack as the other wordmarks: not Plex (D54).
 - **Test:** the bar's logo is the landing's wordmark, at most 30 px tall.
+
+**D62. Fewer terminal marks, a softer zoom, a smaller logo (user: "no need for the "$" in the menu, h1 etc.", "the [ % ] with the background orange/yellow is really too strong", "the "nonomacs" logo is too big compared to the folder/path dropdown").**
+
+- **Removed:** the `$` and `#` prompts from the app's chrome:
+  - the viewer title (`$ view`) and the caption (`$ `);
+  - the date headers (`#`);
+  - the details panel (`$ exiftool`, `$ histogram`, `$ file`, `$ exif`), whose headings are back to small uppercase labels.
+- **Kept:** the landing and the About tab, which are terminal sessions by design.
+- **The zoom level** in the viewer bar is amber bold text, no longer an amber block.
+- **The folder bar logo** is 5 px, about as tall as the folder name.
+- **Tests:** none of these prompts is left; the zoom has no background and amber text; the logo is at most 16 px tall.

@@ -141,9 +141,9 @@ try {
     assert.deepEqual(await page.evaluate(() => {
       const b = document.querySelector('#bar'), cs = (q, w) => getComputedStyle(document.querySelector(q), w);
       return [b.querySelectorAll('svg').length, [...b.querySelectorAll('.tools button, .pills > button')].map((x) => x.textContent.trim()),
-        cs('#toHome', '::before').content, cs('#zoomLabel').backgroundColor, cs('#caption', '::before').content];
-    }), [0, ['‹', '›', '−', await page.locator('#zoomLabel').textContent(), '+', 'fit', 'rotate', 'details', '?'], '"$ view "', 'rgb(245, 165, 36)', '"$ "'],
-      'bracket text commands, the zoom in amber, $ view and $ caption prompts');
+        cs('#toHome', '::before').content, cs('#zoomLabel').backgroundColor, cs('#zoomLabel').color, cs('#caption', '::before').content];
+    }), [0, ['‹', '›', '−', await page.locator('#zoomLabel').textContent(), '+', 'fit', 'rotate', 'details', '?'], 'none', 'rgba(0, 0, 0, 0)', 'rgb(255, 200, 97)', 'none'],
+      'bracket text commands; the zoom in amber text, not on an amber block; no $ prompts (D62)');
     assert.equal(await page.locator('#toHome').textContent(), await page.evaluate(() => `${window.nonomacs.S.dir?.name ?? 'images'}/`), 'the path leads back to the grid');
   });
   await page.keyboard.press('Control+0');
@@ -716,8 +716,8 @@ try {
       const pc = (q, w = '::before') => getComputedStyle(document.querySelector(q), w).content;
       const brand = document.querySelector('#homeBar .brand'), box = (q) => { const c = getComputedStyle(document.querySelector(q)); return [c.height, c.borderTopStyle]; };
       return [pc('#folder'), document.querySelector('#folder .n').textContent, pc('#grid h3'), pc('label:has(#sort)', '::after'), pc('#infoName'), pc('#openViewer', '::after'),
-        brand?.checkVisibility() ?? false, brand.querySelector('.art')?.textContent === document.querySelector('#empty .art').textContent && brand.getBoundingClientRect().height <= 30, box('#openMenu > summary'), box('#sort'), getComputedStyle(document.querySelector('#sizeSel')).paddingRight];
-    }), ['none', '4', '"# "', '"▾"', '"$ exiftool "', '"Enter"', true, true, ['30px', 'solid'], ['30px', 'solid'], '26px'],
+        brand?.checkVisibility() ?? false, brand.querySelector('.art')?.textContent === document.querySelector('#empty .art').textContent && brand.getBoundingClientRect().height <= 16, box('#openMenu > summary'), box('#sort'), getComputedStyle(document.querySelector('#sizeSel')).paddingRight];
+    }), ['none', '4', 'none', '"▾"', 'none', '"Enter"', true, true, ['30px', 'solid'], ['30px', 'solid'], '26px'],
       'the folder page: the landing wordmark as the logo, boxed controls as in C, no $ ls (D57, D60, D61)');
     assert.equal(order, 'new.jpg,new2.jpg,mid.jpg,old.jpg', 'newest first by default');
     assert.equal(await p2.locator('#sort').inputValue(), 'date-desc');
