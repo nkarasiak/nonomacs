@@ -44,6 +44,7 @@ try {
   assert.deepEqual([area.vw, area.vh], [area.w, area.h], 'image area = whole window');
   const shown = () => page.evaluate(() => { const on = (q) => { const e = document.querySelector(q); return e.checkVisibility() && getComputedStyle(e).opacity === '1'; }; return { top: on('#bar'), bottom: on('#strip') }; });
   const settleBars = () => page.waitForTimeout(400); // the fade is 180 ms
+  const setKeep = (v) => page.evaluate((v) => { const k = document.querySelector('#keepZoom'); k.value = v; k.dispatchEvent(new Event('change')); }, v); // it lives in the Image menu (D65)
   await page.keyboard.press('Escape'); await page.keyboard.press('Enter'); await settleBars();
   assert.deepEqual(await shown(), { top: true, bottom: false }, 'on opening: the toolbar only, no thumbnails (D37)');
   assert.equal(await page.locator('#pixel').count(), 0, 'no colour picker (D48)');
@@ -69,8 +70,9 @@ try {
   assert.equal((await shown()).bottom, true, 'they stay: no fading');
   await page.click('#strip .strip-x'); await settleBars();
   assert.deepEqual([(await shown()).bottom, await page.evaluate(() => document.body.classList.contains('no-strip'))], [false, true], '× closes them');
-  await page.mouse.move(400, 2); await settleBars(); await page.mouse.move(400, 24); await page.click('[data-act="next"]'); await page.click('[data-act="prev"]');
-  await page.selectOption('#keepZoom', 'same-size');
+  await page.mouse.move(400, 2); await settleBars(); await page.mouse.move(400, 24);
+  for (const a of ['next', 'prev']) { await page.click('#mImage > summary'); await page.click(`#mImage [data-act="${a}"]`); } // from the Image menu (D65)
+  await page.click('#mImage > summary'); await page.selectOption('#keepZoom', 'same-size'); await page.click('#mImage > summary');
   await page.mouse.move(700, 450); await page.mouse.move(720, 460);
   await page.waitForTimeout(2600);
   assert.deepEqual(await shown(), { top: false, bottom: false }, 'controls fade after a toolbar click');
@@ -100,13 +102,12 @@ try {
   await page.keyboard.press('Shift+T'); // the strip on, for the checks below
   const fails2 = [];
   const check2 = async (name, fn) => { try { await fn(); } catch (e) { fails2.push(`${name}: ${e.message}`); } };
-  await check2('a toolbar that wraps stays reachable', async () => {
-    await page.setViewportSize({ width: 700, height: 900 }); // narrow enough for the toolbar to wrap
+  await check2('the menu bar stays one row at 700 px (D65)', async () => {
+    await page.setViewportSize({ width: 700, height: 900 });
     await page.mouse.move(350, 2); await settleBars();
     const h = await page.evaluate(() => document.querySelector('#bar').offsetHeight);
-    await page.mouse.move(350, h - 6); await settleBars();
-    assert.ok(h > 60, `bar wraps at 700 px (${h} px)`);
-    assert.equal((await shown()).top, true, 'lowest row of the toolbar still shown');
+    assert.ok(h <= 40, `one row (${h} px)`);
+    assert.equal((await shown()).top, true, 'shown');
     await page.setViewportSize({ width: 1440, height: 900 });
   });
   for (let i = 0; i < 6; i++) await page.keyboard.press('Equal');
@@ -141,14 +142,30 @@ try {
   await check2('the details button names its key', async () => {
     assert.match(await page.locator('#infoBtn').getAttribute('title'), /\(I\)/);
   });
-  await check2('the viewer bar as a terminal session (D58)', async () => {
+  await check2('the viewer bar is a menu bar: File, View, Image, Help (D65)', async () => {
     assert.deepEqual(await page.evaluate(() => {
-      const b = document.querySelector('#bar'), cs = (q, w) => getComputedStyle(document.querySelector(q), w);
-      return [b.querySelectorAll('svg').length, [...b.querySelectorAll('.tools button, .pills > button')].map((x) => x.textContent.trim()),
-        cs('#toHome', '::before').content, cs('#zoomLabel').backgroundColor, cs('#zoomLabel').color, cs('#caption', '::before').content];
-    }), [0, ['‹', '›', '−', await page.locator('#zoomLabel').textContent(), '+', 'fit', 'rotate', 'details', '?'], 'none', 'rgba(0, 0, 0, 0)', 'rgb(255, 200, 97)', 'none'],
-      'bracket text commands; the zoom in amber text, not on an amber block; no $ prompts (D62)');
-    assert.equal(await page.locator('#toHome').textContent(), await page.evaluate(() => `${window.nonomacs.S.dir?.name ?? 'images'}/`), 'the path leads back to the grid');
+      const b = document.querySelector('#bar'), z = getComputedStyle(document.querySelector('#zoomLabel'));
+      return [!!b.querySelector('.art'), [...b.querySelectorAll('details.menu > summary')].map((x) => x.textContent), b.querySelectorAll('.tools, .pills').length, z.backgroundColor, z.color, z.fontWeight];
+    }), [true, ['File', 'View', 'Image', 'Help'], 0, 'rgba(0, 0, 0, 0)', 'rgb(255, 200, 97)', '400'], 'wordmark, four menus, no old toolbar; the zoom level plain amber text');
+    assert.equal(await page.locator('#toHome').textContent(), await page.evaluate(() => `${window.nonomacs.S.dir?.name ?? 'images'}/`), 'the folder in the title leads back to the grid');
+    await page.mouse.move(700, 450); await page.mouse.move(700, 2); await settleBars();
+    await page.click('#mView > summary');
+    const row = (q) => page.evaluate((q) => { const it = document.querySelector(q); return [it.querySelector('kbd')?.textContent, it.getAttribute('aria-checked')]; }, q);
+    assert.deepEqual([await row('#mView [data-act="pin"]'), await row('#mView [data-act="strip"]'), await row('#mView [data-act="overview"]')],
+      [['M', 'false'], ['Shift+T', String(await page.evaluate(() => window.nonomacs.settings.strip))], ['O', 'true']], 'items show their key (from KEYS) and a check mark');
+    const it = await page.locator('#mView [data-act="info"]').boundingBox();
+    await page.mouse.move(it.x + 20, it.y + it.height / 2, { steps: 8 }); await page.waitForTimeout(400); // down from the bar, past the edge zone
+    await page.mouse.click(it.x + 20, it.y + it.height / 2);
+    assert.deepEqual([await page.locator('#info').isVisible(), await page.locator('#mView').getAttribute('open')], [true, null], 'the menu stays while aiming; its item acts, and the menu closes');
+    await page.keyboard.press('i');
+    await page.mouse.move(700, 2); await settleBars();
+    await page.click('#mView > summary'); await page.click('#mImage > summary');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#bar details.menu')].filter((d) => d.open).map((d) => d.id)), ['mImage'], 'from one open menu, a click on another opens it alone');
+    await page.keyboard.press('Escape');
+    assert.deepEqual([await page.locator('#mImage').getAttribute('open'), await page.evaluate(() => document.body.classList.contains('viewing'))], [null, true], 'Esc closes the menu only');
+    await page.keyboard.press('Alt+v');
+    assert.equal(await page.locator('#mView').getAttribute('open'), '', 'Alt+V opens View');
+    await page.keyboard.press('Escape');
   });
   await page.keyboard.press('Control+0');
   await page.keyboard.press('Shift+T'); // back to the default: no strip
@@ -227,7 +244,7 @@ try {
   step = 'keep zoom "always" keeps the zoom level on a different size';
   await page.keyboard.press('ArrowLeft');
   await page.waitForFunction(() => window.nonomacs.S.item?.name === 'a2.jpg' && window.nonomacs.S.bmp);
-  await page.selectOption('#keepZoom', 'always');
+  await setKeep('always');
   await page.mouse.move(box.x + 400, box.y + 300);
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -200);
   await page.waitForTimeout(50);
@@ -236,7 +253,7 @@ try {
   await page.waitForFunction(() => window.nonomacs.S.item?.name === 'b.jpg' && window.nonomacs.S.bmp);
   const after = await page.evaluate(() => window.nonomacs.V.zoomLevel(window.nonomacs.S.view));
   assert.ok(Math.abs(after - before) < 1e-9, `absolute zoom kept (${before} vs ${after})`);
-  await page.selectOption('#keepZoom', 'same-size');
+  await setKeep('same-size');
 
   step = 'speed: an image decoded ahead is painted inside the keydown itself';
   await page.waitForFunction(() => { const { S } = window.nonomacs; return S.cache.get(S.list[(S.idx + 1) % S.list.length])?.bmp; });

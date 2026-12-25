@@ -65,24 +65,28 @@ body.no-hist #histBox, body.no-file #fileBox, body.no-exif #exifBox { display: n
 .check { display: flex; gap: 8px; align-items: center; color: var(--text); min-height: 32px; }
 input[type=range] { accent-color: var(--accent); width: 100%; }
 
-/* top bar (viewer) */
-#bar { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: var(--deep); border-bottom: 1px solid var(--line); flex-wrap: wrap; min-height: 48px; }
-#title { font-size: 12px; color: #D4D4D8; min-width: 0; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tools { display: flex; align-items: center; gap: 2px; }
-.tools button, .pills > button { width: 34px; height: 34px; border: 0; background: transparent; color: #D4D4D8; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
-.tools button:hover, .pills > button:hover { background: var(--raise); }
-.tools svg, .pills svg { width: 18px; height: 18px; }
-.tools .zoom { width: 72px; background: var(--raise); font-size: 12px; }
-.sep { width: 1px; height: 20px; background: var(--line2); margin: 0 6px; }
-.pills { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-.pill { display: inline-flex !important; align-items: center; gap: 6px; width: auto !important; padding: 0 12px !important; background: var(--raise) !important; color: #D4D4D8; height: 32px; font-weight: 500; }
-.pill.keep { background: var(--accent-soft) !important; color: var(--accent-text); }
-.pill.keep svg { width: 14px; height: 14px; stroke-width: 2; }
-.pill select { background: transparent; border: 0; color: inherit; font-weight: 500; padding: 0; cursor: pointer; }
-.pill select option { background: var(--bg); color: var(--text); }
-.pill .dot { width: 8px; height: 8px; background: #52525B; }
-.pill[aria-pressed="true"] .dot { background: #4ADE80; }
-.pills > button[aria-pressed="true"]:not(.pill) { color: var(--accent-text); background: var(--accent-soft); }
+/* the photo view's menu bar, as mockup 2a (D65): wordmark, File View Image Help, the title */
+#bar { display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 0 0 12px; background: var(--deep); border-bottom: 1px solid var(--line2); font-size: 12.5px; }
+#bar .art { flex: none; font-size: 4.3px; margin: 0 10px 0 0; }
+#bar .menus { display: flex; align-self: stretch; flex: none; }
+#bar details.menu > summary { height: 32px; padding: 0 11px; border: 0; color: var(--text); cursor: pointer; }
+#bar details.menu > summary u { text-decoration: none; color: var(--accent-text); }
+#bar details.menu > summary:hover, #bar details.menu[open] > summary { background: #3F3F46; color: var(--text); }
+#bar .pop { left: 0; right: auto; top: 100%; min-width: 250px; gap: 0; padding: 4px 0; box-shadow: 4px 4px 0 #000; }
+#bar .pop button { position: relative; display: flex; align-items: center; width: 100%; padding: 5px 14px 5px 30px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; }
+#bar .pop button:hover, #bar .pop button:focus-visible { background: #3F3F46; outline: 0; }
+#bar .pop [aria-checked="true"]::before { content: '✓'; position: absolute; left: 11px; color: var(--accent-text); }
+#bar .pop kbd { margin-left: auto; padding-left: 24px; font: inherit; color: var(--muted); }
+#bar .pop hr { margin: 4px 0; border: 0; border-top: 1px solid var(--line2); }
+#bar .pop .keep { display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 30px; color: var(--muted); }
+#bar .pop .keep select { padding: 2px 6px; border: 1px solid var(--line2); background: var(--raise); color: var(--text); font: inherit; }
+#bar .path { display: flex; min-width: 0; align-items: baseline; margin-left: 14px; white-space: nowrap; overflow: hidden; }
+#title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+#zoomLabel { flex: none; border: 0; background: none; padding: 0; font: inherit; color: var(--accent-text); cursor: pointer; }
+#zoomLabel::before { content: ' · '; color: #D4D4D8; white-space: pre; }
+#bar .touch-nav { display: none; }
+@media (pointer: coarse) { #bar .touch-nav { display: flex; margin-left: auto; } #bar .touch-nav button { width: 44px; height: 32px; border: 0; background: none; color: var(--text); font-size: 16px; } } /* no swipe: ‹ › for touch */
+@media (max-width: 600px) { #bar .art, #toHome { display: none; } } /* narrow: the name first; File has Back to the folder */
 
 /* home top bar: the sidebar folded into one line (D26) */
 #homeBar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; min-height: 52px; flex-wrap: wrap; }
@@ -108,21 +112,9 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 #homeBar .pop .field { flex-direction: column; align-items: stretch; gap: 6px; }
 .pop input[type=range] { width: 100%; }
 
-/* the viewer bar as a terminal session (D58): $ view <folder>/<name>, [bracket] text commands */
 #toHome { flex: none; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
 #toHome:hover { color: var(--text); text-decoration: underline; }
-#bar .path { display: flex; min-width: 0; align-items: baseline; } /* folder and name stay one line */
 #toHome + #title { color: var(--text); }
-#bar .tools { gap: 6px; }
-#bar :is(.tools button, .pills > button, .pill) { width: auto !important; height: auto; min-height: 0; padding: 2px !important; background: none !important; color: var(--text); font: inherit; font-size: 12.5px; }
-#bar :is(.tools button, .pills > button, .pill)::before { content: '['; color: #71717A; white-space: pre; }
-#bar :is(.tools button, .pills > button, .pill)::after { content: ']'; color: #71717A; white-space: pre; }
-#bar .pill.keep::after { content: ' ▾]'; }
-#bar .pill.keep { gap: 0; }
-#bar .pill select { appearance: none; field-sizing: content; font: inherit; color: inherit; padding: 0; }
-#bar :is(.tools button, .pills > button, .pill):hover, #bar .pills > button[aria-pressed="true"] { background: var(--accent) !important; color: #1B1B1F; }
-#bar :is(.tools button, .pills > button, .pill):hover::before, #bar :is(.tools button, .pills > button, .pill):hover::after, #bar .pills > button[aria-pressed="true"]::before, #bar .pills > button[aria-pressed="true"]::after { color: #1B1B1F; }
-#bar #zoomLabel { min-width: 8ch; justify-content: center; font-weight: 700; color: var(--accent-text); } /* amber text, not an amber block: it was too strong (D62) */
 
 /* the folder page as a terminal session (D57): $ ls path, [bracket] controls */
 /* the folder bar (D60): the logo as in mockup A, then boxed controls as in mockup C */
@@ -274,6 +266,5 @@ body.viewing.pinned #bar { position: static; grid-area: bar; }
   body.home #info { display: none; }
   #homeBar input[type=search] { width: 140px; }
   body.viewing #info { width: min(320px, 86vw); }
-  .sep, .pills .keep { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { #toast, #caption, #bar, #strip, #overview { transition: none !important; } }

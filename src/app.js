@@ -782,7 +782,7 @@ function wake() {
   clearTimeout(idleTimer); idleTimer = setTimeout(sleep, 1800);
 }
 function sleep() {
-  if (document.querySelector('#bar:hover, #strip:hover, #info:hover, #bar :focus-visible, #strip :focus-visible')) { idleTimer = setTimeout(sleep, 800); return; } // keyboard focus only: a clicked button keeps focus
+  if (document.querySelector('#bar:hover, #bar details[open], #strip:hover, #info:hover, #bar :focus-visible, #strip :focus-visible')) { idleTimer = setTimeout(sleep, 800); return; } // keyboard focus only: a clicked button keeps focus
   document.body.classList.remove('chrome'); document.body.classList.add('idle');
 }
 function toggleChrome() { if (document.body.classList.contains('chrome')) { clearTimeout(idleTimer); sleep(); } else wake(); }
@@ -794,7 +794,7 @@ let cursorTimer = 0, dwellTimer = 0;
 addEventListener('pointermove', (e) => {
   if (!S.viewing || e.pointerType !== 'mouse' || pointers.size) return; // not while panning
   const b = document.body.classList, y = e.clientY;
-  if (y >= $('#bar').offsetHeight + EDGE) b.remove('show-top');
+  if (y >= $('#bar').offsetHeight + EDGE && !$('#bar details[open]')) b.remove('show-top'); // an open menu reaches far below the bar
   const edge = y <= TOUCH ? 'show-top' : ''; // only the toolbar comes from an edge; Shift+T shows the thumbnails (D63)
   clearTimeout(dwellTimer);
   if (edge && !b.contains(edge)) dwellTimer = setTimeout(() => b.add(edge), DWELL);
@@ -966,6 +966,10 @@ function combo(e) {
 addEventListener('keydown', (e) => {
   const t = e.target;
   if ($('#help').open) return; // the dialog handles its own keys
+  const menu = document.querySelector('details.menu[open]');
+  if (menu && e.key === 'Escape') { e.preventDefault(); menu.open = false; return; } // Esc closes the menu, nothing else
+  const m = S.viewing && e.altKey && !e.ctrlKey && !e.metaKey && { KeyF: '#mFile', KeyV: '#mView', KeyI: '#mImage', KeyH: '#mHelp' }[e.code];
+  if (m) { e.preventDefault(); wake(); $(m).open = !$(m).open; return; } // Alt+letter opens a menu (D65)
   if (!S.dir && !S.viewing && !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)) { // the landing's [r] [o] [i] (D55)
     const b = { r: '#emptyLast', o: '#emptyDir', i: '#emptyFiles' }[e.key];
     if (b && !$(b).hidden) { e.preventDefault(); $(b).click(); return; }
@@ -1053,13 +1057,28 @@ for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('cli
 }
 
 // ---------- panels and controls ----------
+// ---------- the menu bar (D65): each item shows its key from KEYS; View shows what is on; one menu open at a time ----------
+for (const b of document.querySelectorAll('#bar .pop [data-act]')) {
+  const row = KEYS.find((r) => r[1] === b.dataset.act);
+  if (row) b.append(el('kbd', '', row[0][0].replace(/Arrow(Left|Right|Up|Down)/, (_, d) => ({ Left: '←', Right: '→', Up: '↑', Down: '↓' })[d])));
+}
+function checkMenu() {
+  const on = { pin: settings.pin, strip: settings.strip, info: settings.dInfo, overview: settings.overview, hist: settings.hist };
+  for (const b of document.querySelectorAll('#bar [role=menuitemcheckbox]')) b.setAttribute('aria-checked', String(!!on[b.dataset.act]));
+}
+for (const d of document.querySelectorAll('#bar details.menu')) {
+  d.addEventListener('toggle', () => { if (!d.open) return; checkMenu(); for (const o of document.querySelectorAll('#bar details.menu[open]')) if (o !== d) o.open = false; });
+  const sum = d.querySelector('summary');
+  sum.addEventListener('pointerenter', () => { if (!d.open && $('#bar details.menu[open]')) { d.open = true; d.pointedAt = performance.now(); } }); // a menu bar: pointing moves between open menus
+  sum.addEventListener('click', (e) => { if (performance.now() - (d.pointedAt || 0) < 500) e.preventDefault(); }); // the click that came with it must not close it again
+}
 function togglePanel(name) { settings[name] = !settings[name]; save(); panelUi(); }
 function panelUi() {
   const b = document.body.classList;
   b.toggle('no-info', !settings.info); b.toggle('pinned', settings.pin); b.toggle('no-strip', !settings.strip);
   b.toggle('no-hist', !settings.hist); b.toggle('no-file', !settings.file);
   b.toggle('drawer-info', settings.dInfo);
-  $('#infoBtn').setAttribute('aria-pressed', String(settings.dInfo));
+  checkMenu();
   if (settings.hist && S.bmp) updateHistogram(S.bmp);
   if (S.item) renderInfo();
 }

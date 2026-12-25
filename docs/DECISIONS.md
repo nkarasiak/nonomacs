@@ -737,3 +737,30 @@ A held key paints 61 images in 2 s.
 
 - **Hover options:** H1 underline, H2 grey key, H3 amber brackets. In all three, weight and width never change, and the zoom level stays amber text.
 - **Menu bar:** File · View · Image · Help, drawn in the title bar of the installed app (Window Controls Overlay, Chrome and Edge on a computer), or as the page's top row in a browser tab. Each menu item shows its key. With it, the photo view needs no other bar.
+
+**D65. The photo view's bar is a menu bar, as mockup 2a (user: "2a is perfect").**
+
+- **The bar:** 32 px, holding the small pixel wordmark, then **File · View · Image · Help**, then the title `folder/name · n / total · width × height · zoom %`. The zoom % is amber, plain weight; clicking it shows 100 %. The folder part goes back to the grid.
+- **Menus:**
+  - File: open a folder or images, back to the folder.
+  - View: keep this bar shown (M), thumbnails, details, overview, histogram, each with a check mark; then image only, full screen.
+  - Image: next, previous, zoom in and out, actual size, fit, rotate right and left, flip, and Keep zoom (its four choices).
+  - Help: shortcuts and about.
+- **Each item shows its key**, taken from KEYS, so the menus and the shortcuts can't disagree.
+- **Behaviour:**
+  - opened by click or Alt+F / V / I / H;
+  - once one is open, pointing at another opens it;
+  - Esc closes the open menu and does nothing else (not D59's step back);
+  - the bar stays while a menu is open, however far below it the pointer goes.
+- **Still as before:** the bar hides and comes back from the top edge, M keeps it shown, H hides it.
+- **Touch:** there is no swipe, so touch screens keep ‹ › at the right of the bar. Under 600 px the wordmark and folder name are hidden, so the file name has room; File has "Back to the folder".
+- **Gone:** the old bracket buttons. That also settles the hover question; the menus use the grey highlight of 2a.
+- **Not built:** hover-switching has no keyboard equivalent (← → between menus).
+- **Tests:**
+  - the wordmark, the four menus, no old controls, and the zoom % as amber plain text;
+  - the items' keys and check marks;
+  - a menu stays while the pointer moves down to an item, and the item acts;
+  - a click on a second menu opens it alone;
+  - Esc closes only the menu, and Alt+V opens View;
+  - one row at 700 px.
+  - The old toolbar steps go through the Image menu.
