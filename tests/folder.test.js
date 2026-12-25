@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sortItems, filterItems, groupBySize, fromFileList, fromFiles, isImage, naturalCompare } from '../src/folder.js';
+import { dateLabel, sortItems, filterItems, groupBySize, fromFileList, fromFiles, isImage, naturalCompare } from '../src/folder.js';
 import { histogram, histogramPath } from '../src/histogram.js';
 
 const it = (name, size, lastModified, width, height) => ({ name, size, lastModified, width, height });
@@ -72,4 +72,17 @@ test('histogram counts channels and luminance, skips transparent pixels', () => 
   assert.equal(h.max, 2);
   assert.equal(histogramPath(h.r, 0), '');
   assert.match(histogramPath(h.r, h.max, 80), /^M0 80 L0 40\.0 L1 80\.0 .* L255 0\.0 L255 80 Z$/);
+});
+
+test('date headers: Today, Yesterday, then month and year (D38)', () => {
+  const now = new Date(2026, 11, 25, 9, 30).getTime(); // 25 Dec 2026, 09:30 local
+  const at = (y, m, d, h = 12) => new Date(y, m, d, h).getTime();
+  const cases = [
+    [at(2026, 11, 25, 0), 'Today'], [at(2026, 11, 25, 23), 'Today'],
+    [at(2026, 11, 24, 23), 'Yesterday'], [at(2026, 11, 24, 0), 'Yesterday'],
+    [at(2026, 11, 23), 'December 2026'], [at(2026, 11, 1), 'December 2026'],
+    [at(2026, 10, 30), 'November 2026'], [at(2025, 11, 25), 'December 2025'],
+    [at(2027, 0, 2), 'January 2027'], // a clock ahead of the camera: no "in 8 days"
+  ];
+  for (const [ts, want] of cases) assert.equal(dateLabel(ts, now, 'en'), want, new Date(ts).toString());
 });

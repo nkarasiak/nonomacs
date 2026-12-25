@@ -388,3 +388,22 @@ A held key paints 61 images in 2 s.
   - an older saved `strip: true` gives way while `smooth` is kept.
 - A keep-zoom toast check was flaky: it read the toast before the deferred call that sets it. It now waits.
 - **Limit:** a tap on a touch screen shows the toolbar only. The strip on touch needs M, which a touch screen doesn't have.
+
+**D38. Folder page, design A (user: "A design is way better"; default newest first, group by size off, too many size buttons).**
+
+- **Defaults:** newest first (date modified, descending); Group by size off. Settings version 3 drops `sort`, `desc` and `group` saved earlier, so the new defaults reach the installed app.
+- **One top bar,** with nothing under it:
+  - the folder crumb: parent / name ▾ (a menu of the subfolders) and the count;
+  - Filter;
+  - one sort menu (Newest / Oldest first, Name A–Z / Z–A, Largest file first, Random), which replaces the select and the ↑ button;
+  - one Size menu, every size with its count, most common first;
+  - ⋯ for Group by size and thumbnail size;
+  - Open ▾ for a folder or images;
+  - ?.
+- The row of size and subfolder buttons is gone.
+- **Date headers** when sorted by date: "Today", "Yesterday", then month and year, in the browser's language (`dateLabel` in `folder.js`). Group by size replaces them.
+- The menus are `<details>` elements, closed by a click outside or by one of their items. The Size menu is rebuilt only when its sizes change, so it doesn't close while headers load.
+- **Tests:**
+  - a unit test for `dateLabel`: today, yesterday, this month, other months, other years, and a date ahead of the clock;
+  - a browser step in a first-visit browser: newest first, not grouped, date headers, the Size menu by count, no button row, the sort menu orders, grouping replaces date headers, and the menus show and hide. It failed on the old code.
+- The older browser steps start from the old settings (name order, grouped), which they were written for.

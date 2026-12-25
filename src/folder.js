@@ -110,3 +110,15 @@ export function fromFiles(files, name = 'Opened files') {
   const list = [...files].filter(isImage);
   return { name, parent: null, list: async () => ({ files: list, dirs: [] }) };
 }
+
+// Date header of a photo (D38): "Today", "Yesterday", else month and year, in the given locale.
+export function dateLabel(ts, now = Date.now(), locale) {
+  const d = new Date(ts), n = new Date(now);
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const ago = Math.round((day(n) - day(d)) / 864e5); // whole local days; rounding absorbs DST
+  if (ago === 0 || ago === 1) {
+    const s = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-ago, 'day');
+    return s[0].toLocaleUpperCase(locale) + s.slice(1);
+  }
+  return d.toLocaleDateString(locale, { month: 'long', year: 'numeric' }).replace(/^\p{Ll}/u, (c) => c.toLocaleUpperCase(locale));
+}

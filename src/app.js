@@ -1,7 +1,7 @@
 // nonomacs: the UI. Pure logic lives in view.js, meta.js, folder.js and histogram.js (tested); this file wires it to the page.
 import * as V from './view.js';
 import { readMeta, formatExif } from './meta.js';
-import { IMAGE_RE, sortItems, filterItems, sizeKey, groupBySize, fromHandle, fromFileList, fromEntry, fromFiles } from './folder.js';
+import { IMAGE_RE, dateLabel, sortItems, filterItems, sizeKey, groupBySize, fromHandle, fromFileList, fromEntry, fromFiles } from './folder.js';
 import { histogram, histogramPath } from './histogram.js';
 import { plan, bitmapBytes, budgetBytes } from './prefetch.js';
 import { VERSION, pretty } from './version.js';
@@ -13,12 +13,12 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 // ---------- settings ----------
 const DEFAULTS = {
   keepZoom: V.KEEP.SAME_SIZE, sync: false, smooth: false, checker: true, loop: true,
-  sort: 'name', desc: false, group: true, tile: 160,
+  sort: 'date', desc: true, group: false, tile: 160, // newest first, not grouped (D38)
   info: true, strip: false, overview: true, hist: true, file: true, exif: true, // strip: off, M shows it (D37)
   dInfo: false, pin: false, // viewer: details drawer closed, bars not pinned: the image comes first (D25, D26)
 };
 // A default that changes must reach people who saved settings before: values saved before version v are dropped.
-const CHANGED = { 2: ['strip'] }; // v2: D37
+const CHANGED = { 2: ['strip'], 3: ['sort', 'desc', 'group'] }; // v2: D37, v3: D38
 const settings = { ...DEFAULTS };
 try {
   const saved = JSON.parse(localStorage.getItem('nonomacs.settings') || '{}');
@@ -222,29 +222,26 @@ function applyList() {
 }
 
 // ---------- sidebar ----------
-function renderSide() { // the folder crumb in the top bar, and the subfolder and size chips above the grid (D26)
+function renderSide() { // the folder crumb (parent, subfolders) and the size menu, in the top bar (D38)
   const f = $('#folder');
   f.replaceChildren();
   if (S.dir) {
-    if (S.dir.parent) { const up = el('button', '', `↑ ${S.dir.parent.name}`); up.title = 'Parent folder'; up.onclick = () => openDir(S.dir.parent); f.append(up); }
-    const cur = el('span', 'mono', S.dir.name); cur.append(el('span', 'n', String(S.all.length))); f.append(cur);
+    if (S.dir.parent) { const up = el('button', '', `${S.dir.parent.name} /`); up.title = 'Parent folder'; up.onclick = () => openDir(S.dir.parent); f.append(up); }
+    if (S.dirs.length) { // the folder's name is a menu of its subfolders
+      const sel = el('select', 'mono'); sel.setAttribute('aria-label', 'Subfolders');
+      sel.append(new Option(S.dir.name, ''), ...S.dirs.map((d, i) => new Option(`${d.name}/`, String(i))));
+      sel.onchange = () => { if (sel.value) openDir(S.dirs[+sel.value]); };
+      f.append(sel);
+    } else f.append(el('span', 'mono', S.dir.name));
+    f.append(el('span', 'n', String(S.all.length)));
   }
-  const subs = $('#subs');
-  subs.replaceChildren();
-  for (const d of S.dirs) { const b = el('button', 'sub', `${d.name}/`); b.onclick = () => openDir(d); subs.append(b); }
-
-  const sizes = $('#sizes');
-  sizes.replaceChildren();
-  const groups = groupBySize(S.all);
-  const mk = (key, label, n) => {
-    const b = el('button', key ? 'mono' : '');
-    b.append(el('span', '', label), el('span', 'n', String(n)));
-    b.setAttribute('aria-pressed', String(S.sizeFilter === key));
-    b.onclick = () => { S.sizeFilter = key; applyList(); renderSide(); };
-    sizes.append(b);
-  };
-  if (S.all.length) mk('', 'All sizes', S.all.length);
-  for (const [k, n] of groups.slice(0, 12)) mk(k, k, n);
+  const opts = [['', `All sizes · ${S.all.length}`], ...groupBySize(S.all).map(([k, n]) => [k, `${k} · ${n}`])];
+  const sizes = $('#sizeSel'), sig = opts.map((o) => o[1]).join('|');
+  if (sizes.dataset.sig !== sig) { // rebuilt only when it changes: an open menu must not close while headers load
+    sizes.dataset.sig = sig;
+    sizes.replaceChildren(...opts.map(([v, t]) => new Option(t, v)));
+  }
+  sizes.value = S.sizeFilter;
 }
 
 // ---------- grid (home, mockup C) ----------
@@ -267,15 +264,15 @@ function tile(it) {
 function renderGrid() {
   const grid = $('#grid');
   grid.replaceChildren();
-  const sections = new Map();
+  const sections = new Map(), now = Date.now();
   for (const it of S.list) {
-    const k = settings.group ? sizeKey(it) || 'Size not known yet' : '';
+    const k = settings.group ? sizeKey(it) || 'Size not known yet' : settings.sort === 'date' ? dateLabel(it.lastModified, now) : '';
     if (!sections.has(k)) sections.set(k, []);
     sections.get(k).push(it);
   }
   for (const [k, items] of sections) {
     const sec = el('section');
-    if (settings.group) { const h = el('h3', '', k); h.append(el('span', '', `${items.length} image${items.length > 1 ? 's' : ''}`)); sec.append(h); }
+    if (k) { const h = el('h3', '', k); h.append(el('span', '', `${items.length} image${items.length > 1 ? 's' : ''}`)); sec.append(h); }
     const tiles = el('div', 'tiles');
     for (const it of items) tile(it).style.setProperty('--ar', it.width && it.height ? (it.width / it.height).toFixed(4) : '1.5'); // justified rows
     tiles.append(...items.map(tile));
@@ -943,10 +940,17 @@ function syncUi() { $('#syncBtn').setAttribute('aria-pressed', String(settings.s
 
 $('#keepZoom').value = settings.keepZoom;
 $('#keepZoom').onchange = (e) => { settings.keepZoom = e.target.value; save(); e.target.blur(); updateStatus(); };
-$('#sort').value = settings.sort;
-$('#sort').onchange = (e) => { settings.sort = e.target.value; if (settings.sort === 'random') S.seed = (Math.random() * 1e9) | 0; save(); applyList(); e.target.blur(); };
-const descUi = () => { $('#desc').setAttribute('aria-pressed', String(settings.desc)); $('#desc').textContent = settings.desc ? '↓' : '↑'; };
-$('#desc').onclick = () => { settings.desc = !settings.desc; save(); descUi(); applyList(); };
+// one sort menu: key and direction together (D38)
+$('#sort').value = settings.sort === 'random' ? 'random' : `${settings.sort}-${settings.desc ? 'desc' : 'asc'}`;
+$('#sort').onchange = (e) => {
+  const [sort, dir] = e.target.value.split('-');
+  settings.sort = sort; settings.desc = dir === 'desc';
+  if (sort === 'random') S.seed = (Math.random() * 1e9) | 0;
+  save(); applyList(); e.target.blur();
+};
+$('#sizeSel').onchange = (e) => { S.sizeFilter = e.target.value; applyList(); e.target.blur(); };
+// the ⋯ and Open menus (<details>): a click outside, or on one of their buttons, closes them
+document.addEventListener('click', (e) => { for (const d of document.querySelectorAll('details.menu[open]')) if (!d.contains(e.target) || e.target.closest('.pop button')) d.open = false; });
 $('#group').checked = settings.group;
 $('#group').onchange = (e) => { settings.group = e.target.checked; save(); applyList(); };
 $('#tile').value = settings.tile;
@@ -954,7 +958,7 @@ const tileUi = () => document.documentElement.style.setProperty('--tile', `${set
 $('#tile').oninput = (e) => { settings.tile = +e.target.value; save(); tileUi(); };
 $('#tile').onpointerup = (e) => e.target.blur(); // a mouse drag should not keep the keys
 $('#filter').oninput = () => applyList();
-descUi(); tileUi(); panelUi(); syncUi();
+tileUi(); panelUi(); syncUi();
 
 // ---------- installable app ----------
 let installEvt = null;

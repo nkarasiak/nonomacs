@@ -16,6 +16,8 @@ const errors = [];
 let step = 'start';
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  // the steps below were written for name order grouped by size; the new defaults (D38) have their own step
+  await context.addInitScript(() => { if (!localStorage.getItem('nonomacs.settings')) localStorage.setItem('nonomacs.settings', JSON.stringify({ v: 3, sort: 'name', desc: false, group: true })); });
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
@@ -397,7 +399,7 @@ try {
   const heads = await page.locator('#grid h3').allTextContents();
   assert.deepEqual(heads, ['1600 × 12002 images', '900 × 14001 image']); // title + count span
   assert.equal(await page.locator('.tile.sel span').textContent(), 'b.jpg', 'grid selection follows the viewer');
-  assert.deepEqual(await page.locator('#sizes button').allTextContents(), ['All sizes3', '1600 × 12002', '900 × 14001']);
+  assert.deepEqual(await page.locator('#sizeSel option').allTextContents(), ['All sizes · 3', '1600 × 1200 · 2', '900 × 1400 · 1']);
   await page.waitForFunction(() => document.querySelector('#hR').getAttribute('d').length > 10);
   if (shots) await page.screenshot({ path: `${shots}/3-home-grid.png` });
 
@@ -411,10 +413,10 @@ try {
   step = 'filter by name and size';
   await page.fill('#filter', 'a2');
   assert.equal(await page.locator('.tile').count(), 1);
-  await page.fill('#filter', '');
-  await page.locator('#sizes button', { hasText: '900' }).click();
+  await page.fill('#filter', ''); await page.press('#filter', 'Enter'); // Enter leaves the filter field
+  await page.selectOption('#sizeSel', '900 × 1400');
   assert.equal(await page.locator('.tile').count(), 1);
-  await page.locator('#sizes button', { hasText: 'All sizes' }).click();
+  await page.selectOption('#sizeSel', '');
   assert.equal(await page.locator('.tile').count(), 3);
 
   step = 'keyboard in the grid: arrows select, Enter opens';
@@ -433,20 +435,20 @@ try {
     const { S, show } = window.nonomacs;
     const target = S.list.find((x) => x.name === 'b.jpg');
     const p = show(S.list.indexOf(target));
-    document.querySelector('#desc').click(); // re-sorts the list while b.jpg decodes
+    const s = document.querySelector('#sort'); s.value = 'name-desc'; s.dispatchEvent(new Event('change')); // re-sorts the list while b.jpg decodes
     await p;
   });
   assert.equal(await page.evaluate(() => { const { S } = window.nonomacs; return S.list[S.idx] === S.item; }), true, 'S.idx points at the shown image');
-  await page.evaluate(() => document.querySelector('#desc').click()); // back to ascending (the sidebar is hidden in the viewer)
+  await page.evaluate(() => { const s = document.querySelector('#sort'); s.value = 'name-asc'; s.dispatchEvent(new Event('change')); }); // back (the bar is hidden in the viewer)
 
   step = 'shortcuts still work after clicking the checkbox and the slider';
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.body.classList.contains('home'));
-  await page.click('#group'); await page.click('#group');
+  await page.click('#viewMenu > summary'); await page.click('#group'); await page.click('#group');
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('.tile.sel span').textContent(), 'a2.jpg', 'arrows move the selection after the checkbox');
-  await page.locator('#tile').click();
+  await page.locator('#tile').click(); await page.click('#viewMenu > summary'); // closes the menu
   await page.keyboard.press('Home');
   assert.equal(await page.locator('.tile.sel span').textContent(), 'a1.jpg', 'keys work after the slider');
   await page.keyboard.press('ArrowRight');
@@ -487,7 +489,7 @@ try {
   const current = () => page.evaluate(() => window.nonomacs.S.item?.name);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.body.classList.contains('home'));
-  await page.click('#openFiles');
+  await page.click('#openMenu > summary'); await page.click('#openFiles');
   await page.waitForFunction(() => window.nonomacs.S.item?.name === 't2.jpg' && window.nonomacs.S.bmp && document.body.classList.contains('viewing'));
   assert.equal(await names(), 't2.jpg', 'shown at once, alone');
   assert.ok(await page.locator('#ask').isVisible(), 'offers the folder');
@@ -504,7 +506,7 @@ try {
   // the second time: the folder is known and allowed, so no prompt
   await page.keyboard.press('Escape');
   await page.evaluate(() => { window.__startIn = null; });
-  await page.click('#openFiles');
+  await page.click('#openMenu > summary'); await page.click('#openFiles');
   await page.waitForFunction(() => window.nonomacs.S.list.length === 3 && window.nonomacs.S.item?.name === 't2.jpg' && window.nonomacs.S.bmp);
   assert.equal(await page.locator('#ask').isVisible(), false, 'known folder: no prompt');
   assert.equal(await page.evaluate(() => window.__startIn), null, 'known folder: no picker');
@@ -513,7 +515,7 @@ try {
   // a picked folder that does not hold the image: that folder opens, from its first image
   await page.evaluate(() => { indexedDB.deleteDatabase('nonomacs'); window.__pick = window.__h.other; });
   await page.keyboard.press('Escape');
-  await page.click('#openFiles');
+  await page.click('#openMenu > summary'); await page.click('#openFiles');
   await page.waitForFunction(() => window.nonomacs.S.item?.name === 't2.jpg' && window.nonomacs.S.bmp);
   await page.click('#ask button.primary');
   await page.waitForFunction(() => window.nonomacs.S.dir?.name === 'other' && window.nonomacs.S.item?.name === 'o1.jpg');
@@ -521,14 +523,14 @@ try {
   // several images picked: no prompt
   await page.evaluate(async () => { window.showOpenFilePicker = async () => [window.__h.t2, await window.__h.trip.getFileHandle('t3.jpg')]; window.__pick = null; });
   await page.keyboard.press('Escape');
-  await page.click('#openFiles');
+  await page.click('#openMenu > summary'); await page.click('#openFiles');
   await page.waitForFunction(() => window.nonomacs.S.list.length === 2 && window.nonomacs.S.bmp);
   assert.equal(await page.locator('#ask').isVisible(), false, 'several images: no prompt');
 
   // no file system access (Firefox, Safari): the picker gives a bare file; a tip says how to get the folder
   await page.evaluate(() => { delete window.showOpenFilePicker; delete window.showDirectoryPicker; });
   await page.keyboard.press('Escape');
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#openFiles')]);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#openMenu > summary').then(() => page.click('#openFiles'))]);
   await chooser.setFiles({ name: 'solo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(await page.evaluate(async () => { const c = new OffscreenCanvas(40, 30); c.getContext('2d').fillRect(0, 0, 9, 9); return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg' })).arrayBuffer())]; })) });
   await page.waitForFunction(() => window.nonomacs.S.item?.name === 'solo.jpg');
   assert.match(await page.locator('#toast').textContent(), /Ctrl\+A|drop/i, 'tip without the API');
@@ -621,6 +623,49 @@ try {
   await page.reload();
   await page.waitForFunction(() => !!window.nonomacs);
   assert.deepEqual(await page.evaluate(() => { const s = window.nonomacs.settings; return [s.strip, s.smooth]; }), [false, true], 'strip: new default; smooth: kept');
+
+  step = 'folder page (design A): newest first, no grouping, one menu each for sort, size, view, open; date headers (D38)';
+  {
+    const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 900 } }); // a first visit: no saved settings
+    const p2 = await ctx2.newPage();
+    p2.on('pageerror', (e) => errors.push(`pageerror (folder page): ${e.message}`));
+    await p2.goto(`http://127.0.0.1:${PORT}/`);
+    await p2.waitForFunction(() => !!window.nonomacs);
+    await p2.evaluate(async () => {
+      const day = 864e5, now = Date.now();
+      const mk = async (name, w, h, age) => { const c = new OffscreenCanvas(w, h); c.getContext('2d').fillRect(0, 0, 9, 9); return new File([await c.convertToBlob({ type: 'image/jpeg' })], name, { type: 'image/jpeg', lastModified: now - age }); };
+      const { openDir, fromFiles } = window.nonomacs;
+      await openDir(fromFiles([await mk('old.jpg', 600, 400, 400 * day), await mk('new.jpg', 600, 400, 60e3), await mk('mid.jpg', 400, 600, day), await mk('new2.jpg', 600, 400, 120e3)], 'Trip'));
+    });
+    await p2.waitForFunction(() => window.nonomacs.S.list.length === 4 && window.nonomacs.S.all.every((x) => x.width));
+    await p2.waitForTimeout(500); // the size menu follows the header reads
+    const order = await p2.evaluate(() => window.nonomacs.S.list.map((x) => x.name).join(','));
+    assert.equal(order, 'new.jpg,new2.jpg,mid.jpg,old.jpg', 'newest first by default');
+    assert.equal(await p2.locator('#sort').inputValue(), 'date-desc');
+    assert.equal(await p2.locator('#group').isChecked(), false, 'not grouped by size');
+    const heads = await p2.locator('#grid h3').allTextContents();
+    assert.equal(heads.length, 3, `date headers: ${heads}`);
+    assert.match(heads[0], /^Today/); assert.match(heads[1], /^Yesterday/); assert.match(heads[2], /\d{4}/);
+    assert.deepEqual(await p2.locator('#sizeSel option').allTextContents(), ['All sizes · 4', '600 × 400 · 3', '400 × 600 · 1'], 'one size menu, most common first');
+    assert.equal(await p2.locator('#chips').count(), 0, 'no row of size buttons');
+    await p2.selectOption('#sort', 'name-asc');
+    assert.equal(await p2.evaluate(() => window.nonomacs.S.list.map((x) => x.name).join(',')), 'mid.jpg,new.jpg,new2.jpg,old.jpg');
+    assert.equal(await p2.locator('#grid h3').count(), 0, 'no date headers when sorted by name');
+    await p2.selectOption('#sort', 'size-desc');
+    await p2.selectOption('#sort', 'date-asc');
+    assert.equal(await p2.evaluate(() => window.nonomacs.S.list[0].name), 'old.jpg', 'oldest first');
+    assert.equal(await p2.locator('#group').isVisible(), false, 'group by size sits in the ⋯ menu');
+    await p2.click('#viewMenu > summary');
+    await p2.click('#group');
+    assert.deepEqual(await p2.locator('#grid h3').allTextContents(), ['600 × 4003 images', '400 × 6001 image'], 'grouping replaces the date headers');
+    await p2.click('#grid'); // a click outside closes the menu
+    assert.equal(await p2.locator('#group').isVisible(), false);
+    assert.equal(await p2.locator('#openFiles').isVisible(), false, 'Open folder / images sit in the Open menu');
+    await p2.click('#openMenu > summary');
+    assert.equal(await p2.locator('#openFiles').isVisible(), true);
+    if (shots) { await p2.click('#openMenu > summary'); await p2.screenshot({ path: `${shots}/10-folder-a.png` }); }
+    await ctx2.close();
+  }
 
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });

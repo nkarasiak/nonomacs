@@ -80,14 +80,21 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 .crumb { display: flex; align-items: center; gap: 4px; min-width: 0; color: #D4D4D8; }
 .crumb button { background: none; border: 0; color: var(--muted); padding: 4px 6px; border-radius: 6px; }
 .crumb button:hover { background: var(--raise); color: var(--text); }
-.crumb .n { color: var(--muted); margin-left: 6px; }
-#chips { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 14px; }
-#subs, .sizes { display: flex; flex-wrap: wrap; gap: 6px; }
-#subs:empty { display: none; }
-#chips button { display: inline-flex; gap: 6px; align-items: center; background: var(--raise); border: 0; border-radius: 999px; padding: 5px 12px; color: #D4D4D8; min-height: 30px; }
-#chips button:hover { background: var(--line2); }
-.sizes button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
-.sizes .n { color: var(--muted); }
+.crumb select { background: transparent; border: 0; color: var(--text); padding: 4px 2px; border-radius: 6px; cursor: pointer; }
+.crumb select:hover { background: var(--raise); }
+.crumb .n { color: var(--muted); margin-left: 2px; }
+/* ⋯ and Open menus: <details>, no script for open/close (D38) */
+details.menu { position: relative; }
+details.menu > summary { list-style: none; display: inline-flex; align-items: center; justify-content: center; }
+details.menu > summary::-webkit-details-marker { display: none; }
+#openMenu > summary::after { content: '▾'; color: var(--muted); font-size: 11px; margin-left: 6px; }
+details.menu[open] > summary { background: var(--accent-soft); color: var(--accent-text); border-color: #6B4E12; }
+.pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: #1F1F23; border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 12px 32px #0008; }
+.pop .item { text-align: left; background: none; border: 0; border-radius: 6px; padding: 8px 10px; color: #D4D4D8; }
+.pop .item:hover { background: var(--raise); }
+.pop .check, .pop .field { padding: 4px 8px; }
+#homeBar .pop .field { flex-direction: column; align-items: stretch; gap: 6px; }
+.pop input[type=range] { width: 100%; }
 
 /* home grid (mockup C): justified rows, each photo at its own proportions (D26) */
 #home { overflow: auto; padding: 4px 16px 16px; min-width: 0; }

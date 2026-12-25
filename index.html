@@ -50,18 +50,25 @@
   <div id="folder" class="crumb needs-folder"></div>
   <span class="grow"></span>
   <label class="field needs-folder"><span class="sr">Filter by name</span><input id="filter" type="search" placeholder="Filter…  Ctrl+F" autocomplete="off"></label>
-  <label class="field needs-folder"><span class="sr">Sort by</span><select id="sort"><option value="name">Name</option><option value="date">Date modified</option><option value="size">File size</option><option value="random">Random</option></select></label>
-  <button id="desc" class="btn ghost square needs-folder" aria-pressed="false" title="Descending order" aria-label="Descending order">↑</button>
-  <label class="check needs-folder"><input id="group" type="checkbox"> Group by size</label>
-  <label class="field needs-folder" title="Thumbnail size"><span class="sr">Thumbnail size</span><input id="tile" type="range" min="96" max="320" step="8"></label>
-  <button id="openDir" class="btn ghost">Open folder…</button>
-  <button id="openFiles" class="btn ghost">Images…</button>
+  <label class="field needs-folder"><span class="sr">Sort</span><select id="sort">
+    <option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option>
+    <option value="name-asc">Name A–Z</option><option value="name-desc">Name Z–A</option>
+    <option value="size-desc">Largest file first</option><option value="random">Random</option>
+  </select></label>
+  <label class="field needs-folder"><span class="sr">Image size</span><select id="sizeSel"></select></label>
+  <details id="viewMenu" class="menu needs-folder"><summary class="btn ghost square" title="View options" aria-label="View options">⋯</summary><div class="pop">
+    <label class="check"><input id="group" type="checkbox"> Group by size</label>
+    <label class="field">Thumbnail size <input id="tile" type="range" min="96" max="320" step="8"></label>
+  </div></details>
+  <details id="openMenu" class="menu"><summary class="btn ghost">Open</summary><div class="pop">
+    <button id="openDir" class="item">Open folder…</button>
+    <button id="openFiles" class="item">Open images…</button>
+  </div></details>
   <button id="install" class="btn ghost" hidden>Install</button>
   <button data-act="help" class="btn ghost square" title="About and shortcuts (?)" aria-label="About and shortcuts">?</button>
 </header>
 
 <main id="home" aria-label="Images">
-  <nav id="chips" class="needs-folder" aria-label="Subfolders and sizes"><div id="subs"></div><div id="sizes" class="sizes"></div></nav>
   <div id="empty">
     <div class="empty-card">
       <div class="brand big"><span class="logo" aria-hidden="true"></span>nonomacs</div>
