@@ -600,3 +600,14 @@ A held key paints 61 images in 2 s.
   - the viewer toolbar as a bottom status line (`3/412` in amber, name, size; ‹ › − 36 % + fit rotate keep zoom i ? on the right), so the top edge is all photo;
   - a status line at the bottom of the folder page.
 - Waiting for the user's choice.
+
+**D53. A real typeface, bundled (user: "B is really good. Work on font like for the path").**
+
+- **Why:** the app asks for 'JetBrains Mono', but few machines have it, so each falls back to a different system mono. A self-hosted woff2 gives one look everywhere and works offline (the service worker will cache it).
+- **Candidates,** all SIL OFL 1.1, latin subset, from `@fontsource`, each with its OFL.txt. Comparison at https://nkarasiak.github.io/nonomacs/mockups/fonts/:
+  - **A, JetBrains Mono:** clean and the most legible. 56 KB with bold and the symbols ▾ ▼ █.
+  - **B, IBM Plex Mono:** a softer, typewriter feel. 28 KB.
+  - **C, Departure Mono:** pixel style, matching the wordmark. 5 KB, one weight, best at 11 px.
+  - **D, VT323:** a CRT terminal look. 18 KB, one weight, needs about 1.35× size, and draws `~` oddly.
+- **Found:** only JetBrains Mono has ▾; the others fall back to a system glyph. B's `<pre>` blocks ignored the mono variable, so the real app needs the same fix.
+- Waiting for the user's choice. B (terminal session) is the chosen direction.
