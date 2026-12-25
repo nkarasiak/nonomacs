@@ -1,7 +1,7 @@
 // nonomacs: the UI. Pure logic lives in view.js, meta.js, folder.js and histogram.js (tested); this file wires it to the page.
 import * as V from './view.js';
 import { readMeta, formatExif } from './meta.js';
-import { sortItems, filterItems, sizeKey, groupBySize, fromHandle, fromFileList, fromEntry, fromFiles } from './folder.js';
+import { IMAGE_RE, sortItems, filterItems, sizeKey, groupBySize, fromHandle, fromFileList, fromEntry, fromFiles } from './folder.js';
 import { histogram, histogramPath } from './histogram.js';
 import { plan, bitmapBytes, budgetBytes } from './prefetch.js';
 
@@ -31,7 +31,7 @@ const S = {
 };
 
 // ---------- opening ----------
-async function openDir(dir) {
+async function openDir(dir, focus) { // focus: the name of the image to show first
   const token = ++S.load;
   let res;
   try { res = await dir.list(); } catch (e) { toast(`Can't read this folder: ${e.message}`); return; }
@@ -44,12 +44,15 @@ async function openDir(dir) {
   S.nav++; S.want = null; // pending decodes of the old folder must not show
   ovGen++; S.ovBmp?.close(); S.ovBmp = null;
   S.dir = dir; S.dirs = res.dirs; S.sizeFilter = '';
+  $('#ask').hidden = true;
   S.all = res.files.map(toItem);
   S.sel = S.all.length ? 0 : -1; S.idx = -1; S.item = null; S.bmp = null;
   document.body.classList.add('has-folder');
   applyList();
+  const at = focus ? S.list.findIndex((x) => x.name === focus) : -1;
+  if (at >= 0) S.sel = at;
   renderSide();
-  if (S.viewing && S.list.length) show(0); else if (S.viewing) setViewing(false);
+  if (S.viewing && S.list.length) show(Math.max(0, at)); else if (S.viewing) setViewing(false);
   // header sizes for every file: grouping and the "same size" outline need them all (D13)
   await pool(S.all, 6, loadMeta, () => token !== S.load, () => scheduleList());
   if (token === S.load) scheduleList();
@@ -76,19 +79,90 @@ async function pool(items, n, fn, cancelled, progress) {
 
 async function pickDir() {
   if (window.showDirectoryPicker) {
-    try { openDir(fromHandle(await showDirectoryPicker({ id: 'nonomacs', mode: 'read' }))); }
+    try { const d = await showDirectoryPicker({ id: 'nonomacs', mode: 'read' }); rememberDir(d); openDir(fromHandle(d)); }
     catch (e) { if (e.name !== 'AbortError') toast(e.message); }
   } else $('#dirInput').click();
 }
 $('#dirInput').onchange = (e) => { const d = fromFileList(e.target.files); if (d) openDir(d); e.target.value = ''; };
-$('#fileInput').onchange = (e) => { openFiles([...e.target.files]); e.target.value = ''; };
+$('#fileInput').onchange = (e) => {
+  const files = [...e.target.files]; e.target.value = '';
+  openFiles(files);
+  if (files.length === 1) toast('Tip: select all the images (Ctrl+A) in the picker, or drop the folder here, to step through them', 5000);
+};
 async function openFiles(files, name) {
   if (!files.length) return;
   await openDir(fromFiles(files, name));
   if (S.list.length) setViewing(true);
 }
 for (const id of ['#openDir', '#emptyDir']) $(id).onclick = pickDir;
-for (const id of ['#openFiles', '#emptyFiles']) $(id).onclick = () => $('#fileInput').click();
+for (const id of ['#openFiles', '#emptyFiles']) $(id).onclick = pickFiles;
+
+// ---------- one image opened: step through its folder (D28) ----------
+// A page never gets a file's folder. Chromium offers two ways: a folder picker that starts in the
+// file's folder, and folder handles kept in IndexedDB, which can tell whether they hold the file.
+const IMAGE_EXT = IMAGE_RE.source.match(/\((.*)\)/)[1].split('|').flatMap((e) => (e === 'jpe?g' ? ['.jpg', '.jpeg'] : [`.${e}`]));
+async function pickFiles() {
+  if (!window.showOpenFilePicker) { $('#fileInput').click(); return; }
+  let hs;
+  try { hs = await showOpenFilePicker({ id: 'nonomacs-files', multiple: true, types: [{ description: 'Images', accept: { 'image/*': IMAGE_EXT } }] }); }
+  catch (e) { if (e.name !== 'AbortError') toast(e.message); return; }
+  openHandles(hs);
+}
+async function openHandles(hs) {
+  if (hs.length === 1) return openOne(hs[0]);
+  openFiles(await Promise.all(hs.map(async (h) => Object.assign(await h.getFile(), { handle: h }))), 'Opened files');
+}
+function idb(fn) {
+  return new Promise((ok, ko) => {
+    const r = indexedDB.open('nonomacs', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => ko(r.error);
+    r.onsuccess = () => {
+      const db = r.result, tx = db.transaction('kv', 'readwrite'), q = fn(tx.objectStore('kv'));
+      tx.oncomplete = () => { db.close(); ok(q.result); };
+      tx.onerror = () => { db.close(); ko(tx.error); };
+    };
+  });
+}
+const knownDirs = () => idb((s) => s.get('dirs')).then((d) => d || [], () => []);
+async function rememberDir(h) { // most recent first, at most 20
+  const keep = [h];
+  for (const d of await knownDirs()) if (keep.length < 20 && !(await d.isSameEntry(h).catch(() => true))) keep.push(d);
+  await idb((s) => s.put(keep, 'dirs')).catch(() => {});
+}
+async function dirOf(root, path) { // the folder holding root/path, with its parents so that ↑ works
+  let h = root, dir = fromHandle(root);
+  for (const name of path.slice(0, -1)) { h = await h.getDirectoryHandle(name); dir = fromHandle(h, dir); }
+  return dir;
+}
+async function openOne(fh) {
+  const file = Object.assign(await fh.getFile(), { handle: fh });
+  await openFiles([file]); // shown at once, before any folder question
+  const load = S.load;
+  for (const d of await knownDirs()) {
+    const path = await d.resolve(fh).catch(() => null);
+    if (!path) continue;
+    if (load !== S.load) return; // something else was opened meanwhile
+    if ((await d.queryPermission({ mode: 'read' })) === 'granted') return openDir(await dirOf(d, path), file.name);
+    return ask(`Step through the other images of “${path.length > 1 ? path.at(-2) : d.name}”?`, 'Allow', async () => {
+      if ((await d.requestPermission({ mode: 'read' })) === 'granted') openDir(await dirOf(d, path), file.name);
+    });
+  }
+  if (load !== S.load || !window.showDirectoryPicker) return;
+  ask('Step through the other images of this folder?', 'Choose the folder', async () => {
+    const d = await showDirectoryPicker({ id: 'nonomacs', mode: 'read', startIn: fh });
+    rememberDir(d);
+    const path = await d.resolve(fh).catch(() => null);
+    openDir(path ? await dirOf(d, path) : fromHandle(d), path ? file.name : undefined);
+  });
+}
+function ask(text, label, fn) {
+  const a = $('#ask'), b = a.querySelector('.primary');
+  a.querySelector('span').textContent = text; b.textContent = label;
+  b.onclick = () => { a.hidden = true; fn().catch((e) => { if (e.name !== 'AbortError') toast(e.message); }); };
+  a.hidden = false;
+}
+$('#ask .close').onclick = () => { $('#ask').hidden = true; };
 
 // drag and drop of a folder or of images
 let dragDepth = 0;
@@ -108,8 +182,7 @@ addEventListener('paste', (e) => {
 // installed app opened from the OS ("Open with nonomacs"), Chromium
 if ('launchQueue' in window) {
   launchQueue.setConsumer(async (p) => {
-    if (!p.files?.length) return;
-    openFiles(await Promise.all(p.files.map((h) => h.getFile())), 'Opened files');
+    if (p.files?.length) openHandles(p.files);
   });
 }
 
@@ -707,11 +780,11 @@ function updateStatus() {
 }
 
 let toastTimer = 0;
-function toast(text) {
+function toast(text, ms = 1400) {
   const t = $('#toast');
   t.textContent = text; t.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('on'), 1400);
+  toastTimer = setTimeout(() => t.classList.remove('on'), ms);
 }
 
 // ---------- sync between tabs (nomacs' instance sync, D8) ----------
@@ -761,7 +834,7 @@ const act = {
   hist: () => togglePanel('hist'), file: () => togglePanel('file'), overview: () => { settings.overview = !settings.overview; save(); draw(); },
   bare: () => togglePanel('bare'),
   filter: () => { $('#filter').focus(); $('#filter').select(); },
-  openDir: pickDir, openFiles: () => $('#fileInput').click(),
+  openDir: pickDir, openFiles: pickFiles,
   copyColor: () => { if (lastHex) navigator.clipboard?.writeText(lastHex).then(() => toast(`Copied ${lastHex}`), () => {}); },
   help: () => $('#help').showModal(),
 };

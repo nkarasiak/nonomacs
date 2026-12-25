@@ -404,6 +404,70 @@ try {
   assert.ok(renders.n <= 12, `${renders.n} list refreshes for 3000 files`);
   assert.equal(renders.grouped, '8 × 83000 images', 'final refresh shows every size');
 
+  step = 'one image opened: step through its folder (D28)';
+  await page.evaluate(async () => {
+    // a real folder in the origin's private storage: the same handle API as a folder on disk
+    const root = await navigator.storage.getDirectory();
+    const trip = await root.getDirectoryHandle('trip', { create: true });
+    const other = await root.getDirectoryHandle('other', { create: true });
+    const c = new OffscreenCanvas(1200, 800); c.getContext('2d').fillRect(0, 0, 600, 400);
+    const jpg = await c.convertToBlob({ type: 'image/jpeg' });
+    for (const n of ['t1.jpg', 't2.jpg', 't3.jpg']) { const w = await (await trip.getFileHandle(n, { create: true })).createWritable(); await w.write(jpg); await w.close(); }
+    const w = await (await other.getFileHandle('o1.jpg', { create: true })).createWritable(); await w.write(jpg); await w.close();
+    window.__h = { trip, other, t2: await trip.getFileHandle('t2.jpg') };
+    window.showOpenFilePicker = async () => [window.__h.t2];
+    window.showDirectoryPicker = async (o) => { window.__startIn = o?.startIn; return window.__pick || window.__h.trip; };
+  });
+  const names = () => page.evaluate(() => window.nonomacs.S.list.map((x) => x.name).join(','));
+  const current = () => page.evaluate(() => window.nonomacs.S.item?.name);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.body.classList.contains('home'));
+  await page.click('#openFiles');
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 't2.jpg' && window.nonomacs.S.bmp && document.body.classList.contains('viewing'));
+  assert.equal(await names(), 't2.jpg', 'shown at once, alone');
+  assert.ok(await page.locator('#ask').isVisible(), 'offers the folder');
+  await page.click('#ask button.primary');
+  await page.waitForFunction(() => window.nonomacs.S.list.length === 3 && window.nonomacs.S.bmp);
+  assert.equal(await current(), 't2.jpg', 'still on the opened image');
+  assert.equal(await page.evaluate(() => window.__startIn?.isSameEntry(window.__h.t2)), true, 'the picker starts in the image\'s folder');
+  assert.equal(await page.locator('#ask').isVisible(), false);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 't3.jpg');
+  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 't1.jpg');
+
+  // the second time: the folder is known and allowed, so no prompt
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.__startIn = null; });
+  await page.click('#openFiles');
+  await page.waitForFunction(() => window.nonomacs.S.list.length === 3 && window.nonomacs.S.item?.name === 't2.jpg' && window.nonomacs.S.bmp);
+  assert.equal(await page.locator('#ask').isVisible(), false, 'known folder: no prompt');
+  assert.equal(await page.evaluate(() => window.__startIn), null, 'known folder: no picker');
+  assert.equal(await page.evaluate(() => window.nonomacs.S.dir.name), 'trip');
+
+  // a picked folder that does not hold the image: that folder opens, from its first image
+  await page.evaluate(() => { indexedDB.deleteDatabase('nonomacs'); window.__pick = window.__h.other; });
+  await page.keyboard.press('Escape');
+  await page.click('#openFiles');
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 't2.jpg' && window.nonomacs.S.bmp);
+  await page.click('#ask button.primary');
+  await page.waitForFunction(() => window.nonomacs.S.dir?.name === 'other' && window.nonomacs.S.item?.name === 'o1.jpg');
+
+  // several images picked: no prompt
+  await page.evaluate(async () => { window.showOpenFilePicker = async () => [window.__h.t2, await window.__h.trip.getFileHandle('t3.jpg')]; window.__pick = null; });
+  await page.keyboard.press('Escape');
+  await page.click('#openFiles');
+  await page.waitForFunction(() => window.nonomacs.S.list.length === 2 && window.nonomacs.S.bmp);
+  assert.equal(await page.locator('#ask').isVisible(), false, 'several images: no prompt');
+
+  // no file system access (Firefox, Safari): the picker gives a bare file; a tip says how to get the folder
+  await page.evaluate(() => { delete window.showOpenFilePicker; delete window.showDirectoryPicker; });
+  await page.keyboard.press('Escape');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#openFiles')]);
+  await chooser.setFiles({ name: 'solo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(await page.evaluate(async () => { const c = new OffscreenCanvas(40, 30); c.getContext('2d').fillRect(0, 0, 9, 9); return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg' })).arrayBuffer())]; })) });
+  await page.waitForFunction(() => window.nonomacs.S.item?.name === 'solo.jpg');
+  assert.match(await page.locator('#toast').textContent(), /Ctrl\+A|drop/i, 'tip without the API');
+
   step = 'help dialog';
   await page.keyboard.press('?');
   assert.equal(await page.locator('#help').isVisible(), true);

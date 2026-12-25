@@ -129,6 +129,9 @@ dt { color: var(--muted); } dd { margin: 0; color: #D4D4D8; overflow-wrap: anywh
 #msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #D4D4D8; padding: 24px; }
 #toast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-weight: 500; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #toast.on { opacity: 1; }
+#ask { position: absolute; left: 50%; bottom: 124px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 999px; background: #0F0F11E6; border: 1px solid var(--line2); color: #D4D4D8; max-width: calc(100% - 32px); }
+#ask .btn { min-height: 32px; padding: 4px 14px; border-radius: 999px; }
+#ask .close { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 18px; }
 
 /* strip (mockup A) */
 #strip { display: flex; gap: 8px; align-items: center; padding: 8px 12px; overflow-x: auto; height: 92px; }

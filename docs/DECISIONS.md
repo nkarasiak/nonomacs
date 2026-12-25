@@ -236,3 +236,27 @@ A held key paints 61 images in 2 s.
 - D1's concern was that a name containing "nomacs" could read as the official project. That concern was raised, and the user chose the name. The description keeps saying "inspired by nomacs", not "nomacs".
 - Settings saved under the old key are not carried over. The app has had no users yet.
 - The cache version goes up, so the old `nocry-*` caches are deleted when the new worker activates.
+
+**D28. One image opened: step through its folder (user: "When I open an image (Open images), it must automatically be able to go next/previous").**
+
+- A web page is never given the folder of a file it opens. Chromium offers two ways around that, and both are used:
+  - **First time:** the image shows at once. A prompt offers its folder, and the folder picker then starts in that folder (`showDirectoryPicker({ startIn: fileHandle })`). One click, then Select, and ← → step through the folder from that image.
+  - **Next times:** allowed folders are kept in IndexedDB (20 at most, most recent first). `dir.resolve(fileHandle)` tells whether one of them holds the image.
+    - Permission still granted: the folder opens with no prompt.
+    - Otherwise: one "Allow" click, a permission prompt and no picker.
+  - Folders opened with "Open folder" are remembered too.
+- **"Open images"** uses `showOpenFilePicker`, which returns handles. Picking several images keeps the old behaviour, with no prompt.
+- **"Open with nonomacs"** from the OS (installed app, `launchQueue`) follows the same path.
+- **A picked folder that doesn't hold the image** opens from its first image.
+- **Firefox and Safari** have no such API: a 5 s tip says to select all the images (Ctrl+A) in the picker, or to drop the folder.
+- **Test:** a real folder in the origin's private storage, with the pickers replaced. It covers:
+  - one image;
+  - the known folder;
+  - a folder without the image;
+  - several images;
+  - no API.
+
+  It failed on the old code.
+- **Limits:**
+  - A single image dropped on the page doesn't offer its folder yet (`getAsFileSystemHandle`).
+  - Real Chrome permission prompts were not tested: headless storage is always granted.

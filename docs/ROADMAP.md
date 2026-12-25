@@ -51,6 +51,10 @@ Status keys: ✅ done · 🔨 in progress · ⏳ waiting on the user · ☐ to d
 
 - ✅ GitHub Pages from `main` (root): https://nkarasiak.github.io/nonomacs/. Every push to main deploys.
 
+## Phase 1d: open one image, browse its folder (2026-12-25)
+
+- ✅ Folder offered from a single opened image; allowed folders remembered (D28)
+
 ## Phase 2
 
 - ☐ Compare panes in one window, linked navigation, swipe compare
