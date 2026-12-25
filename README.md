@@ -2,6 +2,8 @@
 
 A web image viewer inspired by [nomacs](https://nomacs.org). It runs in the browser only, with no install and no server.
 
+**Try it: https://nkarasiak.github.io/nonomacs/** (best in Chrome or Edge). Your images are opened locally and never uploaded.
+
 Status: v1 is built (see `docs/ROADMAP.md`). Open a folder, then step through images. The next image is already decoded, so it appears in the very next frame. If it has the same size, zoom and pan stay where they were, as in nomacs.
 
 It installs as an app from Chrome or Edge (the install icon in the address bar, or the Install button in the top bar) and then works offline. The installed app can be the OS's "Open with" for images.

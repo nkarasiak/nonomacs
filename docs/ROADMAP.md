@@ -47,6 +47,10 @@ Status keys: ✅ done · 🔨 in progress · ⏳ waiting on the user · ☐ to d
 - ✅ Edge-to-edge image; toolbar and strip float and fade when idle; drawers instead of docks; status bar folded into the toolbar (D25)
 - ✅ Bars from the screen edges, M pins them; justified-row grid; sidebar folded into a top bar; names on hover (D26, 16:47 to 17:15)
 
+## Hosting (2026-12-25)
+
+- ✅ GitHub Pages from `main` (root): https://nkarasiak.github.io/nonomacs/. Every push to main deploys.
+
 ## Phase 2
 
 - ☐ Compare panes in one window, linked navigation, swipe compare
