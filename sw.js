@@ -5,6 +5,7 @@ const DEV = VERSION === 'dev'; // a local copy: always the files on disk; the ca
 const ASSETS = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'src/app.js', 'src/view.js', 'src/meta.js', 'src/folder.js', 'src/histogram.js', 'src/prefetch.js', 'src/version.js',
+  'fonts/ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2', 'fonts/ibm-plex-mono/ibm-plex-mono-latin-700-normal.woff2',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

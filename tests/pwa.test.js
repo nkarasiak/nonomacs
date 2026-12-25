@@ -13,6 +13,13 @@ test('every file the service worker caches exists, and every app file is cached'
   for (const f of appFiles) assert.ok(assets.includes(f), `${f} is not cached by sw.js: the app breaks offline`);
 });
 
+test('every font in style.css exists and is cached: the app looks the same offline (D54)', () => {
+  const assets = read('sw.js').match(/const ASSETS = (\[[\s\S]*?\]);/)[1];
+  const urls = [...read('style.css').matchAll(/url\(([^)]+)\)/g)].map((m) => m[1].replace(/['"]/g, ''));
+  assert.ok(urls.some((u) => u.endsWith('.woff2')), 'a bundled font');
+  for (const u of urls) { assert.ok(exists(u), `${u} is missing`); assert.ok(assets.includes(`'${u}'`), `${u} is not cached by sw.js`); }
+});
+
 test('manifest is valid and its icons exist', () => {
   const m = JSON.parse(read('manifest.webmanifest'));
   for (const k of ['name', 'short_name', 'start_url', 'display', 'icons']) assert.ok(m[k], k);

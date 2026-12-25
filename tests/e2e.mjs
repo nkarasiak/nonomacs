@@ -545,6 +545,11 @@ try {
   assert.equal(await page.locator('#help').isVisible(), true);
   // terminal help (D44): a menu bar About / Keys, a terminal-session About, a keyboard map
   assert.deepEqual(await page.locator('#help [role=tab]').allTextContents(), ['About', 'Keys'], 'two tabs, named only (no F1 / F2)');
+  assert.deepEqual(await page.evaluate(async () => {
+    await document.fonts.ready;
+    const ff = (q) => getComputedStyle(document.querySelector(q)).fontFamily;
+    return [document.fonts.check('13px "IBM Plex Mono"'), /^"?IBM Plex Mono/.test(ff('body')), /^"?IBM Plex Mono/.test(ff('#helpAbout .out')), /Plex/.test(ff('#helpAbout .art')), [...document.querySelectorAll('*')].filter((e) => getComputedStyle(e).animationIterationCount === 'infinite').length];
+  }), [true, true, true, false, 0], 'IBM Plex Mono everywhere but the wordmark; no blinking block (D54)');
   assert.equal(await page.locator('#helpAbout').isVisible(), true, 'opens on About');
   assert.equal(await page.locator('#helpKeys').isVisible(), false);
   await page.keyboard.press('k');
@@ -608,6 +613,7 @@ try {
   await context.setOffline(true);
   await page.reload();
   await page.waitForFunction(() => !!window.nonomacs);
+  assert.ok(await page.evaluate(async () => (await document.fonts.load('13px "IBM Plex Mono"')).length > 0), 'the font loads offline');
   await context.setOffline(false);
 
   step = 'the thumbnail strip scrolls sideways only, and the thumbnails fit (D33)';

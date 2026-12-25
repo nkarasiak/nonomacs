@@ -611,3 +611,18 @@ A held key paints 61 images in 2 s.
   - **D, VT323:** a CRT terminal look. 18 KB, one weight, needs about 1.35× size, and draws `~` oddly.
 - **Found:** only JetBrains Mono has ▾; the others fall back to a system glyph. B's `<pre>` blocks ignored the mono variable, so the real app needs the same fix.
 - Waiting for the user's choice. B (terminal session) is the chosen direction.
+
+**D54. IBM Plex Mono, bundled, and no blinking cursor (user: "ibm plex mono! and remove the blinking rectangle").**
+
+- **The font:** IBM Plex Mono regular and bold (latin subset, 28 KB, SIL OFL 1.1 in `fonts/ibm-plex-mono/OFL.txt`) is now the font of the whole app, as in direction B.
+  - The service worker caches it, so it works offline.
+  - It uses `font-display: swap`.
+- **Not in Plex:**
+  - The pixel wordmark: Plex has no block characters, and mixing fonts would shear the letters.
+  - The arrows: the subset has ↑ ↓ but not ← →, so all four come from one fallback font and don't mix.
+- **Removed:** the blinking block cursor at the end of the About session. The session still types itself in.
+- **Tests:**
+  - every `url()` in `style.css` exists and is cached by `sw.js` (failed before);
+  - the browser uses Plex for the page and the About text, but not for the wordmark;
+  - nothing on the page animates forever;
+  - the font loads offline.
