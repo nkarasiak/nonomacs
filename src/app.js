@@ -92,11 +92,14 @@ let watcher = null, watchTimer = 0, refreshing = false, again = false;
 function watchDir() {
   watcher?.disconnect(); watcher = null;
   if (!S.dir?.handle || !window.FileSystemObserver) return;
-  const w = new FileSystemObserver(() => { clearTimeout(watchTimer); watchTimer = setTimeout(refreshDir, 250); }); // a copy of 100 files: one refresh
+  const w = new FileSystemObserver((recs) => {
+    if (recs.some((r) => r.type === 'errored')) { w.disconnect(); if (watcher === w) watcher = null; } // it stopped: focus and the timer take over
+    clearTimeout(watchTimer); watchTimer = setTimeout(refreshDir, 250); // a copy of 100 files: one refresh
+  });
   watcher = w;
   w.observe(S.dir.handle).catch(() => { if (watcher === w) watcher = null; }); // not allowed here: the focus and timer fallback
 }
-addEventListener('focus', () => refreshDir());
+addEventListener('focus', () => { if (!watcher) refreshDir(); });
 setInterval(() => { if (!watcher && document.visibilityState === 'visible') refreshDir(); }, 5000);
 
 async function refreshDir() {

@@ -457,11 +457,20 @@ A held key paints 61 images in 2 s.
   - Unchanged files keep their item: thumbnail, header and decoded bitmap.
 - **When it is read again:**
   - `FileSystemObserver` events, gathered for 250 ms, so copying 100 files gives one refresh;
-  - every time the window gets focus;
-  - every 5 s while the page is visible, in browsers without the observer.
+  - without the observer, or after it reports `errored` (it then stops): on window focus, and every 5 s while the page is visible.
 - **In the viewer:** if the shown image is deleted, it moves to the image now at that position. If it is changed, it shows the new version. If the folder becomes empty, it goes back to the grid.
 - **Limits:**
   - a folder picked with `<input webkitdirectory>` or dropped is a snapshot and is not watched;
   - subfolders are not watched;
   - without the observer, a very large folder is listed every 5 s (async, off the key path).
-- **Test:** a browser step run twice, once with `FileSystemObserver` and once with it removed (focus events): add, subfolder, delete, change, and deleting the shown image, down to an empty folder. It failed on the old code.
+- **Test:** one browser step run three times: with `FileSystemObserver`, without it, and with an observer that fails once. It covers:
+  - adding a file;
+  - a new subfolder;
+  - deleting a file;
+  - changing a file;
+  - deleting the shown image;
+  - on the grid, the last image shown changes, then is deleted, and the viewer must not show the old one;
+  - down to an empty folder.
+
+  It failed on the old code, and the errored mode failed before its fix.
+- **Review:** the "old image after returning from the grid" finding doesn't happen. A refresh leaves `S.idx` at −1, and `openViewer(i)` drops the old picture when `i !== S.idx`. The test now guards it.

@@ -675,10 +675,13 @@ try {
     await ctx2.close();
   }
 
-  for (const mode of ['observer', 'fallback']) {
+  for (const mode of ['observer', 'fallback', 'errored']) {
     step = `the folder stays live: added, removed, changed files and subfolders show up (D42, ${mode})`;
     const ctx3 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     if (mode === 'fallback') await ctx3.addInitScript(() => { delete window.FileSystemObserver; }); // browsers without it: re-read on focus
+    if (mode === 'errored') await ctx3.addInitScript(() => { // an observer that fails once and then stays silent
+      window.FileSystemObserver = class { constructor(cb) { this.cb = cb; } async observe() { setTimeout(() => this.cb([{ type: 'errored' }], this), 0); } disconnect() {} };
+    });
     const p3 = await ctx3.newPage();
     p3.on('pageerror', (e) => errors.push(`pageerror (live folder, ${mode}): ${e.message}`));
     await p3.goto(`http://127.0.0.1:${PORT}/`);
@@ -695,7 +698,7 @@ try {
       await window.__put('a.jpg', 800); await window.__put('b.jpg', 800);
       window.showDirectoryPicker = async () => d;
     });
-    const kick = () => (mode === 'fallback' ? p3.evaluate(() => dispatchEvent(new Event('focus'))) : null);
+    const kick = () => (mode !== 'observer' ? p3.evaluate(() => dispatchEvent(new Event('focus'))) : null);
     const until = async (fn, arg) => { await kick(); await p3.waitForFunction(fn, arg, { timeout: 8000 }); };
     const names3 = () => p3.evaluate(() => window.nonomacs.S.all.map((x) => x.name).sort().join(','));
     await p3.click('#openMenu > summary'); await p3.click('#openDir');
@@ -726,7 +729,25 @@ try {
     await until(() => window.nonomacs.S.item?.name === 'b.jpg' && window.nonomacs.S.bmp && window.nonomacs.S.list.length === 1);
     assert.equal(await p3.evaluate(() => document.body.classList.contains('viewing')), true, 'the shown image deleted: the viewer moves to a neighbour');
 
-    await p3.evaluate(() => window.__rm('b.jpg'));
+    // back on the grid, the last image shown changes, then is deleted: the viewer must not show the old one
+    await p3.evaluate(() => window.__put('c.jpg', 800));
+    await until(() => window.nonomacs.S.all.length === 2);
+    await p3.keyboard.press('Escape'); await p3.waitForFunction(() => document.body.classList.contains('home'));
+    await p3.evaluate(() => window.__put('b.jpg', 600));
+    await until(() => window.nonomacs.S.all.find((x) => x.name === 'b.jpg')?.width === 600);
+    await p3.locator('.tile', { hasText: 'b.jpg' }).click(); await p3.keyboard.press('Escape'); // grid selection on b, if Escape leaves the grid nothing
+    await p3.keyboard.press('t');
+    await p3.waitForFunction(() => document.body.classList.contains('viewing') && window.nonomacs.S.bmp);
+    assert.deepEqual(await p3.evaluate(() => { const { S } = window.nonomacs; return [S.list.includes(S.item), S.bmp.width === S.item.width]; }), [true, true], 'changed on disk while on the grid: the viewer shows the new version');
+    const shownName = await p3.evaluate(() => window.nonomacs.S.item.name);
+    await p3.keyboard.press('Escape'); await p3.waitForFunction(() => document.body.classList.contains('home'));
+    await p3.evaluate((n) => window.__rm(n), shownName);
+    await until(() => window.nonomacs.S.all.length === 1);
+    await p3.keyboard.press('t');
+    await p3.waitForFunction(() => document.body.classList.contains('viewing') && window.nonomacs.S.bmp);
+    assert.deepEqual(await p3.evaluate((n) => { const { S } = window.nonomacs; return [S.list.includes(S.item), S.item.name !== n]; }, shownName), [true, true], 'deleted while on the grid: the viewer does not show it');
+
+    await p3.evaluate(() => Promise.all(window.nonomacs.S.all.map((x) => window.__rm(x.name))));
     await until(() => window.nonomacs.S.all.length === 0 && !document.body.classList.contains('viewing'));
     await ctx3.close();
   }
