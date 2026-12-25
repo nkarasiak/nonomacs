@@ -698,7 +698,7 @@ try {
   const seen = [await page.evaluate(() => window.nonomacs.S.item.name)];
   for (let i = 0; i < 4; i++) {
     await page.keyboard.press('ArrowRight');
-    await page.waitForFunction((prev) => window.nonomacs.S.item?.name !== prev && window.nonomacs.S.bmp, seen.at(-1));
+    await page.waitForFunction((prev) => window.nonomacs.S.item?.name !== prev && window.nonomacs.S.bmp && document.querySelector('#strip .thumb.cur')?.item === window.nonomacs.S.item, seen.at(-1)); // marked once on screen: a key before that skips it, by design
     seen.push(await page.evaluate(() => window.nonomacs.S.item.name));
   }
   assert.deepEqual(await page.evaluate(() => { window.__mo.disconnect(); return [...window.__touched].sort(); }), seen.sort(), 'only the thumbnails stepped through changed');
