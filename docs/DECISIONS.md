@@ -566,3 +566,19 @@ A held key paints 61 images in 2 s.
   - opening a folder, then its subfolder, and reloading: the subfolder reopens with its parent;
   - with permission set to ask: the Reopen button, nothing opened before the click, and one click opens it;
   - with the subfolder deleted: the plain landing page, no toast and no error.
+
+**D51. The whole app in the help window's vintage style: 3 mockups (user: "make the app more like the ? about modal? I love that vintage design. Suggest in a mockup before implementing").**
+
+- Live at https://nkarasiak.github.io/nonomacs/mockups/retro/. Each mockup has three screens: landing, folder page, viewer.
+- **A, TUI chrome (mc/htop):**
+  - a menu bar on every screen (Folder · Sort · Size · View · Open · Help) with underlined letters and amber reverse video;
+  - the folder page in boxed panes with the path in the border, and `── Today ── 6 images ──` headers;
+  - the details as `key: value` rows;
+  - the viewer toolbar as a bottom status line over the strip.
+- **B, terminal session:**
+  - the landing is a prompt with `[r] Reopen last folder  [o] Open a folder  [i] Open images`;
+  - the folder bar reads `$ ls ~/Photos/Trip` with `[sort: newest first ▾]` buttons, and the date groups are `# Today` lines;
+  - the details look like exiftool output, with a block histogram;
+  - the viewer has a `$ view …` bar and a prompt caption.
+- **C, subtle vintage:** today's layout kept, with mono type, square corners, amber reverse video, `── Today ──` rules, the pixel wordmark as the logo, and a faint scanline and vignette.
+- Waiting for the user's choice.

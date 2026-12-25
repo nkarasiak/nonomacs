@@ -1,0 +1,62 @@
+/* A: TUI chrome. Menu bars, boxed panes with legends, a status line. */
+.a .tui { grid-template-rows: 30px minmax(0, 1fr) 28px; }
+.a .mb { display: flex; align-items: stretch; padding: 0 8px; background: var(--deep); border-bottom: 1px solid var(--line2); font-size: 12.5px; position: relative; z-index: 3; }
+.a .mb .brand { display: flex; align-items: center; margin-right: 10px; padding: 0 6px; color: var(--accent-text); font-weight: 700; }
+.a .mb .brand::before { content: ''; width: 10px; height: 10px; margin-right: 8px; background: var(--accent); }
+.a .mi { position: relative; display: flex; }
+.a .mb button { background: none; border: 0; padding: 0 13px; color: var(--text); }
+.a .mb button u { color: var(--accent-text); }
+.a .mb button:hover, .a .mb button.on { background: var(--accent); color: #1B1B1F; font-weight: 700; }
+.a .mb button:hover u, .a .mb button.on u { color: inherit; }
+.a .mb .fld { align-self: center; height: 22px; width: 220px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 1px solid var(--line2); color: var(--muted); }
+.a .mb .fld b { margin-left: auto; font-weight: 400; color: #71717A; }
+.a .dd { position: absolute; top: 100%; left: 0; min-width: 230px; padding: 3px 0; background: var(--panel); border: 1px solid #71717A; box-shadow: 5px 5px 0 #000; }
+.a .dd button { display: flex; justify-content: flex-start; gap: 20px; width: 100%; padding: 3px 12px; text-align: left; font-weight: 400; }
+.a .dd button.chk::before { content: '✓'; color: var(--accent-text); margin: 0 8px 0 -4px; } .a .dd button:not(.chk) { padding-left: 24px; }
+.a .dd button.chk:hover::before { color: inherit; }
+.a .dd hr { border: 0; border-top: 1px solid var(--line2); margin: 3px 0; }
+.a .sb { display: flex; align-items: center; gap: 18px; padding: 0 12px; background: var(--deep); border-top: 1px solid var(--line2); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.a .sb .hk { height: 18px; }
+.a .cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; padding: 18px 12px 18px; min-height: 0; }
+.a .pane { position: relative; display: flex; flex-direction: column; min-height: 0; border: 1px solid #52525B; }
+.a .pane.act { border: 3px double #8A8A93; }
+.a .legend { position: absolute; top: -11px; left: 12px; margin: 0; padding: 0 8px; background: var(--bg); font: 400 12.5px/20px var(--mono); color: var(--muted); }
+.a .pane.act > .legend { background: var(--accent); color: #1B1B1F; font-weight: 700; padding: 0 8px; }
+.a .legend.b { top: auto; bottom: -11px; left: auto; right: 12px; background: var(--bg); color: var(--muted); font-weight: 400; }
+.a .scroll { -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); flex: 1; min-height: 0; overflow: hidden; padding: 20px 14px 10px; }
+.a .h { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font: 500 12.5px var(--mono); color: var(--text); }
+.a .h .r { flex: 1; height: 1px; background: var(--line2); } .a .h .r.s { flex: 0 0 18px; }
+.a .h .n { color: var(--muted); font-weight: 400; }
+.a .h + .rows { margin-bottom: 20px; }
+.a .t.sel { outline: 2px solid var(--accent); outline-offset: 2px; }
+.a .t.sel i { background: var(--accent); color: #1B1B1F; font-weight: 700; }
+.a .pv { aspect-ratio: 3 / 2; margin: 0 0 8px; border: 1px solid var(--line2); }
+.a .info { padding: 16px 14px 12px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.a .sec { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.a .sec::before, .a .sec::after { content: ''; height: 1px; background: var(--line2); flex: 1; } .a .sec::before { flex: 0 0 14px; }
+.a dl { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 3px 8px; margin: 0; font-size: 12px; }
+.a dt { color: var(--muted); } .a dt::after { content: ':'; } .a dd { margin: 0; color: #D4D4D8; }
+.a .go { margin-top: auto; padding: 8px 10px; display: flex; justify-content: space-between; border: 0; background: var(--accent); color: #1B1B1F; font-weight: 700; }
+.a .go:hover { background: var(--accent-text); }
+/* landing */
+.a .center { display: grid; place-items: center; }
+.a .dlg { position: relative; width: 660px; padding: 34px 44px 26px; background: var(--panel); border: 3px double #8A8A93; box-shadow: 8px 8px 0 #000; }
+.a .dlg .legend { top: -12px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #1B1B1F; font-weight: 700; padding: 0 12px; }
+.a .dlg .art { font-size: 24px; margin-bottom: 18px; }
+.a .dlg p { margin: 0 0 18px; line-height: 1.6; color: #D4D4D8; }
+.a .opts { list-style: none; margin: 0 0 20px; padding: 0; border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line2); padding: 6px 0; }
+.a .opts button { display: flex; justify-content: space-between; width: 100%; padding: 5px 12px; border: 0; background: none; text-align: left; }
+.a .opts button u { color: var(--accent-text); } .a .opts .m { color: var(--muted); }
+.a .opts button:hover, .a .opts button.on { background: var(--accent); color: #1B1B1F; font-weight: 700; } .a .opts button:hover u, .a .opts button.on u, .a .opts button:hover .m, .a .opts button.on .m { color: inherit; }
+.a .dlg .small { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
+/* viewer */
+.a .v { grid-template-rows: 30px minmax(0, 1fr) 84px 28px; }
+.a .stage { display: grid; place-items: center; background: #0B0B0D; min-height: 0; padding: 0; }
+.a .stage .photo { height: 100%; aspect-ratio: 3 / 2; max-width: 100%; }
+.a .v .strip { background: var(--deep); border-top: 1px solid var(--line2); }
+.a .th { height: 58px; outline: 2px solid transparent; outline-offset: 2px; } .a .th.now { outline-color: var(--accent); }
+.a .sb.line { padding: 0; gap: 0; color: var(--text); font-size: 12.5px; }
+.a .sb .seg { display: flex; align-items: center; height: 100%; padding: 0 12px; }
+.a .sb .seg.hot { background: var(--accent); color: #1B1B1F; font-weight: 700; } .a .sb .seg.mid { background: var(--raise); }
+.a .sb button { height: 100%; padding: 0 11px; border: 0; background: none; color: var(--text); } .a .sb button:hover { background: var(--accent); color: #1B1B1F; }
+.a .sb .keep { background: var(--accent-soft); color: var(--accent-text); }
