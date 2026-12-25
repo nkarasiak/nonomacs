@@ -142,6 +142,27 @@ try {
   await page.keyboard.press('Control+0'); await page.keyboard.press('ArrowLeft');
   await page.waitForFunction(() => window.nonomacs.S.item?.name === 'a1.jpg' && window.nonomacs.S.bmp);
 
+  step = 'H hides all the info: image only, H again brings it back (D34)';
+  const vis = (q) => page.evaluate((q) => { const e = document.querySelector(q); return !!e && e.checkVisibility() && getComputedStyle(e).opacity !== '0'; }, q);
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Equal');
+  await page.waitForFunction(() => !document.querySelector('#overview').hidden && window.nonomacs.S.ovBmp);
+  assert.equal(await vis('#overview'), true, 'overview before H');
+  await page.keyboard.press('h'); await page.waitForTimeout(300);
+  for (const q of ['#caption', '#overview', '#pixel']) assert.equal(await vis(q), false, `${q} hidden by H`);
+  await page.mouse.move(700, 10); await page.waitForTimeout(400);
+  assert.equal(await vis('#bar'), false, 'no toolbar, even at the edge');
+  await page.keyboard.press('i');
+  assert.equal(await vis('#info'), false, 'no details drawer');
+  await page.keyboard.press('i');
+  await page.mouse.move(700, 450);
+  await page.keyboard.press('h'); await page.waitForTimeout(300);
+  assert.equal(await vis('#overview'), true, 'H again: the info is back');
+  const hist0 = await page.evaluate(() => window.nonomacs.settings.hist);
+  await page.keyboard.press('Shift+H');
+  assert.equal(await page.evaluate(() => window.nonomacs.settings.hist), !hist0, 'Shift+H toggles the histogram');
+  await page.keyboard.press('Shift+H');
+  await page.keyboard.press('Control+0');
+
   step = 'zoom in with the wheel and pan by dragging';
   const box = await page.locator('#stage').boundingBox();
   await page.mouse.move(box.x + 300, box.y + 200);

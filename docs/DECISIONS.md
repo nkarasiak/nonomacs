@@ -334,3 +334,12 @@ A held key paints 61 images in 2 s.
   - the wheel moves the strip.
 
   It failed on the old code with `vertical: true`.
+
+**D34. H hides all the info (user: "typing h must hide all the info").**
+
+- **What H hides in the viewer:** the toolbar, strip, details drawer, caption, overview and pixel readout, so only the image is left. The bars don't come from the edges either.
+- **To bring it back:** H again.
+- **Not saved:** leaving the viewer ends it, so it can't hide the controls on the next visit.
+- A toast says how to undo it.
+- The histogram toggle moved from H to Shift+H.
+- **Test:** H with a zoomed image hides the overview, the caption and the pixel readout, keeps the toolbar from the top edge, and keeps the drawer from opening with I. H brings the info back, and Shift+H toggles the histogram. It failed on the old code.

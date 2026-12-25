@@ -367,6 +367,7 @@ function setViewing(on) {
   S.viewing = on;
   document.body.classList.toggle('viewing', on);
   document.body.classList.toggle('home', !on);
+  if (!on) document.body.classList.remove('quiet');
   if (on) wake(); else { clearTimeout(idleTimer); document.body.classList.remove('chrome', 'idle', 'show-top', 'show-bottom'); }
   if (on) { fitCanvas(); if (!S.bmp) show(S.idx >= 0 ? S.idx : S.sel); else draw(); }
   else { if (S.idx >= 0) select(S.idx); if (document.fullscreenElement) document.exitFullscreen(); }
@@ -844,6 +845,7 @@ const act = {
   sync: () => { settings.sync = !settings.sync; save(); syncUi(); toast(settings.sync ? 'Zoom and pan synced with other nonomacs tabs' : 'Tab sync off'); if (settings.sync) broadcast(); },
   smooth: () => { settings.smooth = !settings.smooth; save(); draw(); toast(settings.smooth ? 'Smooth when magnified' : 'Sharp pixels when magnified'); },
   checker: () => { settings.checker = !settings.checker; save(); draw(); },
+  quiet: () => { const q = document.body.classList.toggle('quiet'); if (q) toast('Info hidden · H shows it again'); },
   pin: () => togglePanel('pin'), info: () => togglePanel(S.viewing ? 'dInfo' : 'info'), strip: () => togglePanel('strip'),
   hist: () => togglePanel('hist'), file: () => togglePanel('file'), overview: () => { settings.overview = !settings.overview; save(); draw(); },
   filter: () => { $('#filter').focus(); $('#filter').select(); },
@@ -875,7 +877,7 @@ const KEYS = [
   [['Enter'], 'enter', 'Open image / full screen'], [['Escape'], 'escape', 'Back to the grid'], [['T'], 'grid', 'Grid ↔ viewer'],
   [['R'], 'rotCw', 'Rotate right', 'v'], [['Shift+R'], 'rotCcw', 'Rotate left', 'v'], [['Shift+F'], 'flip', 'Flip horizontally', 'v'],
   [['F'], 'fullscreen', 'Full screen'], [['M'], 'pin', 'Show toolbar and thumbnails', 'v'], [['I'], 'info', 'Details panel'],
-  [['Shift+T'], 'strip', 'Thumbnail strip', 'v'], [['H'], 'hist', 'Histogram'], [['Shift+I'], 'file', 'File info'], [['O'], 'overview', 'Zoom overview', 'v'],
+  [['Shift+T'], 'strip', 'Thumbnail strip', 'v'], [['H'], 'quiet', 'Hide all the info (image only)', 'v'], [['Shift+H'], 'hist', 'Histogram'], [['Shift+I'], 'file', 'File info'], [['O'], 'overview', 'Zoom overview', 'v'],
   [['A'], 'smooth', 'Smooth / sharp pixels when magnified', 'v'], [['B'], 'checker', 'Transparency pattern', 'v'],
   [['Ctrl+D'], 'sync', 'Sync zoom and pan with other tabs'], [['Ctrl+F'], 'filter', 'Filter by name'],
   [['Ctrl+O'], 'openFiles', 'Open images'], [['Ctrl+Shift+O'], 'openDir', 'Open folder'],
