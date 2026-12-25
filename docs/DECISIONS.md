@@ -498,3 +498,11 @@ A held key paints 61 images in 2 s.
   - pointing at R or at the Histogram row;
   - the credit text, version and links;
   - the Close item closes the window.
+
+**D45. The version number is set by hand (user: "don't pump version that fast, v0.0.1 hash is ok… just do that at patch (0.0.1, 0.0.2 etc)").**
+
+- The number is `version` in `package.json`, starting at 0.0.1. The deploy stamps `v<version>-<short hash>`, shown as `v0.0.1 · 1a2b3c4`. It replaces D32's commit-count number.
+- The patch is raised (0.0.2, 0.0.3 …) only for a release, a batch of changes worth naming, not for every commit. Between releases, the hash tells builds apart.
+- Each deploy is still a new service-worker cache, so the "ready, restart?" prompt still comes for every deploy.
+- The jump from v0.23 down to v0.0.1 is harmless: the prompt compares versions for equality, not order.
+- **Test:** `package.json` holds an x.y.z version and `pages.yml` reads it, not the commit count. It failed on the old workflow.

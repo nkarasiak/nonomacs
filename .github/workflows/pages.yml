@@ -28,7 +28,7 @@ jobs:
         run: node --test tests/
       - name: Stamp the version
         run: |
-          V="v0.$(git rev-list --count HEAD)-$(git rev-parse --short=7 HEAD)"
+          V="v$(node -p "require('./package.json').version")-$(git rev-parse --short=7 HEAD)" # the number by hand, at each release
           sed -i "s/const VERSION = 'dev'/const VERSION = '$V'/" sw.js src/version.js
           grep -q "const VERSION = '$V'" sw.js && grep -q "const VERSION = '$V'" src/version.js
           echo "Version: $V" >> "$GITHUB_STEP_SUMMARY"

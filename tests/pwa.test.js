@@ -31,3 +31,9 @@ test('the deploy can stamp a version: the marker is in sw.js and src/version.js,
   const wf = read('.github/workflows/pages.yml');
   assert.ok(wf.includes("s/const VERSION = 'dev'/const VERSION = '$V'/") && wf.includes('sw.js src/version.js'), 'pages.yml stamps both files');
 });
+
+test('the version number is set by hand in package.json (0.0.1, 0.0.2 …), the hash tells builds apart', () => {
+  assert.match(JSON.parse(read('package.json')).version, /^\d+\.\d+\.\d+$/);
+  const wf = read('.github/workflows/pages.yml');
+  assert.ok(wf.includes(`V="v$(node -p "require('./package.json').version")-$(git rev-parse --short=7 HEAD)"`), 'pages.yml reads it, not the commit count');
+});
