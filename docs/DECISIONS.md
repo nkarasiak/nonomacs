@@ -553,3 +553,16 @@ A held key paints 61 images in 2 s.
   - no sync setting;
   - no sync row in the help list;
   - D unlit on the keyboard map.
+
+**D50. The last folder opens again (user: "save the last opened folder to avoid having an empty landing page").**
+
+- **Saved:** every folder opened from a handle (Open folder, a remembered folder, one image's folder, a subfolder). It is kept in IndexedDB as its top folder's handle plus the path down to it, so ↑ still works after reopening.
+- **On the next visit**, unless something else was opened first (a file sent to the app, a drop):
+  - **Chrome still allows the folder:** it opens at once, on the folder page.
+  - **Chrome asks again,** which it often does after a restart: a page may only ask after a click, so the landing page shows **Reopen “name”** as its main button.
+  - **The folder was deleted or renamed:** the plain landing page, with no error.
+- Not saved: a folder dropped or picked with `<input webkitdirectory>`, which is a copy with no handle. The folder saved before it stays.
+- **Test:** a fresh browser covering:
+  - opening a folder, then its subfolder, and reloading: the subfolder reopens with its parent;
+  - with permission set to ask: the Reopen button, nothing opened before the click, and one click opens it;
+  - with the subfolder deleted: the plain landing page, no toast and no error.

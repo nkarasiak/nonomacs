@@ -53,6 +53,7 @@ async function openDir(dir, focus) { // focus: the name of the image to show fir
   ovGen++; S.ovBmp?.close(); S.ovBmp = null;
   S.dir = dir; S.dirs = res.dirs; S.sizeFilter = '';
   watchDir();
+  if (dir.handle) saveLast(dir);
   $('#ask').hidden = true;
   S.all = res.files.map(toItem);
   S.sel = S.all.length ? 0 : -1; S.idx = -1; S.item = null; S.bmp = null;
@@ -192,6 +193,32 @@ async function rememberDir(h) { // most recent first, at most 20
   const keep = [h];
   for (const d of await knownDirs()) if (keep.length < 20 && !(await d.isSameEntry(h).catch(() => true))) keep.push(d);
   await idb((s) => s.put(keep, 'dirs')).catch(() => {});
+}
+// ---------- the last folder opens again on the next visit (D50) ----------
+function saveLast(dir) { // its top folder's handle and the path down to it, so that ↑ still works
+  const path = [];
+  let d = dir;
+  while (d.parent?.handle) { path.unshift(d.name); d = d.parent; }
+  idb((s) => s.put({ root: d.handle, path }, 'last')).catch(() => {});
+}
+async function reopenLast() {
+  const load = S.load;
+  const last = await idb((s) => s.get('last')).catch(() => null);
+  if (!last?.root || load !== S.load) return; // nothing saved, or something else opened meanwhile (a launch, a drop)
+  const open = async () => {
+    let dir;
+    try { dir = await dirOf(last.root, [...last.path, '']); for await (const _ of dir.handle.keys()) break; } catch { return; } // gone or renamed
+    if (load === S.load) openDir(dir);
+  };
+  const perm = await last.root.queryPermission({ mode: 'read' }).catch(() => 'denied');
+  if (load !== S.load) return;
+  if (perm === 'granted') return open();
+  if (perm !== 'prompt') return;
+  try { await dirOf(last.root, [...last.path, '']); } catch (e) { if (e.name === 'NotFoundError') return; } // may need the permission to look
+  const b = $('#emptyLast');
+  b.textContent = `Reopen “${last.path.at(-1) || last.root.name}”`;
+  b.hidden = false; $('#emptyDir').classList.replace('primary', 'ghost');
+  b.onclick = async () => { if ((await last.root.requestPermission({ mode: 'read' })) === 'granted') open(); };
 }
 async function dirOf(root, path) { // the folder holding root/path, with its parents so that ↑ works
   let h = root, dir = fromHandle(root);
@@ -1035,6 +1062,7 @@ $('#tile').oninput = (e) => { settings.tile = +e.target.value; save(); tileUi();
 $('#tile').onpointerup = (e) => e.target.blur(); // a mouse drag should not keep the keys
 $('#filter').oninput = () => applyList();
 tileUi(); panelUi(); updateStatus();
+reopenLast();
 
 // ---------- installable app ----------
 let installEvt = null;

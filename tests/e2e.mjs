@@ -791,6 +791,51 @@ try {
     await ctx3.close();
   }
 
+  step = 'the last folder opens again on the next visit (D50)';
+  {
+    const ctxR = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await ctxR.addInitScript(() => { // Chrome often asks again after a restart: a page may only ask after a click
+      if (sessionStorage.ask) { const P = FileSystemHandle.prototype; P.queryPermission = async () => 'prompt'; P.requestPermission = async () => { window.__asked = true; return 'granted'; }; }
+    });
+    const pR = await ctxR.newPage();
+    pR.on('pageerror', (e) => errors.push(`pageerror (last folder): ${e.message}`));
+    await pR.goto(`http://127.0.0.1:${PORT}/`);
+    await pR.waitForFunction(() => !!window.nonomacs);
+    await pR.evaluate(async () => {
+      const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('photos', { create: true });
+      const trip = await root.getDirectoryHandle('trip', { create: true });
+      const c = new OffscreenCanvas(400, 300); c.getContext('2d').fillRect(0, 0, 9, 9);
+      const jpg = await c.convertToBlob({ type: 'image/jpeg' });
+      for (const [d, n] of [[root, 'r.jpg'], [trip, 't1.jpg'], [trip, 't2.jpg']]) { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(jpg); await w.close(); }
+      window.showDirectoryPicker = async () => root;
+    });
+    await pR.click('#openMenu > summary'); await pR.click('#openDir');
+    await pR.waitForFunction(() => window.nonomacs.S.dir?.name === 'photos' && window.nonomacs.S.dirs.length === 1);
+    await pR.selectOption('#folder select', { label: 'trip/' });
+    await pR.waitForFunction(() => window.nonomacs.S.dir?.name === 'trip' && window.nonomacs.S.list.length === 2);
+    await pR.waitForTimeout(300); // the folder is remembered in the background
+
+    await pR.reload(); await pR.waitForFunction(() => !!window.nonomacs);
+    await pR.waitForFunction(() => window.nonomacs.S.dir?.name === 'trip' && window.nonomacs.S.list.length === 2, null, { timeout: 5000 });
+    assert.equal(await pR.evaluate(() => window.nonomacs.S.dir.parent?.name), 'photos', 'reopened with its parent, so ↑ works');
+    assert.equal(await pR.locator('#empty').isVisible(), false, 'no empty landing page');
+
+    await pR.evaluate(() => { sessionStorage.ask = '1'; });
+    await pR.reload(); await pR.waitForFunction(() => !!window.nonomacs);
+    await pR.waitForSelector('#emptyLast:not([hidden])', { timeout: 5000 });
+    assert.equal(await pR.locator('#emptyLast').textContent(), 'Reopen “trip”', 'asked again: one click reopens it');
+    assert.equal(await pR.evaluate(() => window.nonomacs.S.dir), null, 'nothing opened before the click');
+    await pR.click('#emptyLast');
+    await pR.waitForFunction(() => window.__asked && window.nonomacs.S.dir?.name === 'trip' && window.nonomacs.S.list.length === 2);
+
+    await pR.evaluate(async () => { delete sessionStorage.ask; await (await (await navigator.storage.getDirectory()).getDirectoryHandle('photos')).removeEntry('trip', { recursive: true }); });
+    await pR.reload(); await pR.waitForFunction(() => !!window.nonomacs);
+    await pR.waitForTimeout(800);
+    assert.deepEqual(await pR.evaluate(() => [window.nonomacs.S.dir, document.querySelector('#empty').checkVisibility(), document.querySelector('#emptyLast').hidden, document.querySelector('#toast').classList.contains('on')]),
+      [null, true, true, false], 'the folder is gone: the plain landing page, no error');
+    await ctxR.close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
