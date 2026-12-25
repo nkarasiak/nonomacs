@@ -539,3 +539,17 @@ A held key paints 61 images in 2 s.
   - no `#pixel` element;
   - no colour row in the help list;
   - C and Alt no longer lit on the keyboard map.
+
+**D49. No tab sync (user: "the sync tab can be removed").**
+
+- Removed:
+  - the Sync tabs pill and Ctrl+D;
+  - the `sync` setting;
+  - the BroadcastChannel (D8).
+- Kept: `V.syncState` / `V.applySync` in `view.js`, which keep-zoom still uses.
+- The viewer toolbar is shorter now: it wraps below about 700 px instead of 800 px, and the wrap test moved to 700 px.
+- **Test:**
+  - no Sync button;
+  - no sync setting;
+  - no sync row in the help list;
+  - D unlit on the keyboard map.

@@ -12,7 +12,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 // ---------- settings ----------
 const DEFAULTS = {
-  keepZoom: V.KEEP.SAME_SIZE, sync: false, smooth: false, checker: true, loop: true,
+  keepZoom: V.KEEP.SAME_SIZE, smooth: false, checker: true, loop: true,
   sort: 'date', desc: true, group: false, tile: 160, // newest first, not grouped (D38)
   info: true, strip: false, overview: true, hist: true, file: true, exif: true, // strip: off, M shows it (D37)
   dInfo: false, pin: false, // viewer: details drawer closed, bars not pinned: the image comes first (D25, D26)
@@ -568,7 +568,6 @@ function present(it, bmp) {
   if (prev && prev !== bmp && ![...S.cache.values()].some((e) => e.bmp === prev)) release(prev);
   ovGen++; S.ovBmp?.close(); S.ovBmp = null; // the old overview must not show over the new image
   const gen = ovGen;
-  wantBroadcast = true;
   S.fastUntil = performance.now() + 150;
   paintNow();
   // everything else waits until the new image is on screen
@@ -612,11 +611,10 @@ $('#strip').addEventListener('click', (e) => { const t = e.target.closest('.thum
 const stage = $('#stage'), ctx = stage.getContext('2d');
 const ov = $('#overview'), octx = ov.getContext('2d');
 let checker = null;
-let frame = 0, wantBroadcast = false;
+let frame = 0;
 let refineTimer = 0, ovGen = 0;
-function draw(broadcast = false) {
-  wantBroadcast ||= broadcast;
-  if (broadcast) S.fastUntil = performance.now() + 150; // the user is moving the view
+function draw(moving = false) {
+  if (moving) S.fastUntil = performance.now() + 150; // the user is moving the view
   if (!frame) frame = requestAnimationFrame(paint);
 }
 function paintNow() { if (frame) { cancelAnimationFrame(frame); } paint(); }
@@ -655,7 +653,6 @@ function paint() {
   }
   paintOverview();
   updateStatus();
-  if (wantBroadcast) { wantBroadcast = false; broadcast(); }
 }
 
 function paintOverview() {
@@ -845,19 +842,6 @@ function toast(text, ms = 1400) {
   toastTimer = setTimeout(() => t.classList.remove('on'), ms);
 }
 
-// ---------- sync between tabs (nomacs' instance sync, D8) ----------
-const bc = 'BroadcastChannel' in self ? new BroadcastChannel('nonomacs-sync') : null;
-function broadcast() {
-  if (bc && settings.sync && S.bmp) bc.postMessage(V.syncState(S.view)); // only user actions call this, never an applied sync: no echo
-}
-if (bc) bc.onmessage = (e) => {
-  const m = e.data;
-  if (!settings.sync || !S.bmp || ![m?.zoom, m?.u, m?.v].every(Number.isFinite)) return;
-  S.view = V.applySync(S.view, m);
-  S.fastUntil = performance.now() + 150;
-  draw(false);
-};
-
 // ---------- actions and keys ----------
 const center = () => [S.view.vw / 2, S.view.vh / 2];
 const act = {
@@ -885,7 +869,6 @@ const act = {
   // shown = rotate(rot) * flip; a flip on screen turns rotate(rot) into rotate(-rot)
   flip: () => { const it = S.item; if (!it) return; it.flip = !it.flip; it.rot = (360 - it.rot) % 360; reload(it); },
   fullscreen: toggleFullscreen,
-  sync: () => { settings.sync = !settings.sync; save(); syncUi(); toast(settings.sync ? 'Zoom and pan synced with other nonomacs tabs' : 'Tab sync off'); if (settings.sync) broadcast(); },
   smooth: () => { settings.smooth = !settings.smooth; save(); draw(); toast(settings.smooth ? 'Smooth when magnified' : 'Sharp pixels when magnified'); },
   checker: () => { settings.checker = !settings.checker; save(); draw(); },
   quiet: () => { const q = document.body.classList.toggle('quiet'); if (q) toast('Info hidden · H shows it again'); },
@@ -921,7 +904,7 @@ const KEYS = [
   [['F'], 'fullscreen', 'Full screen'], [['M'], 'pin', 'Show toolbar and thumbnails', 'v'], [['I'], 'info', 'Details panel'],
   [['Shift+T'], 'strip', 'Thumbnail strip', 'v'], [['H'], 'quiet', 'Hide all the info (image only)', 'v'], [['Shift+H'], 'hist', 'Histogram'], [['Shift+I'], 'file', 'File info'], [['O'], 'overview', 'Zoom overview', 'v'],
   [['A'], 'smooth', 'Smooth / sharp pixels when magnified', 'v'], [['B'], 'checker', 'Transparency pattern', 'v'],
-  [['Ctrl+D'], 'sync', 'Sync zoom and pan with other tabs'], [['Ctrl+F'], 'filter', 'Filter by name'],
+  [['Ctrl+F'], 'filter', 'Filter by name'],
   [['Ctrl+O'], 'openFiles', 'Open images'], [['Ctrl+Shift+O'], 'openDir', 'Open folder'],
   [['?', 'F1'], 'help', 'This window'],
 ];
@@ -1030,7 +1013,6 @@ function panelUi() {
   if (settings.hist && S.bmp) updateHistogram(S.bmp);
   if (S.item) renderInfo();
 }
-function syncUi() { $('#syncBtn').setAttribute('aria-pressed', String(settings.sync)); updateStatus(); }
 
 $('#keepZoom').value = settings.keepZoom;
 $('#keepZoom').onchange = (e) => { settings.keepZoom = e.target.value; save(); e.target.blur(); updateStatus(); };
@@ -1052,7 +1034,7 @@ const tileUi = () => document.documentElement.style.setProperty('--tile', `${set
 $('#tile').oninput = (e) => { settings.tile = +e.target.value; save(); tileUi(); };
 $('#tile').onpointerup = (e) => e.target.blur(); // a mouse drag should not keep the keys
 $('#filter').oninput = () => applyList();
-tileUi(); panelUi(); syncUi();
+tileUi(); panelUi(); updateStatus();
 
 // ---------- installable app ----------
 let installEvt = null;

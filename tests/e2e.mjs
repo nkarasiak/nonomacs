@@ -97,11 +97,11 @@ try {
   const fails2 = [];
   const check2 = async (name, fn) => { try { await fn(); } catch (e) { fails2.push(`${name}: ${e.message}`); } };
   await check2('a toolbar that wraps stays reachable', async () => {
-    await page.setViewportSize({ width: 800, height: 900 });
-    await page.mouse.move(400, 2); await settleBars();
+    await page.setViewportSize({ width: 700, height: 900 }); // narrow enough for the toolbar to wrap
+    await page.mouse.move(350, 2); await settleBars();
     const h = await page.evaluate(() => document.querySelector('#bar').offsetHeight);
-    await page.mouse.move(400, h - 6); await settleBars();
-    assert.ok(h > 60, `bar wraps at 800 px (${h} px)`);
+    await page.mouse.move(350, h - 6); await settleBars();
+    assert.ok(h > 60, `bar wraps at 700 px (${h} px)`);
     assert.equal((await shown()).top, true, 'lowest row of the toolbar still shown');
     await page.setViewportSize({ width: 1440, height: 900 });
   });
@@ -552,11 +552,11 @@ try {
   assert.equal(await page.locator('#helpAbout').isVisible(), false);
   assert.equal(await page.evaluate(() => document.body.classList.contains('quiet') || document.body.classList.contains('drawer-info')), false, 'keys in the dialog do not reach the viewer');
   assert.ok((await page.locator('#keyList li').count()) > 25, 'every shortcut is listed');
-  assert.equal(await page.locator('#keyList li', { hasText: /colour/i }).count(), 0, 'no colour picker (D48)');
+  assert.equal(await page.locator('#keyList li', { hasText: /colour|sync/i }).count(), 0, 'no colour picker, no tab sync (D48, D49)');
   const lit = await page.locator('#kbd .key.lit').evaluateAll((ks) => ks.map((k) => k.textContent));
-  for (const k of ['Esc', 'F1', '1', '0', '-', '=', 'R', 'T', 'I', 'O', 'A', 'D', 'F', 'H', 'B', 'M', '/', 'Enter', 'Shift', 'Ctrl', 'Home', 'End', 'PgUp', 'PgDn', '←', '→', '↑', '↓'])
+  for (const k of ['Esc', 'F1', '1', '0', '-', '=', 'R', 'T', 'I', 'O', 'A', 'F', 'H', 'B', 'M', '/', 'Enter', 'Shift', 'Ctrl', 'Home', 'End', 'PgUp', 'PgDn', '←', '→', '↑', '↓'])
     assert.ok(lit.includes(k), `key ${k} is lit`);
-  for (const k of ['Q', 'W', 'Z', 'F5', 'C', 'Alt']) assert.ok(!lit.includes(k), `key ${k} is not used, not lit`);
+  for (const k of ['Q', 'W', 'Z', 'F5', 'C', 'Alt', 'D']) assert.ok(!lit.includes(k), `key ${k} is not used, not lit`);
   await page.locator('#kbd .key.lit', { hasText: /^R$/ }).hover();
   assert.match(await page.locator('#kbdStatus').textContent(), /Rotate right.*Rotate left/, 'pointing at R tells what it does');
   await page.locator('#keyList li', { hasText: 'Histogram' }).hover();
@@ -592,23 +592,9 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.body.classList.contains('viewing') && window.nonomacs.S.bmp);
 
-  step = 'sync between two tabs';
-  const page2 = await context.newPage();
-  page2.on('pageerror', (e) => errors.push(`page2: ${e.message}`));
-  await page2.goto(`http://127.0.0.1:${PORT}/`);
-  await page2.evaluate(async () => {
-    const c = new OffscreenCanvas(1600, 1200); c.getContext('2d').fillRect(0, 0, 1600, 1200);
-    await window.nonomacs.openFiles([new File([await c.convertToBlob({ type: 'image/png' })], 'other.png', { type: 'image/png' })]);
-  });
-  await page2.waitForFunction(() => window.nonomacs.S.bmp);
-  for (const p of [page, page2]) await p.evaluate(() => { window.nonomacs.settings.sync = true; });
-  await page.bringToFront();
-  await page.mouse.move(box.x + 500, box.y + 300);
-  await page.mouse.wheel(0, -400);
-  await page2.waitForFunction(() => window.nonomacs.S.view.k > 1, null, { timeout: 3000 });
-  const a = await page.evaluate(() => window.nonomacs.V.syncState(window.nonomacs.S.view));
-  const b = await page2.evaluate(() => window.nonomacs.V.syncState(window.nonomacs.S.view));
-  for (const k of ['zoom', 'u', 'v']) assert.ok(Math.abs(a[k] - b[k]) < 1e-6, `synced ${k}`);
+  step = 'no tab sync (D49)';
+  assert.equal(await page.locator('#syncBtn').count(), 0, 'no Sync tabs button');
+  assert.equal(await page.evaluate(() => 'sync' in window.nonomacs.settings), false, 'no sync setting');
 
   step = 'installable: manifest and service worker';
   const sw = await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });
@@ -620,7 +606,6 @@ try {
 
   step = 'offline reload still loads the app';
   await context.setOffline(true);
-  await page2.close();
   await page.reload();
   await page.waitForFunction(() => !!window.nonomacs);
   await context.setOffline(false);
