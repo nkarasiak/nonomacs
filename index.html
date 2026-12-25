@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>nocry, image viewer</title>
+<meta name="description" content="A fast image viewer in the browser, inspired by nomacs. Your files never leave your device.">
+<meta name="theme-color" content="#0F0F11">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="src/app.js"></script>
+</head>
+<body class="home">
+
+<header id="bar">
+  <button class="brand" id="toHome" title="Back to the grid (T or Esc)"><span class="logo" aria-hidden="true"></span>nocry</button>
+  <span id="title" class="mono"></span>
+  <nav class="tools" aria-label="Viewer tools">
+    <button data-act="prev" title="Previous image (←)" aria-label="Previous image"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button data-act="next" title="Next image (→)" aria-label="Next image"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <span class="sep"></span>
+    <button data-act="zoomOut" title="Zoom out (-)" aria-label="Zoom out"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M20 20l-4.5-4.5"/></svg></button>
+    <button data-act="zoom100" id="zoomLabel" class="mono zoom" title="Show at 100 % (Ctrl+1)">100 %</button>
+    <button data-act="zoomIn" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M8 11h6M11 8v6M20 20l-4.5-4.5"/></svg></button>
+    <button data-act="fit" title="Fit to window (Ctrl+0)" aria-label="Fit to window"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <span class="sep"></span>
+    <button data-act="rotCw" title="Rotate right (R, Shift+R left)" aria-label="Rotate right"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button>
+  </nav>
+  <div class="pills">
+    <label class="pill keep" title="What happens to zoom and pan on the next image">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <span class="sr">Keep zoom</span>
+      <select id="keepZoom">
+        <option value="same-size">Keep zoom: same size</option>
+        <option value="always">Keep zoom: always</option>
+        <option value="never">Keep zoom: never</option>
+        <option value="fit">Always fit</option>
+      </select>
+    </label>
+    <button class="pill" id="syncBtn" data-act="sync" title="Sync zoom and pan with other nocry tabs (Ctrl+D)" aria-pressed="false"><span class="dot"></span>Sync tabs</button>
+    <button data-act="info" id="infoBtn" title="Details: file, Exif, histogram (I)" aria-label="Details" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h0"/></svg></button>
+    <button data-act="help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h0"/></svg></button>
+  </div>
+</header>
+
+<header id="homeBar" aria-label="Folder and view options">
+  <div class="brand"><span class="logo" aria-hidden="true"></span>nocry</div>
+  <div id="folder" class="crumb needs-folder"></div>
+  <span class="grow"></span>
+  <label class="field needs-folder"><span class="sr">Filter by name</span><input id="filter" type="search" placeholder="Filter…  Ctrl+F" autocomplete="off"></label>
+  <label class="field needs-folder"><span class="sr">Sort by</span><select id="sort"><option value="name">Name</option><option value="date">Date modified</option><option value="size">File size</option><option value="random">Random</option></select></label>
+  <button id="desc" class="btn ghost square needs-folder" aria-pressed="false" title="Descending order" aria-label="Descending order">↑</button>
+  <label class="check needs-folder"><input id="group" type="checkbox"> Group by size</label>
+  <label class="field needs-folder" title="Thumbnail size"><span class="sr">Thumbnail size</span><input id="tile" type="range" min="96" max="320" step="8"></label>
+  <button id="openDir" class="btn ghost">Open folder…</button>
+  <button id="openFiles" class="btn ghost">Images…</button>
+  <button id="install" class="btn ghost" hidden>Install</button>
+</header>
+
+<main id="home" aria-label="Images">
+  <nav id="chips" class="needs-folder" aria-label="Subfolders and sizes"><div id="subs"></div><div id="sizes" class="sizes"></div></nav>
+  <div id="empty">
+    <div class="empty-card">
+      <div class="brand big"><span class="logo" aria-hidden="true"></span>nocry</div>
+      <p>A fast image viewer that runs in your browser.<br>Your files stay on your device: nothing is uploaded.</p>
+      <div class="row center">
+        <button id="emptyDir" class="btn primary">Open a folder</button>
+        <button id="emptyFiles" class="btn ghost">Open images</button>
+      </div>
+      <p class="muted">Images of the same size keep zoom and pan when you step through them.</p>
+      <p class="muted">or drop a folder or images anywhere · paste an image with Ctrl+V · press ? for shortcuts</p>
+    </div>
+  </div>
+  <div id="grid"></div>
+</main>
+
+<main id="stageWrap" aria-label="Image">
+  <canvas id="stage"></canvas>
+  <canvas id="overview" title="Drag to move the view" hidden></canvas>
+  <div id="pixel" class="mono" hidden><span id="pxPos"></span><span id="pxSwatch"></span><span id="pxHex"></span></div>
+  <div id="msg" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<aside id="info" aria-label="Image details">
+  <img id="preview" class="home-only" alt="">
+  <div id="infoName" class="mono name"></div>
+  <section id="histBox">
+    <h2>Histogram</h2>
+    <svg id="hist" viewBox="0 0 256 80" preserveAspectRatio="none" role="img" aria-label="RGB histogram">
+      <path id="hR" fill="#EF444466"/><path id="hG" fill="#22C55E55"/><path id="hB" fill="#3B82F655"/>
+    </svg>
+  </section>
+  <section id="fileBox"><h2>File</h2><dl id="fileRows"></dl></section>
+  <section id="exifBox"><h2>Exif</h2><dl id="exifRows"></dl></section>
+  <button id="openViewer" class="btn primary home-only">Open in viewer</button>
+</aside>
+
+<footer id="strip" aria-label="Thumbnails"></footer>
+
+<div id="drop" hidden>Drop to open</div>
+
+<dialog id="help" aria-labelledby="helpTitle">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <h2 id="helpTitle">Keyboard shortcuts</h2>
+  <p class="muted">Close to nomacs' own keys. The browser keeps F5, F11, Ctrl+T/W/N and Alt+arrows.</p>
+  <dl id="keys"></dl>
+</dialog>
+
+<input id="dirInput" type="file" webkitdirectory multiple hidden>
+<input id="fileInput" type="file" accept="image/*" multiple hidden>
+</body>
+</html>

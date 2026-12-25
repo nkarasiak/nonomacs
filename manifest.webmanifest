@@ -1,0 +1,32 @@
+{
+  "name": "nocry image viewer",
+  "short_name": "nocry",
+  "description": "A fast image viewer, inspired by nomacs. Your files stay on your device.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#18181B",
+  "theme_color": "#0F0F11",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "image/jpeg": [".jpg", ".jpeg", ".jfif"],
+        "image/png": [".png"],
+        "image/gif": [".gif"],
+        "image/webp": [".webp"],
+        "image/avif": [".avif"],
+        "image/bmp": [".bmp"],
+        "image/svg+xml": [".svg"],
+        "image/x-icon": [".ico"]
+      }
+    }
+  ],
+  "launch_handler": { "client_mode": "focus-existing" }
+}

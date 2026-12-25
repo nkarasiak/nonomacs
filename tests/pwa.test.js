@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+
+const root = new URL('../', import.meta.url);
+const read = (p) => readFileSync(new URL(p, root), 'utf8');
+const exists = (p) => existsSync(new URL(p, root));
+
+test('every file the service worker caches exists, and every app file is cached', () => {
+  const assets = JSON.parse(read('sw.js').match(/const ASSETS = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"').replace(/,\s*\]/, ']'));
+  for (const a of assets) if (a !== './') assert.ok(exists(a), `${a} is listed in sw.js but missing`);
+  const appFiles = readdirSync(new URL('src/', root)).filter((f) => f.endsWith('.js')).map((f) => `src/${f}`);
+  for (const f of appFiles) assert.ok(assets.includes(f), `${f} is not cached by sw.js: the app breaks offline`);
+});
+
+test('manifest is valid and its icons exist', () => {
+  const m = JSON.parse(read('manifest.webmanifest'));
+  for (const k of ['name', 'short_name', 'start_url', 'display', 'icons']) assert.ok(m[k], k);
+  const sizes = m.icons.map((i) => i.sizes);
+  assert.ok(sizes.includes('192x192') && sizes.includes('512x512'), 'installable needs 192 and 512 icons');
+  for (const i of m.icons) assert.ok(exists(i.src), i.src);
+});
+
+test('index.html only links to files that exist', () => {
+  const html = read('index.html');
+  for (const [, ref] of html.matchAll(/(?:href|src)="([^"#:]+)"/g)) assert.ok(exists(ref), ref);
+});

@@ -1,0 +1,231 @@
+# Decision log
+
+Newest at the bottom. Each entry: date, decision, why, and what would change it.
+
+## 2026-12-25
+
+**D1. Name: "nocry", described as "a web image viewer inspired by nomacs".**
+
+- Why: the repo is `nomacsnocry`. Using the name "nomacs" for the app itself would read as the official nomacs project.
+- The user's message "nomacs online" was read as "research nomacs online". That was done (FINDINGS.md), and the source was cloned for exact behaviour.
+- Revisit if the user wants another name.
+
+**D2. Plain HTML, CSS and ES modules. No framework, no build step, no runtime dependencies.**
+
+- Why: the app is one screen with a canvas viewport and a few panels. A framework adds a build and updates and buys little here.
+- It runs from any static host (GitHub Pages) or `python3 -m http.server`.
+- Tests use `node --test` on the pure modules, with no install.
+
+**D3. The viewport maths is a pure module (`src/view.js`) that mirrors nomacs' two matrices.**
+
+- The two matrices: a *fit* transform from image to screen, and a *world* transform for the user's zoom and pan.
+- Keep-zoom follows `DkBaseViewPort::updateImageMatrix` exactly (FINDINGS.md), and "keep if same size" is the default.
+- Why: this is the feature the user named, so it is copied from the source, not from memory, and tested over every mode × same/different size × zoomed/not zoomed.
+
+**D4. "Same size" means the decoded pixel size after EXIF orientation.**
+
+- Why: a portrait JPEG saved as landscape with an orientation tag must count as portrait, as in nomacs, which compares the displayed image size.
+
+**D5. Decode the next image (`createImageBitmap`) before swapping.**
+
+- Why: with keep-zoom, any flash of the old image or of a fit view breaks the A/B comparison.
+- Neighbouring images (±1) are decoded ahead of time.
+
+**D6. Opening a folder takes three paths.**
+
+- The three: `showDirectoryPicker` (Chromium: lets us delete, rename and save in place later), `<input webkitdirectory>` (Firefox, Safari) and drag and drop of files or folders.
+- Why: the browser support differs, and one fallback covers the gap.
+- Delete, rename and save in place are offered only when a writable handle exists; elsewhere "save" is a download.
+
+**D7. Shortcuts follow nomacs where the browser allows it.**
+
+- The browser owns Ctrl+T, W and N, so they are dropped.
+- F5, F11, Ctrl+R and Alt+Left/Right are left to the browser. Full screen is double-click or Enter (F11 still works as browser full screen). Linked navigation gets Shift+Alt+arrows.
+- The full list is in FINDINGS.md / FEATURES.md.
+
+**D8. nomacs' sync between instances becomes `BroadcastChannel` between tabs of the same origin.**
+
+- Same message as nomacs: zoom, plus the view centre in image-relative coordinates. Absolute mode is the default.
+- Why: it is the browser's own IPC and needs no server, and it keeps nomacs' "two windows side by side" workflow.
+- LAN sync and "arrange instances" are dropped (a page cannot place windows).
+
+**D9. Formats: only what the browser decodes in v1.**
+
+- TIFF, PSD and RAW come later as WASM decoders, loaded only when such a file is opened.
+- Why: they are big, and most of what people browse is JPEG, PNG, WebP or AVIF.
+
+**D10. No EXIF library: a small JPEG APP1/TIFF IFD reader of our own (~150 lines, tested).**
+
+- It reads IFD0, the EXIF sub-IFD and GPS, and the common tags.
+- Why: no build step means no npm library, and vendoring a library is more code than the subset we show.
+- Revisit for HEIC/AVIF metadata or XMP.
+
+**D11. Three mockups that differ in how the viewer is used, not only in look. The user picks before v1 is built.**
+
+- A: **Classic**, close to nomacs. Toolbar, docked side panels, thumbnail strip, status bar.
+- B: **Compare first**. Two or more linked panes; navigation keeps the same zoom in all of them.
+- C: **Browse first**. A grid of thumbnails with a filmstrip in focus mode, and panels that slide out.
+- They are on a Design canvas (private): https://claude.ai/artifact/7DJqVD4LF7X2RbTCqq6tZs
+- Mockup sources: `mockups/canvas/project/`.
+- The keep-zoom core is a working prototype: `prototype/keepzoom.html`.
+
+**D12. The user's pick (2026-12-25 14:3x): mockup A to view an image, mockup C when no image is open. It must be installable as an app.**
+
+- C is the home screen: empty state, then the grid of the opened folder, grouped by size, with the inspector. Enter or double-click opens A; Esc goes back to C.
+- A is the viewer: toolbar, left dock (C's sidebar: folders, filter, sort, size groups, shared by both screens), canvas with overview and pixel readout, right dock (histogram, file, Exif), thumbnail strip, status bar.
+- Installable: a web app manifest, plus a service worker that caches the app shell so it works offline.
+  The manifest's `file_handlers` with `launchQueue` lets the installed app (Chromium) open images from the OS ("Open with").
+
+**D13. Image size comes from the file header (JPEG SOF + Exif orientation, PNG, GIF, WebP, BMP), not from a full decode.**
+
+- Why: grouping by size and the "same size" outline need the size of every file at once. Decoding each one (for example 24 MP JPEGs) would take seconds and lots of memory.
+- Other formats get their size at decode time.
+
+**D14. Folders: one small interface `{name, list() -> {files, dirs}}` with three back ends.**
+
+- The back ends: directory handle (Chromium picker), `webkitdirectory` file list (tree built from relative paths) and dropped entries (`webkitGetAsEntry`).
+- Only the files at the top level of a folder are listed; subfolders show in the sidebar and open on click, as in nomacs (where `scanRecursive` is off by default).
+
+**D15. Thumbnails: `createImageBitmap(file, {resizeWidth})`, drawn when visible (IntersectionObserver), at most 3 at a time, kept as small object URLs.**
+
+- Why: an `<img>` of the original at 160 px holds the full-size decoded image in memory.
+
+**D16. The pixel colour under the cursor is read from the original image, through a 1×1 canvas (`drawImage` of a single source pixel).**
+
+- Why: exact, as in nomacs, without keeping a full-size copy of the pixels.
+
+**D17. Filter, sort, grouping and thumbnail size sit in the sidebar, which both screens share. In mockup C they were in a bar above the grid.**
+
+- Why: one set of controls instead of two, and the viewer (A) gets them too, as its left dock had.
+
+**D18. Tab sync does not depend on focus.**
+
+- Only user input (wheel, drag, keys, overview) sends the view; a received view is drawn without being sent again, so there is no echo between tabs.
+- Why: the first version only accepted messages in unfocused tabs. That broke when both windows report focus (seen in headless Chromium) and when you scroll an unfocused window, which desktops allow.
+
+**D19. Browser test with Playwright, kept outside the repo's dependencies.**
+
+- `tests/e2e.mjs` takes the Playwright path from `PLAYWRIGHT=`.
+- Why: `npm test` stays at zero installs. The browser test still runs the real app: keep-zoom, grid, keys, tab sync, service worker, offline reload.
+
+**D20. Known limits of v1 (not bugs, by scope).**
+
+- Rotation and flip are view-only.
+- No delete, rename or save (phase 2).
+- Exif only from JPEG.
+- Formats are whatever the browser decodes.
+- Linked navigation between tabs is phase 2.
+- Only tested in Chromium so far.
+
+**D21. One review of v1 by a fresh reviewer: 4 real findings, all fixed, each with a test that failed before the fix.**
+
+1. Exif text tags stored with a number type crashed the info panel. They are now dropped (`formatExif`; unit test).
+2. After a click on the "group by size" checkbox or the thumbnail slider, the keys stopped working. Only text fields, selects and the slider keep the keys now, and the slider gives them back after a mouse drag (browser test).
+3. A big folder rebuilt the whole grid on every frame while its headers were read: 268 rebuilds for 3,000 files. List refreshes now come at most every 400 ms: 5 rebuilds (browser test).
+4. When the list changed during a decode, the position could point at another image. It is now recomputed from the image once the decode finishes (browser test).
+
+Checked and fine: no file name or Exif string reaches `innerHTML`; the service worker caches same-origin GET requests only; the displayed bitmap is never closed.
+
+**D22. "Next image appears instantly": decode ahead, and paint in the same keystroke.**
+
+- The user asked for the fastest viewer: the next image must appear at once.
+- The image is decoded before the key press:
+  - Up to 4 images are decoded at once (parallel decodes cost about the same as one).
+  - They are, in order: the next image in the direction of travel, the previous one, then 3 more ahead.
+  - All of them fit a memory budget of 1/8 of the device memory, between 256 MB and 1.5 GB (`src/prefetch.js`, tested).
+- When the image is ready, it is painted inside the keydown handler, not on the next animation frame. Panels, histogram, overview and toast follow afterwards (`setTimeout`).
+- Held key: it only steps onto images that are already decoded. Before, each repeat cancelled the decode in flight, so the screen froze (5 images painted in 2 s); now it moves at decode speed (57-60 images in 2 s).
+- A selected grid tile is decoded ahead too, so Enter opens it at once.
+- Thumbnails get 1 decode slot while the viewer is open (3 on the grid).
+- Main-thread time per switch went from 25.6 ms to 0.2 ms.
+
+**D23. A copy at fit size, and fast-then-sharp drawing.**
+
+- Measured: drawing a 24 MP bitmap scaled with `imageSmoothingQuality: 'high'` adds 30-77 ms to the frame.
+- Each decoded image therefore also gets a copy at its fit size on screen (`bmp.fit`, made in the background, rebuilt 200 ms after a resize). At fit, the frame copies it 1:1.
+- Other zoom levels: low-quality scaling while the view moves or changes, then one sharp frame 150 ms later.
+- Key press to frame on screen (24 MP), from 40 ms to:
+  - at fit: 7.4 ms median, max 15.2 ms;
+  - at 45 % zoom: 13.8 ms;
+  - at 173 % zoom: 10.6 ms.
+- That is the next frame at 60 Hz in every case, the fastest a screen allows.
+- Limit: measured with software rendering only. A real GPU should do better, but that is not verified here.
+
+**D24. Review of the speed work: 7 real findings fixed, each with a browser test that failed before the fix (`tests/e2e.mjs`, "cache and paint edge cases").**
+
+1. A far jump (PageDown, End, strip click) during a list refresh could evict its own decode and show "can't decode" for a valid file. The requested image (`S.want`) is now kept apart from the one on screen (`S.item`). List refreshes and decode-ahead follow the requested image, and an eviction is retried, never reported as a broken file.
+2. Right after a resize, the old fit copy could be drawn at the wrong size. A copy now counts for a size only once it exists, and a failed build can be retried.
+3. Rotate, then Esc and open another image before the rotated one was ready, left a 96 MB bitmap to the garbage collector. One helper (`dropScreen`) now takes the image off screen and frees it.
+4. The previous image's overview showed over the new one for a frame, and overlapping overview copies leaked. The copy is now dropped before the new frame, and only the latest request is kept.
+5. A held key could skip the image it was waiting for. It now waits for the requested image.
+6. A decode that ended after a folder change could show an error from the old folder. A folder change now ends any pending navigation.
+7. With smoothing on, above 100 % the sharp frame never came. The sharp frame now follows whenever smoothing was used.
+
+Limits, rare, so no code:
+- After a quick back-and-forth, an image whose decode was dropped can be decoded twice for a moment.
+- A decode that fails for lack of memory marks the file broken until the folder is opened again.
+- Rotate pressed within a few ms of a key press acts on the image still on screen.
+
+Speed after the fixes (24 MP), key press to frame:
+- at fit: 4.7 ms median, 15.1 ms max;
+- at 45 %: 13.0 ms;
+- at 173 %: 7.9 ms.
+
+A held key paints 61 images in 2 s.
+
+**D25. Focus on content: in the viewer the image fills the window, and the controls appear only when asked for (user: "I like minimalism, focus on content").**
+
+- The toolbar (top) and the filmstrip (bottom) float over the image, translucent. They show when the mouse moves, or on a tap on touch screens, and fade after 1.8 s idle. They stay while hovered or focused, and the cursor hides with them. Arrow keys do not wake them: browsing stays clean.
+- The folder and details panels are drawers over the image (E, M, ⓘ button), closed by default. Opening a drawer never resizes the image area, so keep-zoom and pan stay where they were. Before, opening a docked panel changed the image area. The histogram is computed only while the drawer is open.
+- The status bar is gone: name · position · size moved into the toolbar. The zoom value was already there.
+- Buttons removed: rotate left (Shift+R), flip (new key Shift+F), full screen (Enter, double-click). Every action stays in the ? list.
+- F hides everything, and nothing comes back on mouse move.
+- The grid screen (mockup C) is unchanged.
+- Test: the image area equals the window, the drawer does not change it, idle hides the controls, and F keeps them hidden. It failed on the old layout.
+- Next, not built: justified grid rows at the photos' real proportions, the grid's sidebar folded into a top bar, file names on hover only.
+- No backdrop blur on the floating bars: opaque enough to read, and simpler. Measured with and without: same frame time.
+- A toolbar click used to keep the controls up for good: a clicked button keeps focus. Only keyboard focus (`:focus-visible`) keeps them now. A browser test covers it and failed before the fix.
+- Speed after the change (24 MP, 1440×900, software rendering), key press to frame:
+  - at fit: 8.0 to 9.2 ms;
+  - controls showing: 14.2 ms;
+  - zoomed 262 %: 9.7 to 13.4 ms;
+  - zoomed 69 %: 15.6 to 17.8 ms, sometimes a frame late.
+  The canvas is now the whole window, about 1.5× the pixels it had, so frames cost more.
+- A held key paints 58 to 60 images in 2 s.
+- Not checked: the touch tap toggle (no touch test); a real GPU.
+
+**D26. The bars come only from the screen edges; the grid gets justified rows and loses its sidebar (user: "if M opens the menu and thumbnails? or when moving cursor to top or bottom").**
+
+- The viewer does both:
+  - Over the image, the mouse shows nothing, so panning and inspecting stay clean.
+  - Cursor in the top 72 px: the toolbar. In the bottom 116 px: the strip. Each shows on its own.
+  - M pins both bars, and the pixel readout with them; M again puts them away.
+  - On opening the viewer, the bars show for 1.8 s so you know they exist. A tap on a touch screen toggles them.
+- Details moved from M to I. The file-section toggle moved from I to Shift+I.
+- The folder drawer (E) is gone: Esc to the grid is the folder browser.
+- The grid:
+  - Each photo is shown at its own proportions, in rows of equal height (flex-grow equal to the aspect ratio). The last row keeps its height.
+  - The thumbnail slider sets the row height.
+  - Up/Down choose the nearest tile in the next row, since rows have no columns now.
+  - Names show only on hover or on the selected tile.
+- The left sidebar is folded into one top bar: brand, folder name with a parent link, filter, sort, order, group, slider, open, install. Subfolders and sizes became chips above the photos.
+- The details panel on the grid screen stays (mockup C).
+- Tests, written first:
+  - bars by edge;
+  - M pin;
+  - I drawer;
+  - F hides all;
+  - tile ratios within 3 %;
+  - no sidebar;
+  - Up/Down.
+- Review of D25 and D26: 6 fixes, each with a browser test that failed first ("review of the minimal UI"):
+  - The edge zone now follows the toolbar's real height. Below about 1000 px the toolbar wraps, and its lower rows were unreachable.
+  - The overview sits beside the details drawer instead of under it.
+  - The overview stays fixed above the strip's area instead of jumping when the strip shows.
+  - The cursor no longer hides during a long drag.
+  - Keyboard focus on a strip thumbnail shows the strip.
+  - The ⓘ button's tooltip now says I.
+- Limits, all already the case before D25 and D26:
+  - On a phone, the grid's details panel and its "Open in viewer" button are hidden: open with a double tap.
+  - Enter on a focused strip thumbnail toggles full screen instead of opening it.
+- Not checked: real touch devices (a sticky `:hover` after a tap).

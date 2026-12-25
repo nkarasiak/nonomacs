@@ -1,0 +1,868 @@
+// nocry: the UI. Pure logic lives in view.js, meta.js, folder.js and histogram.js (tested); this file wires it to the page.
+import * as V from './view.js';
+import { readMeta, formatExif } from './meta.js';
+import { sortItems, filterItems, sizeKey, groupBySize, fromHandle, fromFileList, fromEntry, fromFiles } from './folder.js';
+import { histogram, histogramPath } from './histogram.js';
+import { plan, bitmapBytes, budgetBytes } from './prefetch.js';
+
+const $ = (s) => document.querySelector(s);
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; // until the thumbnail is ready
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+// ---------- settings ----------
+const DEFAULTS = {
+  keepZoom: V.KEEP.SAME_SIZE, sync: false, smooth: false, checker: true, loop: true,
+  sort: 'name', desc: false, group: true, tile: 160,
+  info: true, strip: true, overview: true, hist: true, file: true, exif: true, bare: false,
+  dInfo: false, pin: false, // viewer: details drawer closed, bars not pinned: the image comes first (D25, D26)
+};
+const settings = { ...DEFAULTS };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('nocry.settings') || '{}')); } catch { /* bad JSON: keep defaults */ }
+if (!Object.values(V.KEEP).includes(settings.keepZoom)) settings.keepZoom = DEFAULTS.keepZoom;
+const save = () => { try { localStorage.setItem('nocry.settings', JSON.stringify(settings)); } catch { /* storage full or blocked */ } };
+
+// ---------- state ----------
+const S = {
+  dir: null, dirs: [], all: [], list: [], sel: -1, idx: -1, viewing: false,
+  sizeFilter: '', seed: (Math.random() * 1e9) | 0,
+  view: V.create(1, 1), bmp: null, item: null, ovBmp: null,
+  cache: new Map(), nav: 0, load: 0, step: 1, // step: direction of travel, for decoding ahead
+  t0: 0, switches: [], // key press -> image painted, in ms (read by the speed tests)
+};
+
+// ---------- opening ----------
+async function openDir(dir) {
+  const token = ++S.load;
+  let res;
+  try { res = await dir.list(); } catch (e) { toast(`Can't read this folder: ${e.message}`); return; }
+  if (token !== S.load) return;
+  io.disconnect(); // the old folder's tiles go away
+  for (const it of S.all) if (it.thumb) URL.revokeObjectURL(it.thumb);
+  for (const e of S.cache.values()) { e.dead = true; release(e.bmp); }
+  S.cache.clear();
+  release(S.bmp);
+  S.nav++; S.want = null; // pending decodes of the old folder must not show
+  ovGen++; S.ovBmp?.close(); S.ovBmp = null;
+  S.dir = dir; S.dirs = res.dirs; S.sizeFilter = '';
+  S.all = res.files.map(toItem);
+  S.sel = S.all.length ? 0 : -1; S.idx = -1; S.item = null; S.bmp = null;
+  document.body.classList.add('has-folder');
+  applyList();
+  renderSide();
+  if (S.viewing && S.list.length) show(0); else if (S.viewing) setViewing(false);
+  // header sizes for every file: grouping and the "same size" outline need them all (D13)
+  await pool(S.all, 6, loadMeta, () => token !== S.load, () => scheduleList());
+  if (token === S.load) scheduleList();
+}
+
+const toItem = (file) => ({ file, name: file.name, size: file.size, lastModified: file.lastModified, width: 0, height: 0, exif: {}, rot: 0, flip: false });
+
+async function loadMeta(it) {
+  try {
+    const HEAD = 1 << 17;
+    let m = readMeta(await it.file.slice(0, HEAD).arrayBuffer());
+    if (m.needMore && it.file.size > HEAD) m = readMeta(await it.file.arrayBuffer());
+    if (m.width && !it.width) Object.assign(it, { width: m.width, height: m.height });
+    it.exif = m.exif || {}; it.format = m.type;
+  } catch { /* unreadable header: the size comes from the decode */ }
+}
+
+// Run fn over items, n at a time; stop when cancelled(); progress() after each.
+async function pool(items, n, fn, cancelled, progress) {
+  let i = 0;
+  const worker = async () => { while (i < items.length && !cancelled()) { await fn(items[i++]); progress?.(); } };
+  await Promise.all(Array.from({ length: n }, worker));
+}
+
+async function pickDir() {
+  if (window.showDirectoryPicker) {
+    try { openDir(fromHandle(await showDirectoryPicker({ id: 'nocry', mode: 'read' }))); }
+    catch (e) { if (e.name !== 'AbortError') toast(e.message); }
+  } else $('#dirInput').click();
+}
+$('#dirInput').onchange = (e) => { const d = fromFileList(e.target.files); if (d) openDir(d); e.target.value = ''; };
+$('#fileInput').onchange = (e) => { openFiles([...e.target.files]); e.target.value = ''; };
+async function openFiles(files, name) {
+  if (!files.length) return;
+  await openDir(fromFiles(files, name));
+  if (S.list.length) setViewing(true);
+}
+for (const id of ['#openDir', '#emptyDir']) $(id).onclick = pickDir;
+for (const id of ['#openFiles', '#emptyFiles']) $(id).onclick = () => $('#fileInput').click();
+
+// drag and drop of a folder or of images
+let dragDepth = 0;
+addEventListener('dragenter', (e) => { if (e.dataTransfer?.types.includes('Files')) { dragDepth++; $('#drop').hidden = false; } });
+addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#drop').hidden = true; } });
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', (e) => {
+  e.preventDefault(); dragDepth = 0; $('#drop').hidden = true;
+  const entries = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
+  if (entries.length === 1 && entries[0].isDirectory) openDir(fromEntry(entries[0]));
+  else openFiles([...e.dataTransfer.files], 'Dropped images');
+});
+addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  if (files.length) openFiles(files, 'Pasted');
+});
+// installed app opened from the OS ("Open with nocry"), Chromium
+if ('launchQueue' in window) {
+  launchQueue.setConsumer(async (p) => {
+    if (!p.files?.length) return;
+    openFiles(await Promise.all(p.files.map((h) => h.getFile())), 'Opened files');
+  });
+}
+
+// ---------- list: filter, sort, group ----------
+// At most one rebuild every 400 ms: a big folder sends a size update per file while its headers are read.
+let listQueued = false, lastList = 0;
+function scheduleList() {
+  if (listQueued) return;
+  listQueued = true;
+  setTimeout(() => requestAnimationFrame(() => { listQueued = false; lastList = performance.now(); applyList(); renderSide(); }),
+    Math.max(0, 400 - (performance.now() - lastList)));
+}
+
+function applyList() {
+  S.renders = (S.renders || 0) + 1; // read by tests/e2e.mjs
+  const keepSel = S.list[S.sel], keepCur = S.want || S.item; // the requested image, even while it decodes
+  let xs = filterItems(S.all, $('#filter').value);
+  if (S.sizeFilter) xs = xs.filter((it) => sizeKey(it) === S.sizeFilter);
+  xs = sortItems(xs, settings.sort, settings.desc, S.seed);
+  if (settings.group) {
+    // the viewer steps through the grid's order, so same-size images follow each other
+    const rank = new Map(groupBySize(xs).map(([k], i) => [k, i]));
+    xs = xs.map((it, i) => [it, i]).sort((a, b) => (rank.get(sizeKey(a[0])) ?? 1e9) - (rank.get(sizeKey(b[0])) ?? 1e9) || a[1] - b[1]).map((p) => p[0]);
+  }
+  S.list = xs;
+  S.sel = keepSel ? Math.max(0, xs.indexOf(keepSel)) : xs.length ? 0 : -1;
+  if (keepCur) S.idx = xs.indexOf(keepCur);
+  renderGrid(); renderStrip(); renderInfo();
+}
+
+// ---------- sidebar ----------
+function renderSide() { // the folder crumb in the top bar, and the subfolder and size chips above the grid (D26)
+  const f = $('#folder');
+  f.replaceChildren();
+  if (S.dir) {
+    if (S.dir.parent) { const up = el('button', '', `↑ ${S.dir.parent.name}`); up.title = 'Parent folder'; up.onclick = () => openDir(S.dir.parent); f.append(up); }
+    const cur = el('span', 'mono', S.dir.name); cur.append(el('span', 'n', String(S.all.length))); f.append(cur);
+  }
+  const subs = $('#subs');
+  subs.replaceChildren();
+  for (const d of S.dirs) { const b = el('button', 'sub', `${d.name}/`); b.onclick = () => openDir(d); subs.append(b); }
+
+  const sizes = $('#sizes');
+  sizes.replaceChildren();
+  const groups = groupBySize(S.all);
+  const mk = (key, label, n) => {
+    const b = el('button', key ? 'mono' : '');
+    b.append(el('span', '', label), el('span', 'n', String(n)));
+    b.setAttribute('aria-pressed', String(S.sizeFilter === key));
+    b.onclick = () => { S.sizeFilter = key; applyList(); renderSide(); };
+    sizes.append(b);
+  };
+  if (S.all.length) mk('', 'All sizes', S.all.length);
+  for (const [k, n] of groups.slice(0, 12)) mk(k, k, n);
+}
+
+// ---------- grid (home, mockup C) ----------
+const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) queueThumb(e.target.item); }, { rootMargin: '300px' });
+
+function tile(it) {
+  if (!it.tile) {
+    const b = el('button', 'tile');
+    b.item = it;
+    const img = el('img'); img.alt = ''; img.decoding = 'async';
+    b.append(img, el('span', '', it.name));
+    b.title = it.name;
+    it.tile = b;
+    img.src = it.thumb || BLANK;
+    io.observe(b);
+  }
+  return it.tile;
+}
+
+function renderGrid() {
+  const grid = $('#grid');
+  grid.replaceChildren();
+  const sections = new Map();
+  for (const it of S.list) {
+    const k = settings.group ? sizeKey(it) || 'Size not known yet' : '';
+    if (!sections.has(k)) sections.set(k, []);
+    sections.get(k).push(it);
+  }
+  for (const [k, items] of sections) {
+    const sec = el('section');
+    if (settings.group) { const h = el('h3', '', k); h.append(el('span', '', `${items.length} image${items.length > 1 ? 's' : ''}`)); sec.append(h); }
+    const tiles = el('div', 'tiles');
+    for (const it of items) tile(it).style.setProperty('--ar', it.width && it.height ? (it.width / it.height).toFixed(4) : '1.5'); // justified rows
+    tiles.append(...items.map(tile));
+    sec.append(tiles);
+    grid.append(sec);
+  }
+  if (S.dir && !S.list.length) grid.append(el('p', 'muted', S.all.length ? 'No image matches the filter.' : 'No images in this folder.'));
+  markSel();
+}
+
+function markSel() {
+  for (const it of S.all) it.tile?.classList.toggle('sel', it === S.list[S.sel]);
+}
+
+let selTimer = 0;
+function select(i, scroll = true) {
+  if (!S.list.length) return;
+  S.sel = Math.max(0, Math.min(S.list.length - 1, i));
+  markSel();
+  if (scroll) S.list[S.sel].tile?.scrollIntoView({ block: 'nearest' });
+  renderInfo();
+  clearTimeout(selTimer); selTimer = setTimeout(prefetch, 150); // Enter then opens it at once
+}
+
+$('#grid').addEventListener('click', (e) => { const t = e.target.closest('.tile'); if (t) select(S.list.indexOf(t.item), false); });
+$('#grid').addEventListener('dblclick', (e) => { const t = e.target.closest('.tile'); if (t) openViewer(S.list.indexOf(t.item)); });
+$('#openViewer').onclick = () => openViewer(S.sel);
+
+// Up/Down in justified rows (no columns): the tile of the next row nearest in x
+function vertical(d) {
+  const cur = S.list[S.sel]?.tile;
+  if (!cur) return S.sel;
+  const r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2;
+  let best = S.sel, rowTop = null, bestDx = Infinity;
+  for (let i = S.sel + d; i >= 0 && i < S.list.length; i += d) {
+    const r = S.list[i].tile?.getBoundingClientRect();
+    if (!r || Math.abs(r.top - r0.top) < 2) continue; // same row as the selection
+    if (rowTop === null) rowTop = r.top; else if (Math.abs(r.top - rowTop) >= 2) break; // past the next row
+    const dx = Math.abs(r.left + r.width / 2 - cx);
+    if (dx < bestDx) { bestDx = dx; best = i; }
+  }
+  return best;
+}
+
+// ---------- thumbnails (D15) ----------
+const thumbQueue = [];
+let thumbBusy = 0;
+function queueThumb(it) {
+  if (!it || it.thumb || it.thumbing) return;
+  it.thumbing = true; thumbQueue.push(it); pumpThumbs();
+}
+function pumpThumbs() {
+  while (thumbBusy < (S.viewing ? 1 : 3) && thumbQueue.length) { // the viewer's decodes come first
+    const it = thumbQueue.shift();
+    if (!S.all.includes(it)) continue; // folder changed
+    thumbBusy++;
+    makeThumb(it).finally(() => { thumbBusy--; pumpThumbs(); });
+  }
+}
+async function makeThumb(it) {
+  const MAX = 320;
+  let bmp;
+  try {
+    // a known size lets the browser decode straight to a small bitmap; otherwise decode once and learn the size
+    const opts = it.width ? (it.width >= it.height ? { resizeWidth: Math.min(MAX, it.width) } : { resizeHeight: Math.min(MAX, it.height) }) : {};
+    bmp = await decode(it.file, { ...opts, resizeQuality: 'medium' });
+    if (!it.width) { it.width = bmp.width; it.height = bmp.height; scheduleList(); }
+    const s = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+    const c = new OffscreenCanvas(Math.max(1, Math.round(bmp.width * s)), Math.max(1, Math.round(bmp.height * s)));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    it.thumbBlob = await c.convertToBlob({ type: 'image/webp', quality: 0.8 });
+    if (!S.all.includes(it)) return;
+    it.thumb = URL.createObjectURL(it.thumbBlob);
+    for (const node of [it.tile, it.thumbEl]) node?.querySelector('img')?.setAttribute('src', it.thumb);
+    if (it === S.list[S.sel] && !S.viewing) renderInfo();
+  } catch { it.broken = true; } finally { bmp?.close(); }
+}
+
+// Decode with EXIF orientation applied; SVG and some formats only decode through an <img>.
+async function decode(blob, opts = {}) {
+  opts = { imageOrientation: 'from-image', ...opts };
+  try { return await createImageBitmap(blob, opts); } catch { /* fall back to <img> */ }
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    if (!img.naturalWidth) throw new Error('no intrinsic size');
+    return await createImageBitmap(img, opts);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+// ---------- viewer (mockup A) ----------
+function setViewing(on) {
+  if (on && !S.list.length) return;
+  S.viewing = on;
+  document.body.classList.toggle('viewing', on);
+  document.body.classList.toggle('home', !on);
+  if (on) wake(); else { clearTimeout(idleTimer); document.body.classList.remove('chrome', 'idle', 'show-top', 'show-bottom'); }
+  if (on) { fitCanvas(); if (!S.bmp) show(S.idx >= 0 ? S.idx : S.sel); else draw(); }
+  else { if (S.idx >= 0) select(S.idx); if (document.fullscreenElement) document.exitFullscreen(); }
+  renderInfo();
+}
+function openViewer(i) {
+  if (i < 0 || i >= S.list.length) return;
+  if (i !== S.idx) { S.idx = i; dropScreen(); } // setViewing then decodes this one
+  setViewing(true);
+}
+$('#toHome').onclick = () => setViewing(false);
+
+// ---------- decoded images: decoded ahead, shown in the same keystroke (D22) ----------
+// S.cache: item -> {p: Promise<ImageBitmap>, bmp: ImageBitmap once decoded, dead: evicted}
+const MAX_DECODES = 4; // parallel decodes cost about the same as one (measured), so 4 at once
+const BUDGET = budgetBytes(navigator.deviceMemory);
+let decoding = 0;
+
+// A decoded image also gets a copy at its fit size on screen (bmp.fit): at fit, the frame then
+// copies it 1:1 instead of scaling 24 MP down with high quality, which costs 30-80 ms a frame (measured, D23).
+const viewKey = () => `${S.view.vw}x${S.view.vh}@${devicePixelRatio || 1}`;
+function makeFit(b) {
+  const { vw, vh } = S.view, dpr = devicePixelRatio || 1, key = viewKey();
+  const s = Math.min(vw / b.width, vh / b.height);
+  if (vw <= 1 || s >= 1 || b.fitKey === key || b.fitPending === key) return; // small images are drawn at 100 %
+  b.fitPending = key;
+  createImageBitmap(b, { resizeWidth: Math.max(1, Math.round(b.width * s * dpr)), resizeHeight: Math.max(1, Math.round(b.height * s * dpr)), resizeQuality: 'high' })
+    .then((f) => {
+      if (b.released || b.fitPending !== key) { f.close(); return; }
+      b.fit?.close(); b.fit = f; b.fitKey = key; b.fitPending = null;
+      if (S.bmp === b) draw();
+    }, () => { if (b.fitPending === key) b.fitPending = null; });
+}
+function release(b) {
+  if (!b) return;
+  b.released = true; b.fit?.close(); b.close();
+}
+
+function entry(it) {
+  let e = S.cache.get(it);
+  if (e) return e;
+  e = { bmp: null, dead: false };
+  decoding++;
+  e.p = decode(it.file)
+    .then((b) => (it.rot || it.flip ? transform(b, it.rot, it.flip) : b))
+    .then((b) => {
+      if (e.dead) { if (b !== S.bmp) release(b); throw new Error('evicted'); }
+      e.bmp = b;
+      makeFit(b);
+      return b;
+    });
+  e.p.catch((err) => { if (err.message !== 'evicted') it.broken = true; if (S.cache.get(it) === e) S.cache.delete(it); })
+    .finally(() => { decoding--; prefetch(); });
+  S.cache.set(it, e);
+  return e;
+}
+
+// Keep the planned images decoded and drop the rest. The image on screen is never closed here.
+function prefetch() {
+  const at = S.viewing ? S.idx : S.sel;
+  const want = plan(at, S.list.length, {
+    dir: S.step, loop: settings.loop, size: (i) => bitmapBytes(S.list[i]), budget: BUDGET,
+    ...(S.viewing ? {} : { ahead: 1, behind: 0 }),
+  }).map((i) => S.list[i]);
+  const keep = new Set(want);
+  for (const [it, e] of S.cache) {
+    if (keep.has(it) || it === S.item || it === S.want) continue;
+    S.cache.delete(it); e.dead = true;
+    if (e.bmp && e.bmp !== S.bmp) release(e.bmp);
+  }
+  for (const it of want) {
+    if (it.broken || S.cache.has(it)) continue;
+    if (decoding >= MAX_DECODES && it !== want[0]) break; // the requested image never waits for a slot
+    entry(it);
+  }
+}
+
+async function transform(bmp, rot, flip) {
+  const swap = rot % 180 !== 0;
+  const c = new OffscreenCanvas(swap ? bmp.height : bmp.width, swap ? bmp.width : bmp.height);
+  const g = c.getContext('2d');
+  g.translate(c.width / 2, c.height / 2);
+  g.rotate((rot * Math.PI) / 180);
+  if (flip) g.scale(-1, 1);
+  g.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+  bmp.close();
+  return createImageBitmap(c);
+}
+
+// Show image i. Already decoded: painted right now, in this keystroke. Otherwise when its decode ends;
+// the old image stays until then (no flicker). repeat (key held): only step onto decoded images,
+// so the screen keeps moving at decode speed instead of waiting on a decode that is always cancelled.
+function show(i, { repeat = false, dir = 0 } = {}) {
+  const n = S.list.length;
+  if (!n) return Promise.resolve();
+  i = settings.loop ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i));
+  const it = S.list[i];
+  if (dir) S.step = dir;
+  if (repeat && S.want && S.want !== S.item) return Promise.resolve(); // held key: wait for the image asked for
+  if (repeat && !S.cache.get(it)?.bmp && !it.broken) { prefetch(); return Promise.resolve(); }
+  const token = ++S.nav;
+  S.idx = i; S.want = it;
+  if (it.broken) { failed(it); prefetch(); return Promise.resolve(); }
+  const e = entry(it);
+  if (e.bmp) { present(it, e.bmp); prefetch(); return Promise.resolve(); }
+  $('#title').textContent = `${it.name} · loading…`;
+  prefetch();
+  return e.p.then((b) => { if (token === S.nav) present(it, b); }, (err) => {
+    if (token !== S.nav) return;
+    if (err.message === 'evicted') { const j = S.list.indexOf(it); if (j >= 0) show(j); return; } // not a broken file
+    failed(it);
+  });
+}
+
+// Take the image off screen; free it unless the cache still holds it.
+function dropScreen() {
+  const prev = S.bmp;
+  if (prev && ![...S.cache.values()].some((e) => e.bmp === prev)) release(prev);
+  S.bmp = null;
+  ovGen++; S.ovBmp?.close(); S.ovBmp = null;
+}
+
+function failed(it) {
+  dropScreen();
+  S.item = it; if (S.list.indexOf(it) >= 0) S.idx = S.list.indexOf(it);
+  paintNow(); renderInfo(); markStrip(it);
+  $('#msg').hidden = false;
+  $('#msg').textContent = `This browser can't decode ${it.name}.`;
+}
+
+function present(it, bmp) {
+  const before = S.view, prev = S.bmp;
+  S.item = it; S.bmp = bmp; $('#msg').hidden = true;
+  if (S.list.indexOf(it) >= 0) S.idx = S.list.indexOf(it); // the list may have changed during the decode
+  if (!it.rot && (it.width !== bmp.width || it.height !== bmp.height)) { it.width = bmp.width; it.height = bmp.height; scheduleList(); }
+  S.view = V.setImage(S.view, bmp.width, bmp.height, settings.keepZoom);
+  // a bitmap that left the cache while on screen (evicted, rotated, other folder) is closed once replaced
+  if (prev && prev !== bmp && ![...S.cache.values()].some((e) => e.bmp === prev)) release(prev);
+  ovGen++; S.ovBmp?.close(); S.ovBmp = null; // the old overview must not show over the new image
+  const gen = ovGen;
+  wantBroadcast = true;
+  S.fastUntil = performance.now() + 150;
+  paintNow();
+  // everything else waits until the new image is on screen
+  setTimeout(() => {
+    if (S.bmp !== bmp) return;
+    markStrip(it); renderInfo(); updateHistogram(bmp);
+    if (before.iw && before.k !== 1 && S.view.k === before.k && S.view.tx === before.tx && S.view.ty === before.ty && settings.keepZoom !== V.KEEP.FIT) {
+      toast(before.iw === bmp.width && before.ih === bmp.height ? 'Same size: zoom and pan kept' : 'Zoom kept');
+    }
+    createImageBitmap(bmp, { resizeWidth: 360, resizeQuality: 'medium' }).then((o) => { if (gen === ovGen && S.bmp === bmp) { S.ovBmp = o; draw(); } else o.close(); }, () => {});
+  }, 0);
+}
+
+function markStrip(cur) {
+  const key = sizeKey(cur);
+  for (const it of S.list) {
+    if (!it.thumbEl) continue;
+    it.thumbEl.classList.toggle('cur', it === cur);
+    it.thumbEl.classList.toggle('same', it !== cur && !!key && sizeKey(it) === key);
+  }
+  cur.thumbEl?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function renderStrip() {
+  const strip = $('#strip');
+  strip.replaceChildren(...S.list.map((it) => {
+    if (!it.thumbEl) {
+      const b = el('button', 'thumb');
+      b.title = it.name; b.setAttribute('aria-label', it.name);
+      const img = el('img'); img.alt = '';
+      img.src = it.thumb || BLANK;
+      b.append(img);
+      b.item = it;
+      it.thumbEl = b;
+      io.observe(b);
+    }
+    return it.thumbEl;
+  }));
+  const cur = S.list[S.idx];
+  if (cur) markStrip(cur);
+}
+$('#strip').addEventListener('click', (e) => { const t = e.target.closest('.thumb'); if (t) show(S.list.indexOf(t.item)); });
+
+// ---------- drawing ----------
+const stage = $('#stage'), ctx = stage.getContext('2d');
+const ov = $('#overview'), octx = ov.getContext('2d');
+let checker = null;
+let frame = 0, wantBroadcast = false;
+let refineTimer = 0, ovGen = 0;
+function draw(broadcast = false) {
+  wantBroadcast ||= broadcast;
+  if (broadcast) S.fastUntil = performance.now() + 150; // the user is moving the view
+  if (!frame) frame = requestAnimationFrame(paint);
+}
+function paintNow() { if (frame) { cancelAnimationFrame(frame); } paint(); }
+function paint() {
+  frame = 0;
+  const dpr = devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, stage.width, stage.height);
+  if (S.bmp) {
+    const r = V.rect(S.view);
+    if (settings.checker) {
+      if (!checker) {
+        const c = new OffscreenCanvas(16, 16), g = c.getContext('2d');
+        g.fillStyle = '#3F3F46'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#52525B'; g.fillRect(0, 0, 8, 8); g.fillRect(8, 8, 8, 8);
+        checker = ctx.createPattern(c, 'repeat');
+      }
+      ctx.fillStyle = checker;
+      ctx.fillRect(r.x * dpr, r.y * dpr, r.w * dpr, r.h * dpr);
+    }
+    const z = V.zoomLevel(S.view);
+    const f = S.bmp.fit;
+    if (S.view.k === 1 && f && S.bmp.fitKey === viewKey()) {
+      ctx.drawImage(f, Math.round(r.x * dpr), Math.round(r.y * dpr)); // 1:1 copy, no scaling
+    } else {
+      // sharp pixels when magnified (nomacs without anti-aliasing); while moving, cheap scaling, then one sharp frame
+      const now = performance.now(), fast = now < S.fastUntil;
+      ctx.imageSmoothingEnabled = settings.smooth || z < 1;
+      ctx.imageSmoothingQuality = fast ? 'low' : 'high';
+      ctx.setTransform(z * dpr, 0, 0, z * dpr, r.x * dpr, r.y * dpr);
+      ctx.drawImage(S.bmp, 0, 0);
+      clearTimeout(refineTimer);
+      if (fast && ctx.imageSmoothingEnabled) refineTimer = setTimeout(draw, S.fastUntil - now + 5);
+    }
+    if (S.t0 && S.painted !== S.bmp) { S.switches.push(performance.now() - S.t0); S.t0 = 0; }
+    S.painted = S.bmp;
+  }
+  paintOverview();
+  updateStatus();
+  if (wantBroadcast) { wantBroadcast = false; broadcast(); }
+}
+
+function paintOverview() {
+  const r = S.bmp && V.rect(S.view);
+  const show = settings.overview && S.ovBmp && r && (r.x < -0.5 || r.y < -0.5 || r.x + r.w > S.view.vw + 0.5 || r.y + r.h > S.view.vh + 0.5);
+  ov.hidden = !show;
+  if (!show) return;
+  const dpr = devicePixelRatio || 1, W = 180, H = 120;
+  if (ov.width !== W * dpr) { ov.width = W * dpr; ov.height = H * dpr; }
+  const s = Math.min((W - 12) / S.view.iw, (H - 12) / S.view.ih);
+  const ox = (W - S.view.iw * s) / 2, oy = (H - S.view.ih * s) / 2;
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  octx.clearRect(0, 0, W, H);
+  octx.drawImage(S.ovBmp, ox, oy, S.view.iw * s, S.view.ih * s);
+  const a = V.toImage(S.view, 0, 0), b = V.toImage(S.view, S.view.vw, S.view.vh);
+  const x0 = Math.max(0, a.x), y0 = Math.max(0, a.y), x1 = Math.min(S.view.iw, b.x), y1 = Math.min(S.view.ih, b.y);
+  octx.strokeStyle = '#F5A524'; octx.lineWidth = 2;
+  octx.strokeRect(ox + x0 * s, oy + y0 * s, (x1 - x0) * s, (y1 - y0) * s);
+  ov.map = { s, ox, oy };
+}
+// drag on the overview: centre the view on that image point, same zoom
+function overviewTo(e) {
+  const m = ov.map; if (!m) return;
+  const rr = ov.getBoundingClientRect();
+  const u = (e.clientX - rr.left - m.ox) / m.s / S.view.iw, v = (e.clientY - rr.top - m.oy) / m.s / S.view.ih;
+  S.view = V.clampPan(V.applySync(S.view, { zoom: V.zoomLevel(S.view), u, v }));
+  draw(true);
+}
+ov.addEventListener('pointerdown', (e) => { e.stopPropagation(); ov.setPointerCapture(e.pointerId); overviewTo(e); });
+ov.addEventListener('pointermove', (e) => { if (ov.hasPointerCapture(e.pointerId)) overviewTo(e); });
+
+function fitCanvas() {
+  const r = $('#stageWrap').getBoundingClientRect();
+  if (r.width < 1 || r.height < 1) return; // hidden: keep the last size
+  const dpr = devicePixelRatio || 1;
+  stage.width = Math.round(r.width * dpr); stage.height = Math.round(r.height * dpr);
+  S.view = V.resize(S.view, r.width, r.height);
+  draw();
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(() => { for (const e of S.cache.values()) if (e.bmp) makeFit(e.bmp); if (S.bmp) makeFit(S.bmp); }, 200);
+}
+let fitTimer = 0;
+new ResizeObserver(fitCanvas).observe($('#stageWrap'));
+
+// ---------- mouse, touch ----------
+const pointers = new Map();
+let pinch = null;
+const local = (e) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+stage.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (!S.bmp) return;
+  const f = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 33 : 1) / (e.ctrlKey ? 100 : 500)); // ctrlKey: trackpad pinch
+  S.view = V.zoomAt(S.view, f, ...local(e));
+  draw(true);
+}, { passive: false });
+stage.addEventListener('pointerdown', (e) => {
+  stage.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, local(e));
+  stage.classList.add('dragging');
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; }
+});
+stage.addEventListener('pointermove', (e) => {
+  const p = local(e);
+  pixelAt(p);
+  if (!pointers.has(e.pointerId) || !S.bmp) return;
+  const last = pointers.get(e.pointerId);
+  pointers.set(e.pointerId, p);
+  if (pointers.size === 2 && pinch) {
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    S.view = V.zoomAt(V.pan(S.view, m[0] - pinch.m[0], m[1] - pinch.m[1]), d / (pinch.d || d), ...m);
+    pinch = { d, m };
+  } else if (pointers.size === 1) S.view = V.pan(S.view, p[0] - last[0], p[1] - last[1]);
+  draw(true);
+});
+// ---------- focus on content: the controls float over the image and fade when idle (D25) ----------
+let idleTimer = 0, tap = null;
+function wake() {
+  if (!S.viewing || settings.bare) return;
+  document.body.classList.add('chrome'); document.body.classList.remove('idle');
+  clearTimeout(idleTimer); idleTimer = setTimeout(sleep, 1800);
+}
+function sleep() {
+  if (document.querySelector('#bar:hover, #strip:hover, #info:hover, #bar :focus-visible, #strip :focus-visible')) { idleTimer = setTimeout(sleep, 800); return; } // keyboard focus only: a clicked button keeps focus
+  document.body.classList.remove('chrome'); document.body.classList.add('idle');
+}
+function toggleChrome() { if (document.body.classList.contains('chrome')) { clearTimeout(idleTimer); sleep(); } else wake(); }
+// the mouse brings a bar only at its edge; over the image it shows nothing (D26)
+const EDGE = 24; // px beyond the bar itself: the toolbar wraps on narrow windows, so measure it
+let cursorTimer = 0;
+addEventListener('pointermove', (e) => {
+  if (!S.viewing || e.pointerType !== 'mouse' || pointers.size) return; // not while panning
+  const b = document.body.classList;
+  b.toggle('show-top', e.clientY < $('#bar').offsetHeight + EDGE); b.toggle('show-bottom', e.clientY > innerHeight - $('#strip').offsetHeight - EDGE);
+  b.remove('idle'); clearTimeout(cursorTimer); cursorTimer = setTimeout(() => { if (!pointers.size) b.add('idle'); }, 1800); // never during a drag
+});
+document.addEventListener('mouseout', (e) => { if (!e.relatedTarget) document.body.classList.remove('show-top', 'show-bottom'); }); // left the window
+$('#bar').addEventListener('focusin', wake); $('#strip').addEventListener('focusin', wake); // Tab must not land on hidden controls
+stage.addEventListener('pointerdown', (e) => { tap = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; });
+stage.addEventListener('pointerup', (e) => { // touch has no hover: a tap shows or hides the controls
+  if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 8 && performance.now() - tap.t < 300) toggleChrome();
+  tap = null;
+});
+
+const up = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; if (!pointers.size) stage.classList.remove('dragging'); };
+stage.addEventListener('pointerup', up);
+stage.addEventListener('pointercancel', up);
+stage.addEventListener('pointerleave', () => { $('#pixel').hidden = true; });
+stage.addEventListener('dblclick', toggleFullscreen);
+
+// pixel under the cursor, read from the original through a 1x1 canvas (D16)
+const px = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+let lastHex = '';
+function pixelAt([sx, sy]) {
+  if (!S.bmp) return;
+  const p = V.toImage(S.view, sx, sy);
+  const x = Math.floor(p.x), y = Math.floor(p.y);
+  if (x < 0 || y < 0 || x >= S.bmp.width || y >= S.bmp.height) { $('#pixel').hidden = true; return; }
+  px.clearRect(0, 0, 1, 1);
+  px.drawImage(S.bmp, x, y, 1, 1, 0, 0, 1, 1);
+  const [r, g, b, a] = px.getImageData(0, 0, 1, 1).data;
+  lastHex = '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  $('#pxPos').textContent = `x ${x} · y ${y}`;
+  $('#pxSwatch').style.background = `rgba(${r},${g},${b},${a / 255})`;
+  $('#pxHex').textContent = a < 255 ? `${lastHex} · α ${a}` : lastHex;
+  $('#pixel').hidden = false;
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+}
+
+// ---------- info panel, histogram, status ----------
+const fmtBytes = (n) => (n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(0)} KB` : `${(n / (1 << 20)).toFixed(1)} MB`);
+function rows(dl, pairs) {
+  dl.replaceChildren();
+  for (const [k, v] of pairs) dl.append(el('dt', '', k), el('dd', '', v));
+}
+let infoFor = null;
+function renderInfo() {
+  const it = S.viewing ? S.item || S.list[S.idx] : S.list[S.sel];
+  $('#infoName').textContent = it ? it.name : '';
+  if (!it) { rows($('#fileRows'), []); rows($('#exifRows'), []); $('#preview').removeAttribute('src'); clearHist(); return; }
+  const pos = S.list.indexOf(it);
+  rows($('#fileRows'), [
+    ['Dimensions', it.width ? `${it.width} × ${it.height}` : '…'],
+    ['File size', fmtBytes(it.size)],
+    ['Modified', it.lastModified ? new Date(it.lastModified).toLocaleString() : '—'],
+    ['Type', it.format?.toUpperCase() || it.file.type || '—'],
+    ['Position', `${pos + 1} of ${S.list.length}`],
+  ]);
+  const ex = formatExif(it.exif || {});
+  rows($('#exifRows'), ex.length ? ex : [['', 'No Exif data']]);
+  if (!S.viewing) {
+    if (it.thumb) $('#preview').src = it.thumb; else $('#preview').removeAttribute('src');
+    if (infoFor !== it && it.thumbBlob) { infoFor = it; createImageBitmap(it.thumbBlob).then((b) => { if (infoFor === it) updateHistogram(b); b.close(); }, () => {}); }
+    if (!it.thumbBlob) { infoFor = null; clearHist(); }
+  }
+}
+function clearHist() { for (const id of ['#hR', '#hG', '#hB']) $(id).setAttribute('d', ''); }
+function updateHistogram(bmp) {
+  if (!settings.hist || (S.viewing && !settings.dInfo)) return; // drawer closed: nothing to show
+  const s = Math.min(1, 256 / Math.max(bmp.width, bmp.height));
+  const c = new OffscreenCanvas(Math.max(1, Math.round(bmp.width * s)), Math.max(1, Math.round(bmp.height * s)));
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  const h = histogram(g.getImageData(0, 0, c.width, c.height).data);
+  $('#hR').setAttribute('d', histogramPath(h.r, h.max));
+  $('#hG').setAttribute('d', histogramPath(h.g, h.max));
+  $('#hB').setAttribute('d', histogramPath(h.b, h.max));
+}
+
+function updateStatus() {
+  const it = S.item;
+  const z = S.bmp ? `${Math.round(V.zoomLevel(S.view) * 100)} %` : '—';
+  $('#zoomLabel').textContent = z;
+  if (!S.viewing) return;
+  $('#title').textContent = it ? [it.name, `${S.list.indexOf(it) + 1} / ${S.list.length}`, S.bmp && `${S.bmp.width} × ${S.bmp.height}`].filter(Boolean).join('  ·  ') : '';
+}
+
+let toastTimer = 0;
+function toast(text) {
+  const t = $('#toast');
+  t.textContent = text; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 1400);
+}
+
+// ---------- sync between tabs (nomacs' instance sync, D8) ----------
+const bc = 'BroadcastChannel' in self ? new BroadcastChannel('nocry-sync') : null;
+function broadcast() {
+  if (bc && settings.sync && S.bmp) bc.postMessage(V.syncState(S.view)); // only user actions call this, never an applied sync: no echo
+}
+if (bc) bc.onmessage = (e) => {
+  const m = e.data;
+  if (!settings.sync || !S.bmp || ![m?.zoom, m?.u, m?.v].every(Number.isFinite)) return;
+  S.view = V.applySync(S.view, m);
+  S.fastUntil = performance.now() + 150;
+  draw(false);
+};
+
+// ---------- actions and keys ----------
+const center = () => [S.view.vw / 2, S.view.vh / 2];
+const act = {
+  next: () => (S.viewing ? show(S.idx + 1, { dir: 1, repeat: S.repeat }) : select(S.sel + 1)),
+  prev: () => (S.viewing ? show(S.idx - 1, { dir: -1, repeat: S.repeat }) : select(S.sel - 1)),
+  first: () => (S.viewing ? show(0, { dir: 1 }) : select(0)),
+  last: () => (S.viewing ? show(S.list.length - 1, { dir: -1 }) : select(S.list.length - 1)),
+  skipNext: () => (S.viewing ? show(Math.min(S.list.length - 1, S.idx + 10), { dir: 1, repeat: S.repeat }) : select(S.sel + 10)),
+  skipPrev: () => (S.viewing ? show(Math.max(0, S.idx - 10), { dir: -1, repeat: S.repeat }) : select(S.sel - 10)),
+  up: () => (S.viewing ? act.zoomIn() : select(vertical(-1))),
+  down: () => (S.viewing ? act.zoomOut() : select(vertical(1))),
+  enter: () => (S.viewing ? toggleFullscreen() : openViewer(S.sel)),
+  escape: () => { if ($('#help').open) return; if (S.viewing) setViewing(false); },
+  grid: () => (S.viewing ? setViewing(false) : openViewer(S.sel)),
+  zoomIn: () => { if (S.bmp) { S.view = V.zoomAt(S.view, 1.25, ...center()); draw(true); } },
+  zoomOut: () => { if (S.bmp) { S.view = V.zoomAt(S.view, 0.8, ...center()); draw(true); } },
+  fit: () => { S.view = V.reset(S.view); draw(true); },
+  zoom100: () => { if (S.bmp) { S.view = Math.abs(V.zoomLevel(S.view) - 1) < 1e-9 ? V.reset(S.view) : V.setZoomLevel(S.view, 1, ...center()); draw(true); } },
+  panLeft: () => { S.view = V.pan(S.view, 60, 0); draw(true); },
+  panRight: () => { S.view = V.pan(S.view, -60, 0); draw(true); },
+  panUp: () => { S.view = V.pan(S.view, 0, 60); draw(true); },
+  panDown: () => { S.view = V.pan(S.view, 0, -60); draw(true); },
+  rotCw: () => rotate(90),
+  rotCcw: () => rotate(270),
+  // shown = rotate(rot) * flip; a flip on screen turns rotate(rot) into rotate(-rot)
+  flip: () => { const it = S.item; if (!it) return; it.flip = !it.flip; it.rot = (360 - it.rot) % 360; reload(it); },
+  fullscreen: toggleFullscreen,
+  sync: () => { settings.sync = !settings.sync; save(); syncUi(); toast(settings.sync ? 'Zoom and pan synced with other nocry tabs' : 'Tab sync off'); if (settings.sync) broadcast(); },
+  smooth: () => { settings.smooth = !settings.smooth; save(); draw(); toast(settings.smooth ? 'Smooth when magnified' : 'Sharp pixels when magnified'); },
+  checker: () => { settings.checker = !settings.checker; save(); draw(); },
+  pin: () => togglePanel('pin'), info: () => togglePanel(S.viewing ? 'dInfo' : 'info'), strip: () => togglePanel('strip'),
+  hist: () => togglePanel('hist'), file: () => togglePanel('file'), overview: () => { settings.overview = !settings.overview; save(); draw(); },
+  bare: () => togglePanel('bare'),
+  filter: () => { $('#filter').focus(); $('#filter').select(); },
+  openDir: pickDir, openFiles: () => $('#fileInput').click(),
+  copyColor: () => { if (lastHex) navigator.clipboard?.writeText(lastHex).then(() => toast(`Copied ${lastHex}`), () => {}); },
+  help: () => $('#help').showModal(),
+};
+function rotate(deg) {
+  const it = S.item; if (!it) return;
+  it.rot = (it.rot + deg) % 360;
+  reload(it);
+}
+function reload(it) {
+  const e = S.cache.get(it);
+  if (e) { S.cache.delete(it); e.dead = true; } // its bitmap stays on screen until the turned one is ready, then present() closes it
+  S.view = V.reset(S.view);
+  show(S.list.indexOf(it));
+}
+
+// [keys, action, help text, which screen: v (viewer), h (home) or both]
+const KEYS = [
+  [['ArrowRight'], 'next', 'Next image'], [['ArrowLeft'], 'prev', 'Previous image'],
+  [['Home'], 'first', 'First image'], [['End'], 'last', 'Last image'],
+  [['PageDown'], 'skipNext', '10 images ahead'], [['PageUp'], 'skipPrev', '10 images back'],
+  [['ArrowUp'], 'up', 'Zoom in (grid: row up)'], [['ArrowDown'], 'down', 'Zoom out (grid: row down)'],
+  [['+', '='], 'zoomIn', 'Zoom in', 'v'], [['-'], 'zoomOut', 'Zoom out', 'v'],
+  [['Ctrl+0'], 'fit', 'Fit to window', 'v'], [['Ctrl+1'], 'zoom100', 'Actual size (100 %)', 'v'],
+  [['Ctrl+ArrowLeft', 'Ctrl+ArrowRight', 'Ctrl+ArrowUp', 'Ctrl+ArrowDown'], null, 'Pan', 'v'],
+  [['Enter'], 'enter', 'Open image / full screen'], [['Escape'], 'escape', 'Back to the grid'], [['T'], 'grid', 'Grid ↔ viewer'],
+  [['R'], 'rotCw', 'Rotate right', 'v'], [['Shift+R'], 'rotCcw', 'Rotate left', 'v'], [['Shift+F'], 'flip', 'Flip horizontally', 'v'],
+  [['F'], 'bare', 'Hide all panels'], [['M'], 'pin', 'Show toolbar and thumbnails', 'v'], [['I'], 'info', 'Details panel'],
+  [['Shift+T'], 'strip', 'Thumbnail strip', 'v'], [['H'], 'hist', 'Histogram'], [['Shift+I'], 'file', 'File info'], [['O'], 'overview', 'Zoom overview', 'v'],
+  [['A'], 'smooth', 'Smooth / sharp pixels when magnified', 'v'], [['B'], 'checker', 'Transparency pattern', 'v'],
+  [['Ctrl+D'], 'sync', 'Sync zoom and pan with other tabs'], [['Ctrl+F'], 'filter', 'Filter by name'],
+  [['Ctrl+O'], 'openFiles', 'Open images'], [['Ctrl+Shift+O'], 'openDir', 'Open folder'],
+  [['Ctrl+Alt+C'], 'copyColor', 'Copy the colour under the cursor', 'v'], [['?', 'F1'], 'help', 'This list'],
+];
+const PAN = { 'Ctrl+ArrowLeft': 'panLeft', 'Ctrl+ArrowRight': 'panRight', 'Ctrl+ArrowUp': 'panUp', 'Ctrl+ArrowDown': 'panDown' };
+const keymap = new Map();
+for (const [keys, a, , scope] of KEYS) for (const k of keys) keymap.set(k, [a || PAN[k], scope]);
+
+function combo(e) {
+  const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  const symbol = e.key.length === 1 && !/[a-z0-9]/i.test(e.key); // '+', '?': Shift is part of typing them
+  return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey && !symbol ? 'Shift+' : '') + key;
+}
+addEventListener('keydown', (e) => {
+  const t = e.target;
+  if ($('#help').open) return; // the dialog handles its own keys
+  if (t.matches?.('input[type=search], input[type=range], select, textarea')) { // fields that use the keys themselves
+    if (e.key === 'Escape' || (e.key === 'Enter' && t.id === 'filter')) t.blur();
+    return;
+  }
+  const hit = keymap.get(combo(e));
+  if (!hit || (hit[1] === 'v' && !S.viewing)) return;
+  e.preventDefault();
+  S.t0 = performance.now();
+  S.repeat = e.repeat;
+  act[hit[0]]();
+  S.repeat = false;
+});
+
+for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => act[b.dataset.act]());
+
+// help dialog from the same table
+const kd = $('#keys');
+for (const [keys, , text] of KEYS) kd.append(el('dt', '', keys.map((k) => k.replace('Arrow', '')).join(' ')), el('dd', '', text));
+
+// ---------- panels and controls ----------
+function togglePanel(name) { settings[name] = !settings[name]; save(); panelUi(); }
+function panelUi() {
+  const b = document.body.classList;
+  b.toggle('no-info', !settings.info); b.toggle('pinned', settings.pin); b.toggle('no-strip', !settings.strip);
+  b.toggle('no-hist', !settings.hist); b.toggle('no-file', !settings.file);
+  b.toggle('drawer-info', settings.dInfo);
+  $('#infoBtn').setAttribute('aria-pressed', String(settings.dInfo));
+  b.toggle('bare', settings.bare);
+  if (settings.bare) b.remove('chrome');
+  if (settings.hist && S.bmp) updateHistogram(S.bmp);
+  if (S.item) renderInfo();
+}
+function syncUi() { $('#syncBtn').setAttribute('aria-pressed', String(settings.sync)); updateStatus(); }
+
+$('#keepZoom').value = settings.keepZoom;
+$('#keepZoom').onchange = (e) => { settings.keepZoom = e.target.value; save(); e.target.blur(); updateStatus(); };
+$('#sort').value = settings.sort;
+$('#sort').onchange = (e) => { settings.sort = e.target.value; if (settings.sort === 'random') S.seed = (Math.random() * 1e9) | 0; save(); applyList(); e.target.blur(); };
+const descUi = () => { $('#desc').setAttribute('aria-pressed', String(settings.desc)); $('#desc').textContent = settings.desc ? '↓' : '↑'; };
+$('#desc').onclick = () => { settings.desc = !settings.desc; save(); descUi(); applyList(); };
+$('#group').checked = settings.group;
+$('#group').onchange = (e) => { settings.group = e.target.checked; save(); applyList(); };
+$('#tile').value = settings.tile;
+const tileUi = () => document.documentElement.style.setProperty('--tile', `${settings.tile}px`);
+$('#tile').oninput = (e) => { settings.tile = +e.target.value; save(); tileUi(); };
+$('#tile').onpointerup = (e) => e.target.blur(); // a mouse drag should not keep the keys
+$('#filter').oninput = () => applyList();
+descUi(); tileUi(); panelUi(); syncUi();
+
+// ---------- installable app ----------
+let installEvt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('#install').hidden = false; });
+$('#install').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#install').hidden = true; };
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+renderSide();
+
+// for the browser test (tests/e2e.mjs) and the console
+window.nocry = { S, V, settings, openFiles, openDir, fromFiles, show, makeFit };
