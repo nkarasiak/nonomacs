@@ -675,6 +675,62 @@ try {
     await ctx2.close();
   }
 
+  for (const mode of ['observer', 'fallback']) {
+    step = `the folder stays live: added, removed, changed files and subfolders show up (D42, ${mode})`;
+    const ctx3 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    if (mode === 'fallback') await ctx3.addInitScript(() => { delete window.FileSystemObserver; }); // browsers without it: re-read on focus
+    const p3 = await ctx3.newPage();
+    p3.on('pageerror', (e) => errors.push(`pageerror (live folder, ${mode}): ${e.message}`));
+    await p3.goto(`http://127.0.0.1:${PORT}/`);
+    await p3.waitForFunction(() => !!window.nonomacs);
+    await p3.evaluate(async () => {
+      const root = await navigator.storage.getDirectory();
+      const d = await root.getDirectoryHandle('live', { create: true });
+      window.__put = async (name, w, age) => { // w: image width; age: seconds ago, for the newest-first order
+        const c = new OffscreenCanvas(w, 300); c.getContext('2d').fillRect(0, 0, 9, 9);
+        const wr = await (await d.getFileHandle(name, { create: true })).createWritable(); await wr.write(await c.convertToBlob({ type: 'image/jpeg' })); await wr.close();
+      };
+      window.__rm = (name) => d.removeEntry(name, { recursive: true });
+      window.__mkdir = (name) => d.getDirectoryHandle(name, { create: true });
+      await window.__put('a.jpg', 800); await window.__put('b.jpg', 800);
+      window.showDirectoryPicker = async () => d;
+    });
+    const kick = () => (mode === 'fallback' ? p3.evaluate(() => dispatchEvent(new Event('focus'))) : null);
+    const until = async (fn, arg) => { await kick(); await p3.waitForFunction(fn, arg, { timeout: 8000 }); };
+    const names3 = () => p3.evaluate(() => window.nonomacs.S.all.map((x) => x.name).sort().join(','));
+    await p3.click('#openMenu > summary'); await p3.click('#openDir');
+    await p3.waitForFunction(() => window.nonomacs.S.all.length === 2 && window.nonomacs.S.all.every((x) => x.width));
+    await p3.evaluate(() => { window.__a = window.nonomacs.S.all.find((x) => x.name === 'a.jpg'); });
+
+    await p3.evaluate(() => window.__put('c.jpg', 800));
+    await until(() => window.nonomacs.S.all.length === 3);
+    assert.equal(await names3(), 'a.jpg,b.jpg,c.jpg', 'a new file appears');
+    assert.equal(await p3.evaluate(() => window.nonomacs.S.all.includes(window.__a)), true, 'unchanged files keep their item (thumbnail, header)');
+    assert.equal(await p3.locator('.tile').count(), 3, 'and in the grid');
+
+    await p3.evaluate(() => window.__mkdir('sub'));
+    await until(() => window.nonomacs.S.dirs.some((d) => d.name === 'sub'));
+    assert.ok((await p3.locator('#folder select option').allTextContents()).includes('sub/'), 'a new subfolder appears in the crumb');
+
+    await p3.evaluate(() => window.__rm('a.jpg'));
+    await until(() => !window.nonomacs.S.all.some((x) => x.name === 'a.jpg'));
+    assert.equal(await p3.locator('.tile').count(), 2, 'a deleted file goes away');
+
+    await p3.evaluate(() => window.__put('b.jpg', 400));
+    await until(() => window.nonomacs.S.all.find((x) => x.name === 'b.jpg')?.width === 400);
+    assert.equal(await names3(), 'b.jpg,c.jpg', 'a changed file is read again, not doubled');
+
+    await p3.locator('.tile', { hasText: 'c.jpg' }).click(); await p3.keyboard.press('Enter');
+    await p3.waitForFunction(() => window.nonomacs.S.item?.name === 'c.jpg' && window.nonomacs.S.bmp && document.body.classList.contains('viewing'));
+    await p3.evaluate(() => window.__rm('c.jpg'));
+    await until(() => window.nonomacs.S.item?.name === 'b.jpg' && window.nonomacs.S.bmp && window.nonomacs.S.list.length === 1);
+    assert.equal(await p3.evaluate(() => document.body.classList.contains('viewing')), true, 'the shown image deleted: the viewer moves to a neighbour');
+
+    await p3.evaluate(() => window.__rm('b.jpg'));
+    await until(() => window.nonomacs.S.all.length === 0 && !document.body.classList.contains('viewing'));
+    await ctx3.close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

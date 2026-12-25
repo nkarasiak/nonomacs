@@ -52,6 +52,7 @@ async function openDir(dir, focus) { // focus: the name of the image to show fir
   S.nav++; S.want = null; // pending decodes of the old folder must not show
   ovGen++; S.ovBmp?.close(); S.ovBmp = null;
   S.dir = dir; S.dirs = res.dirs; S.sizeFilter = '';
+  watchDir();
   $('#ask').hidden = true;
   S.all = res.files.map(toItem);
   S.sel = S.all.length ? 0 : -1; S.idx = -1; S.item = null; S.bmp = null;
@@ -83,6 +84,57 @@ async function pool(items, n, fn, cancelled, progress) {
   let i = 0;
   const worker = async () => { while (i < items.length && !cancelled()) { await fn(items[i++]); progress?.(); } };
   await Promise.all(Array.from({ length: n }, worker));
+}
+
+// ---------- the folder stays live: files added, removed or changed on disk show up (D42) ----------
+// Only a folder opened from a handle can be read again; a picked or dropped file list is a snapshot.
+let watcher = null, watchTimer = 0, refreshing = false, again = false;
+function watchDir() {
+  watcher?.disconnect(); watcher = null;
+  if (!S.dir?.handle || !window.FileSystemObserver) return;
+  const w = new FileSystemObserver(() => { clearTimeout(watchTimer); watchTimer = setTimeout(refreshDir, 250); }); // a copy of 100 files: one refresh
+  watcher = w;
+  w.observe(S.dir.handle).catch(() => { if (watcher === w) watcher = null; }); // not allowed here: the focus and timer fallback
+}
+addEventListener('focus', () => refreshDir());
+setInterval(() => { if (!watcher && document.visibilityState === 'visible') refreshDir(); }, 5000);
+
+async function refreshDir() {
+  if (!S.dir?.handle) return;
+  if (refreshing) { again = true; return; }
+  refreshing = true;
+  try {
+    const dir = S.dir, token = S.load;
+    let res;
+    try { res = await dir.list(); } catch { return; } // the folder is gone or no longer allowed: keep what is shown
+    if (token !== S.load) return;
+    const old = new Map(S.all.map((it) => [it.name, it])), added = [];
+    const all = res.files.map((f) => {
+      const it = old.get(f.name);
+      if (it && it.size === f.size && it.lastModified === f.lastModified) { old.delete(f.name); return it; } // unchanged: keep its thumbnail and header
+      const n = toItem(f); added.push(n); return n;
+    });
+    const subs = (ds) => ds.map((d) => d.name).join('/');
+    if (!added.length && !old.size && subs(res.dirs) === subs(S.dirs)) return;
+    const cur = S.item, at = S.idx;
+    for (const it of old.values()) { // deleted, or changed and read again
+      if (it.thumb) URL.revokeObjectURL(it.thumb);
+      const e = S.cache.get(it);
+      if (e) { S.cache.delete(it); e.dead = true; if (e.bmp && e.bmp !== S.bmp) release(e.bmp); }
+    }
+    S.all = all; S.dirs = res.dirs;
+    applyList(); renderSide();
+    if (S.viewing && cur && old.has(cur.name)) { // the shown image was deleted or changed
+      const same = S.list.findIndex((x) => x.name === cur.name);
+      if (!S.list.length) setViewing(false);
+      else show(same >= 0 ? same : Math.min(Math.max(at, 0), S.list.length - 1));
+    }
+    await pool(added, 6, loadMeta, () => token !== S.load, () => scheduleList());
+    if (token === S.load) scheduleList();
+  } finally {
+    refreshing = false;
+    if (again) { again = false; refreshDir(); }
+  }
 }
 
 async function pickDir() {

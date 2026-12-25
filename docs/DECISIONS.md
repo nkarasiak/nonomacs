@@ -446,3 +446,22 @@ A held key paints 61 images in 2 s.
 - **B, htop/mc menu bar:** `F1 About  F2 Keys` with underlined accelerators, the active one in reverse video, and `Esc Close` in place of ×. Keys: F1/F2, a/k, ← →.
 - **C, vim status line:** `-- ABOUT --  1:about  2:keys` at the bottom, plus a `:` command line (`:about`, `:keys`, `:q`). Keys: 1/2, a/k, q, ← →.
 - Waiting for the user's choice.
+
+**D42. The folder stays live (user: "the app must stay aware of the folder, if new files, it updates").**
+
+- **What updates:** a folder opened from a handle (Open folder, a remembered folder, one image's folder) is read again when it changes on disk:
+  - new files appear;
+  - deleted files go away;
+  - a changed file (other size or date) is read again;
+  - new subfolders show in the crumb.
+  - Unchanged files keep their item: thumbnail, header and decoded bitmap.
+- **When it is read again:**
+  - `FileSystemObserver` events, gathered for 250 ms, so copying 100 files gives one refresh;
+  - every time the window gets focus;
+  - every 5 s while the page is visible, in browsers without the observer.
+- **In the viewer:** if the shown image is deleted, it moves to the image now at that position. If it is changed, it shows the new version. If the folder becomes empty, it goes back to the grid.
+- **Limits:**
+  - a folder picked with `<input webkitdirectory>` or dropped is a snapshot and is not watched;
+  - subfolders are not watched;
+  - without the observer, a very large folder is listed every 5 s (async, off the key path).
+- **Test:** a browser step run twice, once with `FileSystemObserver` and once with it removed (focus events): add, subfolder, delete, change, and deleting the shown image, down to an empty folder. It failed on the old code.
