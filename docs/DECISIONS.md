@@ -693,3 +693,12 @@ A held key paints 61 images in 2 s.
 - **Coming back:** the landing then offers `[r] Reopen last folder <name>`, highlighted; R or a click opens it again. For a picked set of files there is nothing to reopen, so `[o]` is highlighted instead.
 - The key list reads "Back: image → folder → start".
 - **Test:** image, Esc, the folder; Esc again, the landing, with no folder, no tiles and the reopen command; a file added after that doesn't appear (no longer watched); R opens the folder again.
+
+**D60. The folder bar: the logo as in mockup A, the controls as in mockup C (user: "remove the "$ ls", keep the nonomacs logo … like a.html (for logo size), but the toolbar like the c").**
+
+- **Logo:** the logo is back in the top-left: a 10 px amber square with "nonomacs" in bold amber, 12.5 px, as in A.
+- **Crumb:** `$ ls` is removed. It reads `Parent / Folder 14`, with the plain count, as in C.
+- **Controls:** the brackets of D57 are replaced by C's boxed controls: 30 px tall, square, a 1 px border that turns amber on hover, and a `▾` caret on the sort and size menus and on Open. The filter shows "Filter…  Ctrl+F" again.
+- **Kept from D57:** the `#` date headers, the `$ exiftool` details panel and the amber selected tile.
+- **Phone:** the bar wraps, so the ⋯ and Open menus open full width under their button and stay on screen.
+- **Test:** the logo is visible at 12.5 px; there is no `$ ls` and a plain count; Open and sort are 30 px boxes with a solid border; the selects leave room for their `▾`.

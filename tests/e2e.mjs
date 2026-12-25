@@ -714,8 +714,11 @@ try {
     const order = await p2.evaluate(() => window.nonomacs.S.list.map((x) => x.name).join(','));
     assert.deepEqual(await p2.evaluate(() => {
       const pc = (q, w = '::before') => getComputedStyle(document.querySelector(q), w).content;
-      return [pc('#folder'), document.querySelector('#folder .n').textContent, pc('#grid h3'), pc('label:has(#sort)'), pc('#infoName'), pc('#openViewer', '::after'), document.querySelector('#homeBar .brand')?.checkVisibility() ?? false];
-    }), ['"$ ls "', '# 4 images', '"# "', '"[sort: "', '"$ exiftool "', '"Enter"', false], 'the folder page as a terminal session (D57)');
+      const brand = document.querySelector('#homeBar .brand'), box = (q) => { const c = getComputedStyle(document.querySelector(q)); return [c.height, c.borderTopStyle]; };
+      return [pc('#folder'), document.querySelector('#folder .n').textContent, pc('#grid h3'), pc('label:has(#sort)', '::after'), pc('#infoName'), pc('#openViewer', '::after'),
+        brand?.checkVisibility() ?? false, brand && getComputedStyle(brand).fontSize, box('#openMenu > summary'), box('#sort'), getComputedStyle(document.querySelector('#sizeSel')).paddingRight];
+    }), ['none', '4', '"# "', '"▾"', '"$ exiftool "', '"Enter"', true, '12.5px', ['30px', 'solid'], ['30px', 'solid'], '26px'],
+      'the folder page: the logo as in mockup A, boxed controls as in C, no $ ls (D57, D60)');
     assert.equal(order, 'new.jpg,new2.jpg,mid.jpg,old.jpg', 'newest first by default');
     assert.equal(await p2.locator('#sort').inputValue(), 'date-desc');
     assert.equal(await p2.locator('#group').isChecked(), false, 'not grouped by size');
