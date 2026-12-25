@@ -72,7 +72,7 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 #bar details.menu > summary { height: 32px; padding: 0 11px; border: 0; color: var(--text); cursor: pointer; }
 #bar details.menu > summary u { text-decoration: none; color: var(--accent-text); }
 #bar details.menu > summary:hover, #bar details.menu[open] > summary { background: #3F3F46; color: var(--text); }
-#bar .pop { left: 0; right: auto; top: 100%; min-width: 250px; gap: 0; padding: 4px 0; box-shadow: 4px 4px 0 #000; }
+#bar .pop { left: 0; right: auto; top: 100%; min-width: 250px; gap: 0; padding: 4px 0; }
 #bar .pop button { position: relative; display: flex; align-items: center; width: 100%; padding: 5px 14px 5px 30px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; }
 #bar .pop button:hover, #bar .pop button:focus-visible { background: #3F3F46; outline: 0; }
 #bar .pop [aria-checked="true"]::before { content: '✓'; position: absolute; left: 11px; color: var(--accent-text); }
@@ -105,7 +105,7 @@ details.menu > summary { list-style: none; display: inline-flex; align-items: ce
 details.menu > summary::-webkit-details-marker { display: none; }
 #openMenu > summary::after { content: '▾'; color: var(--muted); font-size: 11px; margin-left: 6px; }
 details.menu[open] > summary { background: var(--accent-soft); color: var(--accent-text); border-color: #6B4E12; }
-.pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: #1F1F23; border: 1px solid var(--line2); box-shadow: 0 12px 32px #0008; }
+.pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: #1F1F23; border: 1px solid var(--line2); }
 .pop .item { text-align: left; background: none; border: 0; padding: 8px 10px; color: #D4D4D8; }
 .pop .item:hover { background: var(--raise); }
 .pop .check, .pop .field { padding: 4px 8px; }
@@ -126,7 +126,6 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 #homeBar > .field:has(select)::after { content: '▾'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 11px; pointer-events: none; }
 #homeBar :is(.btn, .field input, .field select):hover { border-color: var(--accent); }
 #grid h3 span::before { content: '· '; }
-.tile.sel img { box-shadow: 0 0 18px #F5A52444; }
 .tile.sel span { right: auto; background: var(--accent); color: #1B1B1F; font-weight: 700; padding: 2px 8px; }
 #info { font-size: 12.5px; line-height: 1.6; }
 #infoName { font-size: 12.5px; font-weight: 400; }

@@ -27,6 +27,11 @@ test('installed, the app draws its menu bar in the window title bar (D66)', () =
   assert.ok(/app-region:\s*drag/.test(css) && /app-region:\s*no-drag/.test(css), 'the bar drags the window, its controls do not');
 });
 
+test('no shadows: an old design has flat boxes (D67)', () => {
+  assert.deepEqual(read('style.css').match(/(box|text)-shadow:[^;}]*/g) ?? [], []);
+  assert.ok(!/drop-shadow\(/.test(read('style.css')));
+});
+
 test('manifest is valid and its icons exist', () => {
   const m = JSON.parse(read('manifest.webmanifest'));
   for (const k of ['name', 'short_name', 'start_url', 'display', 'icons']) assert.ok(m[k], k);

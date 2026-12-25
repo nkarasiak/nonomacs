@@ -780,3 +780,9 @@ A held key paints 61 images in 2 s.
   - the manifest asks for the mode, and the styles use the title bar area and drag regions (unit);
   - with `wco` set, the bar stays after the idle time, the photo starts right under it, and H keeps the bar (browser, failed on the old code).
 - **Limit:** an app installed before this picks up the new manifest when Chrome next updates it, which can take up to a day.
+
+**D67. No shadows (user: "remove the shadow from box").**
+
+- Removed all three: the hard shadow under the photo view's menus, the soft shadow under the folder page's menus, and the amber glow around the selected tile.
+- Boxes are now flat, with their 1 px border only; the selected tile keeps its amber outline.
+- **Test:** `style.css` has no `box-shadow`, `text-shadow` or `drop-shadow()` (unit test, failed before).
