@@ -25,3 +25,9 @@ test('index.html only links to files that exist', () => {
   const html = read('index.html');
   for (const [, ref] of html.matchAll(/(?:href|src)="([^"#:]+)"/g)) assert.ok(exists(ref), ref);
 });
+
+test('the deploy can stamp a version: the marker is in sw.js and src/version.js, and the workflow replaces it', () => {
+  for (const f of ['sw.js', 'src/version.js']) assert.ok(read(f).includes("const VERSION = 'dev'"), `${f} keeps the 'dev' marker the deploy replaces`);
+  const wf = read('.github/workflows/pages.yml');
+  assert.ok(wf.includes("s/const VERSION = 'dev'/const VERSION = '$V'/") && wf.includes('sw.js src/version.js'), 'pages.yml stamps both files');
+});

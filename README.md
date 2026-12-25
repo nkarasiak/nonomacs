@@ -12,6 +12,8 @@ It installs as an app from Chrome or Edge (the install icon in the address bar, 
 - `docs/FEATURES.md`: every feature, with what is planned for the web and when
 - `docs/DECISIONS.md`: decision log
 - `docs/ROADMAP.md`: phases and open questions
+
+Tests: `npm test` (unit). Browser tests, with Playwright: `node tests/e2e.mjs` and `node tests/update.mjs`. Every push to `main` is tested, stamped with its version (`v0.<commits>-<hash>`) and deployed to GitHub Pages by `.github/workflows/pages.yml`.
 - `index.html`, `style.css`, `src/app.js`: the app; `sw.js`, `manifest.webmanifest`, `icons/`: the installable part
 - `src/meta.js`: image size and Exif from file headers; `src/folder.js`: folders, sort, filter, size groups; `src/histogram.js`
 - `src/view.js`: viewport maths (zoom, pan, nomacs' keep-zoom modes, sync between tabs), tested in `tests/`

@@ -1,0 +1,40 @@
+# Deploy to GitHub Pages on every push to main, with the version stamped in (D32).
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the commit count is the version number
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Unit tests
+        run: node --test tests/
+      - name: Stamp the version
+        run: |
+          V="v0.$(git rev-list --count HEAD)-$(git rev-parse --short=7 HEAD)"
+          sed -i "s/const VERSION = 'dev'/const VERSION = '$V'/" sw.js src/version.js
+          grep -q "const VERSION = '$V'" sw.js && grep -q "const VERSION = '$V'" src/version.js
+          echo "Version: $V" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v5

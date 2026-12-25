@@ -4,6 +4,7 @@ import { readMeta, formatExif } from './meta.js';
 import { IMAGE_RE, sortItems, filterItems, sizeKey, groupBySize, fromHandle, fromFileList, fromEntry, fromFiles } from './folder.js';
 import { histogram, histogramPath } from './histogram.js';
 import { plan, bitmapBytes, budgetBytes } from './prefetch.js';
+import { VERSION, pretty } from './version.js';
 
 const $ = (s) => document.querySelector(s);
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; // until the thumbnail is ready
@@ -156,13 +157,13 @@ async function openOne(fh) {
     openDir(path ? await dirOf(d, path) : fromHandle(d), path ? file.name : undefined);
   });
 }
-function ask(text, label, fn) {
-  const a = $('#ask'), b = a.querySelector('.primary');
+function ask(text, label, fn, a = $('#ask')) {
+  const b = a.querySelector('.primary');
   a.querySelector('span').textContent = text; b.textContent = label;
   b.onclick = () => { a.hidden = true; fn().catch((e) => { if (e.name !== 'AbortError') toast(e.message); }); };
   a.hidden = false;
 }
-$('#ask .close').onclick = () => { $('#ask').hidden = true; };
+for (const a of document.querySelectorAll('.ask')) a.querySelector('.close').onclick = () => { a.hidden = true; };
 
 // drag and drop of a folder or of images
 let dragDepth = 0;
@@ -942,7 +943,23 @@ descUi(); tileUi(); panelUi(); syncUi();
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('#install').hidden = false; });
 $('#install').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#install').hidden = true; };
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+// ---------- versions (D32): checked on every open, installed whole in the background, applied when the user agrees ----------
+$('#version').textContent = `nonomacs ${pretty(VERSION)}`;
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  let restarting = false;
+  const versionOf = (w) => new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); w.postMessage('version', [c.port2]); setTimeout(() => ok(''), 1000); });
+  const offer = async (w) => {
+    if (!navigator.serviceWorker.controller) return; // first install: nothing to replace
+    const v = await versionOf(w);
+    ask(`nonomacs ${v ? pretty(v) : 'update'} is ready. Restart now?`, 'Restart', async () => { restarting = true; w.postMessage('restart'); }, $('#update'));
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (restarting) location.reload(); });
+  navigator.serviceWorker.register('./sw.js').then((reg) => {
+    if (reg.waiting) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); }); });
+    addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); }); // back to an app left open
+  }).catch(() => {});
+}
 
 renderSide();
 

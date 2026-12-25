@@ -295,3 +295,27 @@ A held key paints 61 images in 2 s.
   - zoomed 262 %: about 10 ms.
 
   A held key paints 59 images in 2 s.
+
+**D32. Versions and updates (user: "set a version when published… maybe use the commit hash", "check on open… install then restart (asking user)").**
+
+- **The version:** `v0.<commit count>-<short hash>`, e.g. `v0.10 · 1a2b3c4`. It grows on its own, so there is nothing to bump by hand. It shows in the help dialog (?).
+- **The deploy:** `.github/workflows/pages.yml` runs on every push to `main`:
+  1. runs the unit tests;
+  2. stamps the version into `sw.js` and `src/version.js`, failing if the marker is missing;
+  3. publishes through GitHub Pages' Actions deploy, instead of serving the branch.
+- **The service worker:** each version gets its own cache.
+  - Install fetches every file with `cache: 'reload'`, which skips GitHub's 10-minute HTTP cache, and keeps them all together.
+  - Answers come only from the current version's cache, so a new `app.js` never meets an old `index.html`. (Before, each file refreshed on its own, so a failed download could mix versions.)
+- **Updates:**
+  - The browser checks `sw.js` on every open, and the app checks again when it comes back to the front.
+  - A new version installs in the background, then the prompt asks "nonomacs v0.N · hash is ready. Restart now?". Restart applies it and reloads. × (Later) keeps the running version and asks again on the next open.
+- **A local copy (`dev`):** network first, with the cache only offline, so edits always show.
+- **Tests:** `tests/update.mjs` (browser) serves a stamped copy, deploys a second version, and checks:
+  - the old version keeps running;
+  - the prompt names the new one;
+  - Later changes nothing;
+  - Restart reloads into it;
+  - offline opens it.
+
+  It failed on the old code. A unit test checks that the stamp marker and the workflow agree.
+- **Moving off the old version:** users who installed the old cache move over once: their old worker serves the new page, which then sees the waiting worker and asks.
