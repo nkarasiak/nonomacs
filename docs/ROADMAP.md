@@ -68,6 +68,6 @@ Status keys: ✅ done · 🔨 in progress · ⏳ waiting on the user · ☐ to d
 ## Open questions for the user
 
 1. (answered: A + C, installable)
-2. Commit and push this work to `main`?
+2. (answered: yes, a commit and push to `main` for every feature)
 3. Should compare panes (phase 2) move into v1?
-4. Where will it be hosted: GitHub Pages from this repo?
+4. (answered: GitHub Pages, https://nkarasiak.github.io/nonomacs/)
