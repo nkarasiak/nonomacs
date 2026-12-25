@@ -489,11 +489,11 @@ try {
   step = 'shortcuts still work after clicking the checkbox and the slider';
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.body.classList.contains('home'));
-  await page.click('#viewMenu > summary'); await page.click('#group'); await page.click('#group');
+  await page.click('#hView > summary'); await page.click('#group'); await page.click('#group');
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('.tile.sel span').textContent(), 'a2.jpg', 'arrows move the selection after the checkbox');
-  await page.locator('#tile').click(); await page.click('#viewMenu > summary'); // closes the menu
+  await page.locator('#tile').click(); await page.click('#hView > summary'); // closes the menu
   await page.keyboard.press('Home');
   assert.equal(await page.locator('.tile.sel span').textContent(), 'a1.jpg', 'keys work after the slider');
   await page.keyboard.press('ArrowRight');
@@ -534,7 +534,7 @@ try {
   const current = () => page.evaluate(() => window.nonomacs.S.item?.name);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.body.classList.contains('home'));
-  await page.click('#openMenu > summary'); await page.click('#openFiles');
+  await page.click('#hFile > summary'); await page.click('#openFiles');
   await page.waitForFunction(() => window.nonomacs.S.item?.name === 't2.jpg' && window.nonomacs.S.bmp && document.body.classList.contains('viewing'));
   assert.equal(await names(), 't2.jpg', 'shown at once, alone');
   assert.ok(await page.locator('#ask').isVisible(), 'offers the folder');
@@ -551,7 +551,7 @@ try {
   // the second time: the folder is known and allowed, so no prompt
   await page.keyboard.press('Escape');
   await page.evaluate(() => { window.__startIn = null; });
-  await page.click('#openMenu > summary'); await page.click('#openFiles');
+  await page.click('#hFile > summary'); await page.click('#openFiles');
   await page.waitForFunction(() => window.nonomacs.S.list.length === 3 && window.nonomacs.S.item?.name === 't2.jpg' && window.nonomacs.S.bmp);
   assert.equal(await page.locator('#ask').isVisible(), false, 'known folder: no prompt');
   assert.equal(await page.evaluate(() => window.__startIn), null, 'known folder: no picker');
@@ -560,7 +560,7 @@ try {
   // a picked folder that does not hold the image: that folder opens, from its first image
   await page.evaluate(() => { indexedDB.deleteDatabase('nonomacs'); window.__pick = window.__h.other; });
   await page.keyboard.press('Escape');
-  await page.click('#openMenu > summary'); await page.click('#openFiles');
+  await page.click('#hFile > summary'); await page.click('#openFiles');
   await page.waitForFunction(() => window.nonomacs.S.item?.name === 't2.jpg' && window.nonomacs.S.bmp);
   await page.click('#ask button.primary');
   await page.waitForFunction(() => window.nonomacs.S.dir?.name === 'other' && window.nonomacs.S.item?.name === 'o1.jpg');
@@ -568,14 +568,14 @@ try {
   // several images picked: no prompt
   await page.evaluate(async () => { window.showOpenFilePicker = async () => [window.__h.t2, await window.__h.trip.getFileHandle('t3.jpg')]; window.__pick = null; });
   await page.keyboard.press('Escape');
-  await page.click('#openMenu > summary'); await page.click('#openFiles');
+  await page.click('#hFile > summary'); await page.click('#openFiles');
   await page.waitForFunction(() => window.nonomacs.S.list.length === 2 && window.nonomacs.S.bmp);
   assert.equal(await page.locator('#ask').isVisible(), false, 'several images: no prompt');
 
   // no file system access (Firefox, Safari): the picker gives a bare file; a tip says how to get the folder
   await page.evaluate(() => { delete window.showOpenFilePicker; delete window.showDirectoryPicker; });
   await page.keyboard.press('Escape');
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#openMenu > summary').then(() => page.click('#openFiles'))]);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#hFile > summary').then(() => page.click('#openFiles'))]);
   await chooser.setFiles({ name: 'solo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(await page.evaluate(async () => { const c = new OffscreenCanvas(40, 30); c.getContext('2d').fillRect(0, 0, 9, 9); return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg' })).arrayBuffer())]; })) });
   await page.waitForFunction(() => window.nonomacs.S.item?.name === 'solo.jpg');
   assert.match(await page.locator('#toast').textContent(), /Ctrl\+A|drop/i, 'tip without the API');
@@ -632,11 +632,11 @@ try {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape'); // to the folder page: it has its own ? button
   await page.waitForFunction(() => document.body.classList.contains('home'));
-  await page.click('#homeBar [data-act="help"]');
+  await page.click('#hHelp > summary'); await page.click('#homeBar [data-act="help"]');
   assert.equal(await page.locator('#help').isVisible(), true, 'the folder page opens it too');
   await page.click('#help .xc');
   assert.equal(await page.locator('#help').isVisible(), false, 'the Close item closes it');
-  await page.click('#homeBar [data-act="help"]');
+  await page.click('#hHelp > summary'); await page.click('#homeBar [data-act="help"]');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.body.classList.contains('viewing') && window.nonomacs.S.bmp);
@@ -747,9 +747,27 @@ try {
       const pc = (q, w = '::before') => getComputedStyle(document.querySelector(q), w).content;
       const brand = document.querySelector('#homeBar .brand'), box = (q) => { const c = getComputedStyle(document.querySelector(q)); return [c.height, c.borderTopStyle]; };
       return [pc('#folder'), document.querySelector('#folder .n').textContent, pc('#grid h3'), pc('label:has(#sort)', '::after'), pc('#infoName'), pc('#openViewer', '::after'),
-        brand?.checkVisibility() ?? false, brand.querySelector('.art')?.textContent === document.querySelector('#empty .art').textContent && brand.getBoundingClientRect().height <= 16, box('#openMenu > summary'), box('#sort'), getComputedStyle(document.querySelector('#sizeSel')).paddingRight];
-    }), ['none', '4', 'none', '"▾"', 'none', '"Enter"', true, true, ['30px', 'solid'], ['30px', 'solid'], '26px'],
+        brand?.checkVisibility() ?? false, brand.querySelector('.art')?.textContent === document.querySelector('#empty .art').textContent && brand.getBoundingClientRect().height <= 16, box('#filter'), box('#sort'), getComputedStyle(document.querySelector('#sizeSel')).paddingRight];
+    }), ['none', '4', 'none', '"▾"', 'none', '"Enter"', true, true, ['24px', 'solid'], ['24px', 'solid'], '26px'],
       'the folder page: the landing wordmark as the logo, boxed controls as in C, no $ ls (D57, D60, D61)');
+    step = 'the folder page has the same menu bar as the photo view (D68)';
+    assert.deepEqual(await p2.evaluate(() => {
+      const names = (q) => [...document.querySelectorAll(`${q} .menus summary`)].map((e) => e.textContent);
+      return [names('#homeBar'), names('#homeBar').join() === names('#bar').join(), document.querySelector('#homeBar').getBoundingClientRect().height <= 33,
+        getComputedStyle(document.querySelector('#homeBar .brand .art')).fontSize === getComputedStyle(document.querySelector('#bar .art')).fontSize,
+        [...document.querySelectorAll('#homeBar > button, #homeBar > details')].length, document.querySelector('#openDir kbd')?.textContent];
+    }), [['File', 'View', 'Image', 'Help'], true, true, true, 0, 'Ctrl+Shift+O'], 'File View Image Help, 32 px, the same logo; no ⋯ / Open / ? buttons; keys shown');
+    await p2.keyboard.press('Alt+v');
+    assert.deepEqual(await p2.evaluate(() => [document.querySelector('#hView').open, document.querySelector('#hView [data-act=info]').getAttribute('aria-checked') === String(window.nonomacs.settings.info)]), [true, true], 'Alt+V opens View; Details shows whether the panel is on');
+    await p2.locator('#hImage > summary').hover();
+    assert.deepEqual(await p2.evaluate(() => [document.querySelector('#hView').open, document.querySelector('#hImage').open]), [false, true], 'pointing moves to the next open menu');
+    await p2.keyboard.press('Escape');
+    assert.equal(await p2.evaluate(() => !document.querySelector('details.menu[open]') && document.body.classList.contains('has-folder')), true, 'Esc closes the menu, not the folder');
+    const vp = p2.viewportSize(); await p2.setViewportSize({ width: 390, height: 844 });
+    const out = [];
+    for (const m of ['#hView', '#hHelp']) { await p2.click(`${m} > summary`); out.push(await p2.evaluate((q) => { const r = document.querySelector(`${q} .pop`).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.width > 0; }, m)); await p2.keyboard.press('Escape'); }
+    assert.deepEqual(out, [true, true], 'on a phone the menus stay on the screen');
+    await p2.setViewportSize(vp);
     assert.equal(order, 'new.jpg,new2.jpg,mid.jpg,old.jpg', 'newest first by default');
     assert.equal(await p2.locator('#sort').inputValue(), 'date-desc');
     assert.equal(await p2.locator('#group').isChecked(), false, 'not grouped by size');
@@ -764,16 +782,17 @@ try {
     await p2.selectOption('#sort', 'size-desc');
     await p2.selectOption('#sort', 'date-asc');
     assert.equal(await p2.evaluate(() => window.nonomacs.S.list[0].name), 'old.jpg', 'oldest first');
-    assert.equal(await p2.locator('#group').isVisible(), false, 'group by size sits in the ⋯ menu');
-    await p2.click('#viewMenu > summary');
+    assert.equal(await p2.locator('#group').isVisible(), false, 'group by size sits in the View menu');
+    await p2.click('#hView > summary');
     await p2.click('#group');
     assert.deepEqual(await p2.locator('#grid h3').allTextContents(), ['600 × 4003 images', '400 × 6001 image'], 'grouping replaces the date headers');
     await p2.click('#grid'); // a click outside closes the menu
     assert.equal(await p2.locator('#group').isVisible(), false);
-    assert.equal(await p2.locator('#openFiles').isVisible(), false, 'Open folder / images sit in the Open menu');
-    await p2.click('#openMenu > summary');
+    assert.equal(await p2.locator('#openFiles').isVisible(), false, 'Open folder / images sit in the File menu');
+    await p2.click('#hFile > summary');
     assert.equal(await p2.locator('#openFiles').isVisible(), true);
-    if (shots) { await p2.click('#openMenu > summary'); await p2.screenshot({ path: `${shots}/10-folder-a.png` }); }
+    if (shots) await p2.screenshot({ path: `${shots}/10-folder-a.png` });
+    await p2.keyboard.press('Escape');
 
     step = 'grid: pointing selects (the details follow), one click opens, a double-click opens without zooming (D47)';
     await p2.locator('.tile', { hasText: 'mid.jpg' }).hover();

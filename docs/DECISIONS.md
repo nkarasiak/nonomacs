@@ -786,3 +786,19 @@ A held key paints 61 images in 2 s.
 - Removed all three: the hard shadow under the photo view's menus, the soft shadow under the folder page's menus, and the amber glow around the selected tile.
 - Boxes are now flat, with their 1 px border only; the selected tile keeps its amber outline.
 - **Test:** `style.css` has no `box-shadow`, `text-shadow` or `drop-shadow()` (unit test, failed before).
+
+**D68. The folder page gets the photo view's menu bar (mockup 2b; user: "i want the one with the menu").**
+
+- The folder bar is the same 32 px bar as the photo view: the same small logo, then **File · View · Image · Help**, the folder path, and Filter, Sort and Size as small boxes on the right.
+- The `⋯`, Open, Install and `?` buttons are gone; their items moved into the menus:
+  - **File:** Open a folder…, Open images…, Close folder (Esc), Install as an app (once the browser offers it);
+  - **View:** Details, Histogram (check marks), Group by size, Thumbnail size, Full screen;
+  - **Image:** Open in the viewer (Enter);
+  - **Help:** Shortcuts and about.
+- The bars share one set of styles and behaviour: keys shown in the items, one menu open at a time, pointing moves between open menus, Alt+F / V / I / H, Esc closes a menu first.
+- On a phone (600 px or narrower), a menu spans the screen under the bar, so the right-hand menus no longer run past the edge (the photo view's too).
+- **Tests (browser):**
+  - the folder bar has the same menus and logo as the photo view, is 32 px tall, and has no loose buttons left;
+  - Alt+V opens View, and its Details check follows the panel;
+  - pointing moves to the next menu, and Esc closes the menu but not the folder;
+  - at 390 px, View and Help stay on the screen (failed without the phone rule).

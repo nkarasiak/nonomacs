@@ -175,8 +175,8 @@ async function openFiles(files, name) {
   await openDir(fromFiles(files, name));
   if (S.list.length) setViewing(true);
 }
-for (const id of ['#openDir', '#emptyDir']) $(id).onclick = pickDir;
-for (const id of ['#openFiles', '#emptyFiles']) $(id).onclick = pickFiles;
+$('#emptyDir').onclick = pickDir; // the folder bar's items have data-act (D68)
+$('#emptyFiles').onclick = pickFiles;
 
 // ---------- one image opened: step through its folder (D28) ----------
 // A page never gets a file's folder. Chromium offers two ways: a folder picker that starts in the
@@ -968,8 +968,8 @@ addEventListener('keydown', (e) => {
   if ($('#help').open) return; // the dialog handles its own keys
   const menu = document.querySelector('details.menu[open]');
   if (menu && e.key === 'Escape') { e.preventDefault(); menu.open = false; return; } // Esc closes the menu, nothing else
-  const m = S.viewing && e.altKey && !e.ctrlKey && !e.metaKey && { KeyF: '#mFile', KeyV: '#mView', KeyI: '#mImage', KeyH: '#mHelp' }[e.code];
-  if (m) { e.preventDefault(); wake(); $(m).open = !$(m).open; return; } // Alt+letter opens a menu (D65)
+  const m = (S.viewing || S.dir) && e.altKey && !e.ctrlKey && !e.metaKey && { KeyF: 'File', KeyV: 'View', KeyI: 'Image', KeyH: 'Help' }[e.code];
+  if (m) { e.preventDefault(); wake(); const d = $((S.viewing ? '#m' : '#h') + m); d.open = !d.open; return; } // Alt+letter opens a menu (D65, D68)
   if (!S.dir && !S.viewing && !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)) { // the landing's [r] [o] [i] (D55)
     const b = { r: '#emptyLast', o: '#emptyDir', i: '#emptyFiles' }[e.key];
     if (b && !$(b).hidden) { e.preventDefault(); $(b).click(); return; }
@@ -1062,18 +1062,18 @@ const wco = matchMedia('(display-mode: window-controls-overlay)');
 const wcoUi = () => document.body.classList.toggle('wco', wco.matches);
 wco.addEventListener('change', wcoUi); wcoUi();
 // ---------- the menu bar (D65): each item shows its key from KEYS; View shows what is on; one menu open at a time ----------
-for (const b of document.querySelectorAll('#bar .pop [data-act]')) {
+for (const b of document.querySelectorAll('.menus .pop [data-act]')) {
   const row = KEYS.find((r) => r[1] === b.dataset.act);
-  if (row) b.append(el('kbd', '', row[0][0].replace(/Arrow(Left|Right|Up|Down)/, (_, d) => ({ Left: '←', Right: '→', Up: '↑', Down: '↓' })[d])));
+  if (row) b.append(el('kbd', '', row[0][0].replace(/Arrow(Left|Right|Up|Down)/, (_, d) => ({ Left: '←', Right: '→', Up: '↑', Down: '↓' })[d]).replace('Escape', 'Esc')));
 }
 function checkMenu() {
-  const on = { pin: settings.pin, strip: settings.strip, info: settings.dInfo, overview: settings.overview, hist: settings.hist };
-  for (const b of document.querySelectorAll('#bar [role=menuitemcheckbox]')) b.setAttribute('aria-checked', String(!!on[b.dataset.act]));
+  const on = { pin: settings.pin, strip: settings.strip, info: S.viewing ? settings.dInfo : settings.info, overview: settings.overview, hist: settings.hist };
+  for (const b of document.querySelectorAll('.menus [role=menuitemcheckbox]')) b.setAttribute('aria-checked', String(!!on[b.dataset.act]));
 }
-for (const d of document.querySelectorAll('#bar details.menu')) {
-  d.addEventListener('toggle', () => { if (!d.open) return; checkMenu(); for (const o of document.querySelectorAll('#bar details.menu[open]')) if (o !== d) o.open = false; });
+for (const d of document.querySelectorAll('.menus details.menu')) {
+  d.addEventListener('toggle', () => { if (!d.open) return; checkMenu(); for (const o of document.querySelectorAll('.menus details.menu[open]')) if (o !== d) o.open = false; });
   const sum = d.querySelector('summary');
-  sum.addEventListener('pointerenter', () => { if (!d.open && $('#bar details.menu[open]')) { d.open = true; d.pointedAt = performance.now(); } }); // a menu bar: pointing moves between open menus
+  sum.addEventListener('pointerenter', () => { if (!d.open && $('.menus details.menu[open]')) { d.open = true; d.pointedAt = performance.now(); } }); // a menu bar: pointing moves between open menus
   sum.addEventListener('click', (e) => { if (performance.now() - (d.pointedAt || 0) < 500) e.preventDefault(); }); // the click that came with it must not close it again
 }
 function togglePanel(name) { settings[name] = !settings[name]; save(); panelUi(); }

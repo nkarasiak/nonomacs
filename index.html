@@ -46,6 +46,23 @@
   <div class="brand"><pre class="art" aria-label="nonomacs">▄▄▄   ▄▄  ▄▄▄   ▄▄  ▄▄▄▄   ▄▄▄  ▄▄▄  ▄▄▄
 █  █ █  █ █  █ █  █ █ █ █  ▄▄█ █    ▀▄▄ 
 █  █ ▀▄▄▀ █  █ ▀▄▄▀ █ █ █ ▀▄▄█ ▀▄▄▄ ▄▄▄▀</pre></div>
+  <nav class="menus" aria-label="Menu"><!-- the photo view's menu bar on the folder page too, as mockup 2b (D68) -->
+    <details class="menu" id="hFile"><summary><u>F</u>ile</summary><div class="pop" role="menu">
+      <button id="openDir" data-act="openDir" role="menuitem">Open a folder…</button><button id="openFiles" data-act="openFiles" role="menuitem">Open images…</button><hr><button data-act="escape" role="menuitem">Close folder</button><button id="install" role="menuitem" hidden>Install as an app</button>
+    </div></details>
+    <details class="menu" id="hView"><summary><u>V</u>iew</summary><div class="pop" role="menu">
+      <button data-act="info" role="menuitemcheckbox" aria-checked="false">Details</button><button data-act="hist" role="menuitemcheckbox" aria-checked="false">Histogram</button><hr>
+      <label class="check"><input id="group" type="checkbox"> Group by size</label>
+      <label class="field">Thumbnail size <input id="tile" type="range" min="96" max="320" step="8"></label><hr>
+      <button data-act="fullscreen" role="menuitem">Full screen</button>
+    </div></details>
+    <details class="menu" id="hImage"><summary><u>I</u>mage</summary><div class="pop" role="menu">
+      <button data-act="enter" role="menuitem">Open in the viewer</button>
+    </div></details>
+    <details class="menu" id="hHelp"><summary><u>H</u>elp</summary><div class="pop" role="menu">
+      <button data-act="help" role="menuitem">Shortcuts and about</button>
+    </div></details>
+  </nav>
   <div id="folder" class="crumb needs-folder"></div>
   <span class="grow"></span>
   <label class="field needs-folder"><span class="sr">Filter by name</span><input id="filter" type="search" placeholder="Filter…  Ctrl+F" autocomplete="off"></label>
@@ -55,16 +72,6 @@
     <option value="size-desc">Largest file first</option><option value="random">Random</option>
   </select></label>
   <label class="field needs-folder"><span class="sr">Image size</span><select id="sizeSel"></select></label>
-  <details id="viewMenu" class="menu needs-folder"><summary class="btn ghost square" title="View options" aria-label="View options">⋯</summary><div class="pop">
-    <label class="check"><input id="group" type="checkbox"> Group by size</label>
-    <label class="field">Thumbnail size <input id="tile" type="range" min="96" max="320" step="8"></label>
-  </div></details>
-  <details id="openMenu" class="menu"><summary class="btn ghost">Open</summary><div class="pop">
-    <button id="openDir" class="item">Open folder…</button>
-    <button id="openFiles" class="item">Open images…</button>
-  </div></details>
-  <button id="install" class="btn ghost" hidden>Install</button>
-  <button data-act="help" class="btn ghost square" title="About and shortcuts (?)" aria-label="About and shortcuts">?</button>
 </header>
 
 <main id="home" aria-label="Images">

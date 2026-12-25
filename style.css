@@ -68,18 +68,18 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 /* the photo view's menu bar, as mockup 2a (D65): wordmark, File View Image Help, the title */
 #bar { display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 0 0 12px; background: var(--deep); border-bottom: 1px solid var(--line2); font-size: 12.5px; }
 #bar .art { flex: none; font-size: 4.3px; margin: 0 10px 0 0; }
-#bar .menus { display: flex; align-self: stretch; flex: none; }
-#bar details.menu > summary { height: 32px; padding: 0 11px; border: 0; color: var(--text); cursor: pointer; }
-#bar details.menu > summary u { text-decoration: none; color: var(--accent-text); }
-#bar details.menu > summary:hover, #bar details.menu[open] > summary { background: #3F3F46; color: var(--text); }
-#bar .pop { left: 0; right: auto; top: 100%; min-width: 250px; gap: 0; padding: 4px 0; }
-#bar .pop button { position: relative; display: flex; align-items: center; width: 100%; padding: 5px 14px 5px 30px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; }
-#bar .pop button:hover, #bar .pop button:focus-visible { background: #3F3F46; outline: 0; }
-#bar .pop [aria-checked="true"]::before { content: '✓'; position: absolute; left: 11px; color: var(--accent-text); }
-#bar .pop kbd { margin-left: auto; padding-left: 24px; font: inherit; color: var(--muted); }
-#bar .pop hr { margin: 4px 0; border: 0; border-top: 1px solid var(--line2); }
-#bar .pop .keep { display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 30px; color: var(--muted); }
-#bar .pop .keep select { padding: 2px 6px; border: 1px solid var(--line2); background: var(--raise); color: var(--text); font: inherit; }
+:is(#bar, #homeBar) .menus { display: flex; align-self: stretch; flex: none; }
+:is(#bar, #homeBar) details.menu > summary { height: 32px; padding: 0 11px; border: 0; color: var(--text); cursor: pointer; }
+:is(#bar, #homeBar) details.menu > summary u { text-decoration: none; color: var(--accent-text); }
+:is(#bar, #homeBar) details.menu > summary:hover, :is(#bar, #homeBar) details.menu[open] > summary { background: #3F3F46; color: var(--text); }
+:is(#bar, #homeBar) .pop { left: 0; right: auto; top: 100%; min-width: 250px; gap: 0; padding: 4px 0; }
+:is(#bar, #homeBar) .pop button { position: relative; display: flex; align-items: center; width: 100%; padding: 5px 14px 5px 30px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; }
+:is(#bar, #homeBar) .pop button:hover, :is(#bar, #homeBar) .pop button:focus-visible { background: #3F3F46; outline: 0; }
+:is(#bar, #homeBar) .pop [aria-checked="true"]::before { content: '✓'; position: absolute; left: 11px; color: var(--accent-text); }
+:is(#bar, #homeBar) .pop kbd { margin-left: auto; padding-left: 24px; font: inherit; color: var(--muted); }
+:is(#bar, #homeBar) .pop hr { margin: 4px 0; border: 0; border-top: 1px solid var(--line2); }
+:is(#bar, #homeBar) .pop .keep { display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 30px; color: var(--muted); }
+:is(#bar, #homeBar) .pop .keep select { padding: 2px 6px; border: 1px solid var(--line2); background: var(--raise); color: var(--text); font: inherit; }
 #bar .path { display: flex; min-width: 0; align-items: baseline; margin-left: 14px; white-space: nowrap; overflow: hidden; }
 #title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 #zoomLabel { flex: none; border: 0; background: none; padding: 0; font: inherit; color: var(--accent-text); cursor: pointer; }
@@ -87,9 +87,10 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 #bar .touch-nav { display: none; }
 @media (pointer: coarse) { #bar .touch-nav { display: flex; margin-left: auto; } #bar .touch-nav button { width: 44px; height: 32px; border: 0; background: none; color: var(--text); font-size: 16px; } } /* no swipe: ‹ › for touch */
 @media (max-width: 600px) { #bar .art, #toHome { display: none; } } /* narrow: the name first; File has Back to the folder */
+@media (max-width: 600px) { :is(#bar, #homeBar) .pop { position: fixed; top: 32px; left: 0; right: 0; min-width: 0; } } /* narrow: a menu spans the screen under the bar, never past its edge */
 
 /* home top bar: the sidebar folded into one line (D26) */
-#homeBar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; min-height: 52px; flex-wrap: wrap; }
+#homeBar { display: flex; align-items: center; gap: 4px 8px; padding: 0 12px; min-height: 32px; flex-wrap: wrap; background: var(--deep); border-bottom: 1px solid var(--line2); font-size: 12.5px; } /* the same menu bar as the photo view (D68) */
 #homeBar .field { flex-direction: row; }
 #homeBar input[type=search] { width: 200px; }
 #homeBar input[type=range] { width: 110px; }
@@ -103,7 +104,6 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 details.menu { position: relative; }
 details.menu > summary { list-style: none; display: inline-flex; align-items: center; justify-content: center; }
 details.menu > summary::-webkit-details-marker { display: none; }
-#openMenu > summary::after { content: '▾'; color: var(--muted); font-size: 11px; margin-left: 6px; }
 details.menu[open] > summary { background: var(--accent-soft); color: var(--accent-text); border-color: #6B4E12; }
 .pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: #1F1F23; border: 1px solid var(--line2); }
 .pop .item { text-align: left; background: none; border: 0; padding: 8px 10px; color: #D4D4D8; }
@@ -118,13 +118,13 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 
 /* the folder page as a terminal session (D57): $ ls path, [bracket] controls */
 /* the folder bar (D60): the logo as in mockup A, then boxed controls as in mockup C */
-#homeBar .brand .art { font-size: 5px; margin: 0 4px 0 0; } /* the landing wordmark, about as tall as the folder name (D61, D62) */
-#homeBar :is(.btn, .field input[type=search], .field select) { min-height: 30px; height: 30px; padding: 0 10px; border: 1px solid var(--line2); }
-#homeBar .btn.square { width: 30px; padding: 0; }
+#homeBar .brand .art { font-size: 4.3px; margin: 0 10px 0 0; } /* the landing wordmark, about as tall as the folder name (D61, D62) */
+#homeBar > .field :is(input[type=search], select) { min-height: 24px; height: 24px; padding: 0 10px; border: 1px solid var(--line2); }
 #homeBar > .field:has(select) { position: relative; }
 #homeBar > .field > select[id] { appearance: none; padding-right: 26px; cursor: pointer; } /* room for the ▾ */
 #homeBar > .field:has(select)::after { content: '▾'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 11px; pointer-events: none; }
-#homeBar :is(.btn, .field input, .field select):hover { border-color: var(--accent); }
+#homeBar > .field :is(input, select):hover { border-color: var(--accent); }
+#homeBar .pop :is(.check, .field) { min-height: 0; padding: 5px 14px 5px 30px; color: var(--text); }
 #grid h3 span::before { content: '· '; }
 .tile.sel span { right: auto; background: var(--accent); color: #1B1B1F; font-weight: 700; padding: 2px 8px; }
 #info { font-size: 12.5px; line-height: 1.6; }
@@ -159,7 +159,7 @@ body:not(.has-folder) #homeBar { display: none; } /* the landing's own commands 
 .cmds .m { margin-left: auto; color: var(--muted); }
 .cmds button:hover, .cmds button.on { background: var(--accent); color: #1B1B1F; font-weight: 700; }
 .cmds button:hover :is(.hot, .m), .cmds button.on :is(.hot, .m) { color: inherit; }
-@media (max-width: 900px) { #empty { padding: 32px 20px; } #empty .art { font-size: 11px; } #homeBar .pop { position: fixed; top: auto; left: 8px; right: 8px; } } /* menus: full width under their button, wherever the bar wraps */
+@media (max-width: 900px) { #empty { padding: 32px 20px; } #empty .art { font-size: 11px; } }
 
 /* inspector / right dock */
 #info { background: var(--panel); border-left: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
@@ -260,7 +260,7 @@ body.viewing:is(.pinned, .wco):not(.no-strip) { grid-template-rows: auto minmax(
 body.viewing:is(.pinned, .wco) #bar { position: static; grid-area: bar; }
 /* installed, in the window's title bar (D66): the bar is the title bar; it drags the window, stays, and leaves room for the window buttons */
 body.wco #bar, body.wco #homeBar { app-region: drag; padding-left: max(12px, env(titlebar-area-x, 0px)); padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); }
-body.wco #bar { height: env(titlebar-area-height, 32px); }
+body.wco #bar, body.wco #homeBar { height: env(titlebar-area-height, 32px); }
 body.wco :is(#bar, #homeBar) :is(button, summary, select, input, label, .pop) { app-region: no-drag; }
 body.viewing.quiet.wco #bar { display: flex !important; } /* H: the image only, but a window keeps its title bar */
 body.wco:not(.has-folder) #empty { app-region: drag; } body.wco #empty button { app-region: no-drag; } /* the landing has no bar: it drags the window */
