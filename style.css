@@ -12,6 +12,14 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 *, *::before, *::after { border-radius: 0; } /* square corners: an old design has no rounded borders (D56) */
+input[type=checkbox] { appearance: none; width: 14px; height: 14px; margin: 0; border: 1px solid #71717A; background: none; display: inline-grid; place-content: center; }
+input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+input[type=checkbox]:checked::before { content: ''; width: 6px; height: 6px; background: #1B1B1F; }
+input[type=range] { appearance: none; height: 14px; background: none; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--line2); }
+input[type=range]::-moz-range-track { height: 4px; background: var(--line2); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 10px; height: 14px; margin-top: -5px; background: var(--accent); border: 0; }
+input[type=range]::-moz-range-thumb { width: 10px; height: 14px; background: var(--accent); border: 0; }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg); color: var(--text); font: 13px/1.45 var(--mono);
@@ -168,10 +176,10 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 #empty { height: 100%; overflow: auto; padding: 56px 72px; font-size: 13.5px; line-height: 1.7; }
 body.has-folder #empty { display: none; }
 body:not(.has-folder) #homeBar { display: none; } /* the landing's own commands open things */
-#empty .art { font-size: 34px; margin: 0 0 26px; }
+#empty .art { font-size: min(34px, calc((100vw - 170px) / 25)); margin: 0 0 26px; } /* about 24 widths of its font size: no sideways scroll */
 .term .gap { margin-top: 18px; }
 .cm { color: #8B8B95; }
-.cmds { margin: 6px 0 0 2ch; display: flex; flex-direction: column; gap: 2px; width: min(560px, 100%); }
+.cmds { margin: 6px 0 0 2ch; display: flex; flex-direction: column; gap: 2px; width: min(560px, calc(100% - 2ch)); }
 .cmds button { display: flex; gap: 14px; padding: 1px 8px; margin-left: -8px; border: 0; background: none; text-align: left; color: #D4D4D8; }
 .cmds .hot { color: var(--accent-text); }
 .cmds .m { margin-left: auto; color: var(--muted); }

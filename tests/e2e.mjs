@@ -561,6 +561,8 @@ try {
   }), [true, true, true, false, 0], 'IBM Plex Mono everywhere but the wordmark; no blinking block (D54)');
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => getComputedStyle(e).borderRadius !== '0px').map((e) => e.id || e.className || e.tagName).slice(0, 8)),
     [], 'square corners everywhere: an old design has no rounded borders (D56)');
+  assert.deepEqual(await page.evaluate(() => ['#group', '#tile'].map((q) => getComputedStyle(document.querySelector(q)).appearance)), ['none', 'none'],
+    'the checkbox and the slider are drawn square too, not by the browser (D56)');
   assert.equal(await page.locator('#helpAbout').isVisible(), true, 'opens on About');
   assert.equal(await page.locator('#helpKeys').isVisible(), false);
   await page.keyboard.press('k');
@@ -690,10 +692,17 @@ try {
     await p2.evaluate(() => { window.showDirectoryPicker = async () => { window.__picked = true; throw new DOMException('cancelled', 'AbortError'); }; });
     await p2.keyboard.press('o');
     await p2.waitForFunction(() => window.__picked);
+    await p2.evaluate(() => dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })));
+    assert.equal(await p2.locator('#emptyInstall').isVisible(), true, 'the landing offers to install the app');
     await p2.keyboard.press('?');
     assert.equal(await p2.locator('#help').isVisible(), true, '? opens the help');
     await p2.keyboard.press('Escape');
     if (shots) await p2.screenshot({ path: `${shots}/14-landing.png` });
+    for (const width of [960, 390]) { // the wordmark fits: no sideways scroll on the landing
+      await p2.setViewportSize({ width, height: 800 });
+      assert.equal(await p2.evaluate(() => { const e = document.querySelector('#empty'); return e.scrollWidth <= e.clientWidth; }), true, `the landing fits ${width} px`);
+    }
+    await p2.setViewportSize({ width: 1280, height: 800 });
     await p2.evaluate(async () => {
       const day = 864e5, now = Date.now();
       const mk = async (name, w, h, age) => { const c = new OffscreenCanvas(w, h); c.getContext('2d').fillRect(0, 0, 9, 9); return new File([await c.convertToBlob({ type: 'image/jpeg' })], name, { type: 'image/jpeg', lastModified: now - age }); };

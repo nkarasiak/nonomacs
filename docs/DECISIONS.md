@@ -678,3 +678,10 @@ A held key paints 61 images in 2 s.
 - **Phone:** three rows. The keep-zoom menu stays hidden there, as before.
 - **Tests:** the bar has no SVG left, its commands read as above, the `$ view` and caption prompts are there, the zoom is amber, and the folder link names the folder.
 - **Update test:** the test now also copies `fonts/`. Without them the service worker could not install in the copy; the real deploy publishes the whole repository.
+
+**D55, follow-up (review).**
+
+- **Install on the landing:** the landing has no top bar, so its Install button was gone. When the browser offers to install, the landing now shows an `Install as an app` command. Test: a synthetic `beforeinstallprompt` shows it.
+- **Fits narrow windows:** the wordmark scales down with the window, `min(34px, (100vw − 170px) / 25)`. The command list was 2ch too wide and scrolled sideways on phones by 12 px; it is fixed. Test: no sideways scroll at 960 px and at 390 px.
+
+**D56, follow-up:** the browser drew the checkbox and slider in the ⋯ menu itself, with round parts that `border-radius` can't reach. They are now drawn by the app (`appearance: none`): a square box with a square amber fill, and a square amber thumb on a thin track. Test: both have `appearance: none`.

@@ -1071,8 +1071,8 @@ reopenLast();
 
 // ---------- installable app ----------
 let installEvt = null;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('#install').hidden = false; });
-$('#install').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#install').hidden = true; };
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('#install').hidden = $('#emptyInstall').hidden = false; });
+$('#install').onclick = $('#emptyInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#install').hidden = $('#emptyInstall').hidden = true; };
 // ---------- versions (D32): checked on every open, installed whole in the background, applied when the user agrees ----------
 { // the version links to its commit; a local copy is 'dev'
   const hash = VERSION.split('-')[1];
