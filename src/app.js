@@ -549,6 +549,7 @@ function renderStrip() {
   const cur = S.list[S.idx];
   if (cur) markStrip(cur);
 }
+$('#strip').addEventListener('wheel', (e) => { if (e.deltaY && !e.deltaX) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); // the wheel scrolls it sideways
 $('#strip').addEventListener('click', (e) => { const t = e.target.closest('.thumb'); if (t) show(S.list.indexOf(t.item)); });
 
 // ---------- drawing ----------

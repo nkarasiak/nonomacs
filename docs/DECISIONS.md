@@ -319,3 +319,18 @@ A held key paints 61 images in 2 s.
 
   It failed on the old code. A unit test checks that the stamp marker and the workflow agree.
 - **Moving off the old version:** users who installed the old cache move over once: their old worker serves the new page, which then sees the waiting worker and asks.
+
+**D33. The thumbnail strip scrolls sideways only (user: "the thumbnail at the bottom can have a vertical scroll, not acceptable").**
+
+- **Cause:** a horizontal scrollbar (about 15 px) took room from the 92 px strip, so the 72 px thumbnails no longer fitted and a vertical scrollbar appeared.
+- **Fix:**
+  - `overflow: auto hidden`;
+  - a thin scrollbar;
+  - the strip is 100 px tall, which leaves room for the bar under the thumbnails;
+  - the mouse wheel over the strip scrolls it sideways.
+- **Test:** the browser test now runs with real scrollbars, as on a desktop. Headless Chromium hides them by default, which is why the bug never showed in it. A 40-image folder checks three things:
+  - sideways scrolling, and no vertical one;
+  - the thumbnails fit;
+  - the wheel moves the strip.
+
+  It failed on the old code with `vertical: true`.

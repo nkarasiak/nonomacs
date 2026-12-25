@@ -11,7 +11,7 @@ const PORT = 8765;
 const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: root, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] }); // real scrollbars, as on a desktop
 const errors = [];
 let step = 'start';
 try {
@@ -537,6 +537,29 @@ try {
   await page.reload();
   await page.waitForFunction(() => !!window.nonomacs);
   await context.setOffline(false);
+
+  step = 'the thumbnail strip scrolls sideways only, and the thumbnails fit (D33)';
+  await page.evaluate(async () => {
+    const c = new OffscreenCanvas(300, 200); c.getContext('2d').fillRect(0, 0, 150, 100);
+    const b = await c.convertToBlob({ type: 'image/jpeg' });
+    await window.nonomacs.openFiles(Array.from({ length: 40 }, (_, i) => new File([b], `s${String(i).padStart(2, '0')}.jpg`, { type: 'image/jpeg' })));
+  });
+  await page.waitForFunction(() => window.nonomacs.S.list.length === 40 && document.body.classList.contains('viewing'));
+  await page.keyboard.press('m');
+  await page.waitForTimeout(400);
+  const strip = await page.evaluate(() => {
+    const s = document.querySelector('#strip'), r = s.getBoundingClientRect();
+    const t = s.querySelector('.thumb').getBoundingClientRect();
+    return { sideways: s.scrollWidth > s.clientWidth, vertical: s.scrollHeight > s.clientHeight, fits: t.top >= r.top && t.bottom <= r.top + s.clientHeight };
+  });
+  assert.deepEqual(strip, { sideways: true, vertical: false, fits: true });
+  const left0 = await page.evaluate(() => document.querySelector('#strip').scrollLeft);
+  const sb = await page.locator('#strip').boundingBox();
+  await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2);
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(200);
+  assert.ok((await page.evaluate(() => document.querySelector('#strip').scrollLeft)) > left0, 'the wheel scrolls the strip sideways');
+  await page.keyboard.press('m');
 
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
