@@ -650,6 +650,27 @@ try {
   assert.ok((await page.evaluate(() => document.querySelector('#strip').scrollLeft)) > left0, 'the wheel scrolls the strip sideways');
   await page.keyboard.press('m');
 
+  step = 'stepping through images of mixed sizes: only the current thumbnail changes, no blinking neighbours';
+  await page.evaluate(async () => {
+    const mk = async (i) => { const c = new OffscreenCanvas(i % 2 ? 900 : 1600, 1200); c.getContext('2d').fillRect(0, 0, 9, 9); return new File([await c.convertToBlob({ type: 'image/jpeg' })], `m${i}.jpg`, { type: 'image/jpeg' }); };
+    await window.nonomacs.openFiles(await Promise.all(Array.from({ length: 10 }, (_, i) => mk(i))));
+  });
+  await page.waitForFunction(() => window.nonomacs.S.list.length === 10 && window.nonomacs.S.bmp && window.nonomacs.S.all.every((x) => x.width));
+  await page.keyboard.press('m'); await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    window.__touched = new Set();
+    window.__mo = new MutationObserver((ms) => { for (const m of ms) if (m.attributeName === 'class') window.__touched.add(m.target.item?.name); });
+    window.__mo.observe(document.querySelector('#strip'), { subtree: true, attributes: true });
+  });
+  const seen = [await page.evaluate(() => window.nonomacs.S.item.name)];
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction((prev) => window.nonomacs.S.item?.name !== prev && window.nonomacs.S.bmp, seen.at(-1));
+    seen.push(await page.evaluate(() => window.nonomacs.S.item.name));
+  }
+  assert.deepEqual(await page.evaluate(() => { window.__mo.disconnect(); return [...window.__touched].sort(); }), seen.sort(), 'only the thumbnails stepped through changed');
+  await page.keyboard.press('m');
+
   step = 'a changed default reaches people who saved settings before (D37)';
   await page.evaluate(() => localStorage.setItem('nonomacs.settings', JSON.stringify({ strip: true, smooth: true }))); // saved by an older version
   await page.reload();

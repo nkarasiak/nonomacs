@@ -582,12 +582,7 @@ function present(it, bmp) {
 }
 
 function markStrip(cur) {
-  const key = sizeKey(cur);
-  for (const it of S.list) {
-    if (!it.thumbEl) continue;
-    it.thumbEl.classList.toggle('cur', it === cur);
-    it.thumbEl.classList.toggle('same', it !== cur && !!key && sizeKey(it) === key);
-  }
+  for (const it of S.list) it.thumbEl?.classList.toggle('cur', it === cur); // no same-size outline: it flickered on every step (D46)
   cur.thumbEl?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 

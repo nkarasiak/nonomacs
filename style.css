@@ -147,7 +147,6 @@ body.viewing:is(.chrome, .pinned, .show-top, .show-bottom) #caption { opacity: 0
 #strip { display: flex; gap: 8px; align-items: center; padding: 8px 12px 6px; overflow: auto hidden; height: 100px; scrollbar-width: thin; scrollbar-color: #52525B transparent; } /* sideways only: room for the bar under the thumbnails (D33) */
 .thumb { flex: none; height: 72px; padding: 0; border: 0; background: #232327; border-radius: 5px; outline: 2px solid transparent; outline-offset: 2px; overflow: hidden; }
 .thumb img { height: 100%; display: block; min-width: 48px; }
-.thumb.same { outline-color: #F5A52499; }
 .thumb.cur { outline-color: #FFFFFF; }
 
 #drop { position: fixed; inset: 12px; border: 2px dashed var(--accent); border-radius: 16px; background: #18181BCC; display: grid; place-items: center; font-size: 20px; font-weight: 600; color: var(--accent-text); z-index: 10; pointer-events: none; }

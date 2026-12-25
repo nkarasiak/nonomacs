@@ -506,3 +506,9 @@ A held key paints 61 images in 2 s.
 - Each deploy is still a new service-worker cache, so the "ready, restart?" prompt still comes for every deploy.
 - The jump from v0.23 down to v0.0.1 is harmless: the prompt compares versions for equality, not order.
 - **Test:** `package.json` holds an x.y.z version and `pages.yml` reads it, not the commit count. It failed on the old workflow.
+
+**D46. No same-size outline in the strip (user: "there is a blinking in the thumbnails next to my image, why?").**
+
+- **Why it blinked:** the strip outlined in amber every thumbnail with the current image's size (D13). In a folder of mixed sizes, each step lit some outlines and dropped others, which read as blinking. The thumbnails themselves were never redrawn: a MutationObserver showed 0 node or `src` changes per step, only class changes.
+- **Now:** only the current thumbnail has its white frame. Keep-zoom between same-size images is unchanged; only the hint is gone.
+- **Test:** step four times through 10 images of two sizes. Only the thumbnails stepped through may change. It failed on the old code.
