@@ -719,7 +719,6 @@ stage.addEventListener('pointerdown', (e) => {
 });
 stage.addEventListener('pointermove', (e) => {
   const p = local(e);
-  pixelAt(p);
   if (!pointers.has(e.pointerId) || !S.bmp) return;
   const last = pointers.get(e.pointerId);
   pointers.set(e.pointerId, p);
@@ -770,31 +769,12 @@ stage.addEventListener('pointerup', (e) => { // touch has no hover: a tap shows 
 const up = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; if (!pointers.size) stage.classList.remove('dragging'); };
 stage.addEventListener('pointerup', up);
 stage.addEventListener('pointercancel', up);
-stage.addEventListener('pointerleave', () => { $('#pixel').hidden = true; });
 stage.addEventListener('dblclick', (e) => { // zoom, not full screen (Enter): D29
   if (!S.bmp) return;
   const r = stage.getBoundingClientRect();
   if (performance.now() - (S.openedAt || 0) < 600) return; // the second click of a double-click that opened it from the grid
   S.view = V.toggleZoom(S.view, e.clientX - r.left, e.clientY - r.top); draw(true);
 });
-
-// pixel under the cursor, read from the original through a 1x1 canvas (D16)
-const px = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
-let lastHex = '';
-function pixelAt([sx, sy]) {
-  if (!S.bmp) return;
-  const p = V.toImage(S.view, sx, sy);
-  const x = Math.floor(p.x), y = Math.floor(p.y);
-  if (x < 0 || y < 0 || x >= S.bmp.width || y >= S.bmp.height) { $('#pixel').hidden = true; return; }
-  px.clearRect(0, 0, 1, 1);
-  px.drawImage(S.bmp, x, y, 1, 1, 0, 0, 1, 1);
-  const [r, g, b, a] = px.getImageData(0, 0, 1, 1).data;
-  lastHex = '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
-  $('#pxPos').textContent = `x ${x} · y ${y}`;
-  $('#pxSwatch').style.background = `rgba(${r},${g},${b},${a / 255})`;
-  $('#pxHex').textContent = a < 255 ? `${lastHex} · α ${a}` : lastHex;
-  $('#pixel').hidden = false;
-}
 
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
@@ -913,7 +893,6 @@ const act = {
   hist: () => togglePanel('hist'), file: () => togglePanel('file'), overview: () => { settings.overview = !settings.overview; save(); draw(); },
   filter: () => { $('#filter').focus(); $('#filter').select(); },
   openDir: pickDir, openFiles: pickFiles,
-  copyColor: () => { if (lastHex) navigator.clipboard?.writeText(lastHex).then(() => toast(`Copied ${lastHex}`), () => {}); },
   help: () => $('#help').showModal(),
 };
 function rotate(deg) {
@@ -944,7 +923,7 @@ const KEYS = [
   [['A'], 'smooth', 'Smooth / sharp pixels when magnified', 'v'], [['B'], 'checker', 'Transparency pattern', 'v'],
   [['Ctrl+D'], 'sync', 'Sync zoom and pan with other tabs'], [['Ctrl+F'], 'filter', 'Filter by name'],
   [['Ctrl+O'], 'openFiles', 'Open images'], [['Ctrl+Shift+O'], 'openDir', 'Open folder'],
-  [['Ctrl+Alt+C'], 'copyColor', 'Copy the colour under the cursor', 'v'], [['?', 'F1'], 'help', 'This window'],
+  [['?', 'F1'], 'help', 'This window'],
 ];
 const PAN = { 'Ctrl+ArrowLeft': 'panLeft', 'Ctrl+ArrowRight': 'panRight', 'Ctrl+ArrowUp': 'panUp', 'Ctrl+ArrowDown': 'panDown' };
 const keymap = new Map();

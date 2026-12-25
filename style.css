@@ -31,7 +31,7 @@ body:not(.has-folder) .needs-folder { display: none !important; }
 body.home.no-info, body.home:not(.has-folder) { --info: 0px; }
 body.home.no-info #info, body.home:not(.has-folder) #info { display: none; }
 body.no-strip:not(.pinned) #strip { display: none !important; } /* off by default; M still shows it (D37) */
-body.viewing.quiet :is(#bar, #strip, #info, #caption, #overview, #pixel) { display: none !important; } /* H: image only, for this visit (D34) */
+body.viewing.quiet :is(#bar, #strip, #info, #caption, #overview) { display: none !important; } /* H: image only, for this visit (D34) */
 body.no-hist #histBox, body.no-file #fileBox, body.no-exif #exifBox { display: none; }
 
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; background: none; border: 0; padding: 0; color: var(--text); }
@@ -130,8 +130,6 @@ dt { color: var(--muted); } dd { margin: 0; color: #D4D4D8; overflow-wrap: anywh
 #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
 #stage.dragging { cursor: grabbing; }
 #overview { position: absolute; right: 16px; bottom: 16px; width: 180px; height: 120px; border-radius: 8px; border: 1px solid #52525B; background: #18181BE6; cursor: crosshair; }
-#pixel { position: absolute; left: 16px; bottom: 16px; padding: 6px 10px; border-radius: 6px; background: #18181BE6; font-size: 12px; display: flex; gap: 10px; align-items: center; pointer-events: none; }
-#pxSwatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #52525B; }
 #msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #D4D4D8; padding: 24px; }
 #toast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-weight: 500; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #toast.on { opacity: 1; }
@@ -207,10 +205,9 @@ body.viewing:not(.pinned):not(.show-bottom) #strip { opacity: 0; transform: tran
 body.viewing #info { position: fixed; top: 0; bottom: 0; right: 0; width: var(--info); z-index: 4; border: 0; background: #18181BF0; padding-top: 64px; padding-bottom: 108px; }
 body.viewing:not(.drawer-info) #info { display: none; }
 body.viewing.idle #stage { cursor: none; }
-#overview, #pixel { transition: bottom .18s, opacity .18s; }
-body.viewing:not(.no-strip):not(.pinned) #overview, body.viewing:not(.no-strip):not(.pinned) #pixel { bottom: 108px; } /* fixed above the strip: never moves away from the cursor */
+#overview { transition: bottom .18s, opacity .18s; }
+body.viewing:not(.no-strip):not(.pinned) #overview { bottom: 108px; } /* fixed above the strip: never moves away from the cursor */
 body.viewing.drawer-info #overview { right: calc(var(--info) + 16px); } /* beside the details drawer, not under it */
-body.viewing:not(.pinned) #pixel { opacity: 0; } /* the pixel readout: only with M, not on opening (D40) */
 /* M: the bars take their own rows and the image sits between them, uncovered (D40) */
 body.viewing.pinned { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "bar" "main" "strip"; }
 body.viewing.pinned #bar { position: static; grid-area: bar; }
@@ -224,4 +221,4 @@ body.viewing.pinned #strip { position: static; grid-area: strip; }
   body.viewing #info { width: min(320px, 86vw); }
   .sep, .pills .keep { display: none !important; }
 }
-@media (prefers-reduced-motion: reduce) { #toast, #caption, #bar, #strip, #overview, #pixel { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #toast, #caption, #bar, #strip, #overview { transition: none !important; } }

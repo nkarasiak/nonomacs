@@ -46,7 +46,7 @@ try {
   const settleBars = () => page.waitForTimeout(400); // the fade is 180 ms
   await page.keyboard.press('Escape'); await page.keyboard.press('Enter'); await settleBars();
   assert.deepEqual(await shown(), { top: true, bottom: false }, 'on opening: the toolbar only, no thumbnails (D37)');
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#pixel')).opacity), '0', 'on opening: no pixel colour readout (D40)');
+  assert.equal(await page.locator('#pixel').count(), 0, 'no colour picker (D48)');
   await page.waitForTimeout(2300); // it fades
   await page.mouse.move(700, 450); await page.mouse.move(720, 460); await settleBars();
   assert.deepEqual(await shown(), { top: false, bottom: false }, 'moving over the image shows nothing');
@@ -77,7 +77,6 @@ try {
     return { top: Math.round(c.top - b.bottom), bottom: Math.round(t.top - c.bottom), vh: window.nonomacs.S.view.vh, want: Math.round(t.top - b.bottom) };
   });
   assert.deepEqual(between, { top: 0, bottom: 0, vh: between.want, want: between.want }, 'M: the image area sits between the bars (D40)');
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#pixel')).opacity), '1', 'M: the pixel readout shows');
   await page.keyboard.press('m'); await settleBars();
   assert.deepEqual(await shown(), { top: false, bottom: false }, 'M again puts them away');
   assert.deepEqual(await page.evaluate(() => [window.nonomacs.S.view.vw, window.nonomacs.S.view.vh]), [area.w, area.h], 'M off: the whole window again');
@@ -173,7 +172,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('#overview').hidden && window.nonomacs.S.ovBmp);
   assert.equal(await vis('#overview'), true, 'overview before H');
   await page.keyboard.press('h'); await page.waitForTimeout(300);
-  for (const q of ['#caption', '#overview', '#pixel']) assert.equal(await vis(q), false, `${q} hidden by H`);
+  for (const q of ['#caption', '#overview']) assert.equal(await vis(q), false, `${q} hidden by H`);
   await page.mouse.move(700, 2); await page.waitForTimeout(400);
   assert.equal(await vis('#bar'), false, 'no toolbar, even at the edge');
   await page.keyboard.press('i');
@@ -197,8 +196,6 @@ try {
   const zoomed = await view();
   assert.ok(zoomed.k > 2, `zoomed in (k=${zoomed.k})`);
   assert.equal(await page.locator('#overview').isVisible(), true, 'overview shows when zoomed in');
-  assert.equal(await page.locator('#pixel').isVisible(), true, 'pixel readout under the cursor');
-  assert.match(await page.locator('#pxHex').textContent(), /^#[0-9A-F]{6}$/);
   if (shots) await page.screenshot({ path: `${shots}/2-viewer-zoomed.png` });
 
   step = 'next image has the same size: zoom AND pan are kept';
@@ -555,10 +552,11 @@ try {
   assert.equal(await page.locator('#helpAbout').isVisible(), false);
   assert.equal(await page.evaluate(() => document.body.classList.contains('quiet') || document.body.classList.contains('drawer-info')), false, 'keys in the dialog do not reach the viewer');
   assert.ok((await page.locator('#keyList li').count()) > 25, 'every shortcut is listed');
+  assert.equal(await page.locator('#keyList li', { hasText: /colour/i }).count(), 0, 'no colour picker (D48)');
   const lit = await page.locator('#kbd .key.lit').evaluateAll((ks) => ks.map((k) => k.textContent));
-  for (const k of ['Esc', 'F1', '1', '0', '-', '=', 'R', 'T', 'I', 'O', 'A', 'D', 'F', 'H', 'B', 'M', 'C', '/', 'Enter', 'Shift', 'Ctrl', 'Alt', 'Home', 'End', 'PgUp', 'PgDn', '←', '→', '↑', '↓'])
+  for (const k of ['Esc', 'F1', '1', '0', '-', '=', 'R', 'T', 'I', 'O', 'A', 'D', 'F', 'H', 'B', 'M', '/', 'Enter', 'Shift', 'Ctrl', 'Home', 'End', 'PgUp', 'PgDn', '←', '→', '↑', '↓'])
     assert.ok(lit.includes(k), `key ${k} is lit`);
-  for (const k of ['Q', 'W', 'Z', 'F5']) assert.ok(!lit.includes(k), `key ${k} is not used, not lit`);
+  for (const k of ['Q', 'W', 'Z', 'F5', 'C', 'Alt']) assert.ok(!lit.includes(k), `key ${k} is not used, not lit`);
   await page.locator('#kbd .key.lit', { hasText: /^R$/ }).hover();
   assert.match(await page.locator('#kbdStatus').textContent(), /Rotate right.*Rotate left/, 'pointing at R tells what it does');
   await page.locator('#keyList li', { hasText: 'Histogram' }).hover();

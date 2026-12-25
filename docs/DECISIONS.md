@@ -527,3 +527,15 @@ A held key paints 61 images in 2 s.
   - a double-click opens at fit.
 
   It failed on the old code, where pointing did not select.
+
+**D48. No colour picker (user: "Remove the color picker (give colors from picture)").**
+
+- Removed:
+  - the readout of the pixel under the cursor (position, swatch, hex), D16;
+  - Ctrl+Alt+C to copy that colour;
+  - their styles.
+- The pointer no longer reads a pixel on every move, so moving the mouse costs less.
+- **Test:**
+  - no `#pixel` element;
+  - no colour row in the help list;
+  - C and Alt no longer lit on the keyboard map.
