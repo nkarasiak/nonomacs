@@ -828,6 +828,23 @@ try {
 
     await p3.evaluate(() => Promise.all(window.nonomacs.S.all.map((x) => window.__rm(x.name))));
     await until(() => window.nonomacs.S.all.length === 0 && !document.body.classList.contains('viewing'));
+    if (mode === 'observer') {
+      step = 'Esc goes back one level: image, folder, landing (D59)';
+      await p3.evaluate(() => window.__put('d.jpg', 800));
+      await until(() => window.nonomacs.S.all.length === 1);
+      await p3.locator('.tile', { hasText: 'd.jpg' }).click();
+      await p3.waitForFunction(() => document.body.classList.contains('viewing') && window.nonomacs.S.bmp);
+      await p3.keyboard.press('Escape'); await p3.waitForFunction(() => document.body.classList.contains('home') && !document.body.classList.contains('viewing'));
+      assert.equal(await p3.evaluate(() => window.nonomacs.S.dir?.name), 'live', 'first Esc: the folder');
+      await p3.keyboard.press('Escape');
+      assert.deepEqual(await p3.evaluate(() => { const { S } = window.nonomacs; return [S.dir, S.all.length, document.body.classList.contains('has-folder'), document.querySelector('#empty').checkVisibility(), document.querySelectorAll('#grid .tile').length]; }),
+        [null, 0, false, true, 0], 'second Esc: the landing, the folder closed');
+      assert.deepEqual(await p3.evaluate(() => { const b = document.querySelector('#emptyLast'); return [b.hidden, b.querySelector('.m').textContent]; }), [false, 'live'], '[r] reopens it');
+      await p3.evaluate(() => window.__put('e.jpg', 800)); await p3.waitForTimeout(600);
+      assert.equal(await p3.evaluate(() => window.nonomacs.S.all.length), 0, 'a closed folder is not watched any more');
+      await p3.keyboard.press('r');
+      await p3.waitForFunction(() => window.nonomacs.S.dir?.name === 'live' && window.nonomacs.S.all.length === 2);
+    }
     await ctx3.close();
   }
 

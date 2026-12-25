@@ -685,3 +685,11 @@ A held key paints 61 images in 2 s.
 - **Fits narrow windows:** the wordmark scales down with the window, `min(34px, (100vw − 170px) / 25)`. The command list was 2ch too wide and scrolled sideways on phones by 12 px; it is fixed. Test: no sideways scroll at 960 px and at 390 px.
 
 **D56, follow-up:** the browser drew the checkbox and slider in the ⋯ menu itself, with round parts that `border-radius` can't reach. They are now drawn by the app (`appearance: none`): a square box with a square amber fill, and a square amber thumb on a thin track. Test: both have `appearance: none`.
+
+**D59. Esc goes back one level (user: "on a photo, esc returns to folder, then esc will return to landing page").**
+
+- In the viewer, Esc goes to the folder page, as before. On the folder page, Esc now closes the folder and goes to the landing.
+- **Closing a folder:** it frees what the folder held (tiles, thumbnails, decoded images; the same code `openDir` uses, now `dropFolder()`) and stops watching it.
+- **Coming back:** the landing then offers `[r] Reopen last folder <name>`, highlighted; R or a click opens it again. For a picked set of files there is nothing to reopen, so `[o]` is highlighted instead.
+- The key list reads "Back: image → folder → start".
+- **Test:** image, Esc, the folder; Esc again, the landing, with no folder, no tiles and the reopen command; a file added after that doesn't appear (no longer watched); R opens the folder again.

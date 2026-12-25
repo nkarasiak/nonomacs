@@ -44,13 +44,7 @@ async function openDir(dir, focus) { // focus: the name of the image to show fir
   let res;
   try { res = await dir.list(); } catch (e) { toast(`Can't read this folder: ${e.message}`); return; }
   if (token !== S.load) return;
-  io.disconnect(); // the old folder's tiles go away
-  for (const it of S.all) if (it.thumb) URL.revokeObjectURL(it.thumb);
-  for (const e of S.cache.values()) { e.dead = true; release(e.bmp); }
-  S.cache.clear();
-  release(S.bmp);
-  S.nav++; S.want = null; // pending decodes of the old folder must not show
-  ovGen++; S.ovBmp?.close(); S.ovBmp = null;
+  dropFolder();
   S.dir = dir; S.dirs = res.dirs; S.sizeFilter = '';
   watchDir();
   if (dir.handle) saveLast(dir);
@@ -85,6 +79,29 @@ async function pool(items, n, fn, cancelled, progress) {
   let i = 0;
   const worker = async () => { while (i < items.length && !cancelled()) { await fn(items[i++]); progress?.(); } };
   await Promise.all(Array.from({ length: n }, worker));
+}
+
+function dropFolder() { // free what the open folder holds: tiles, thumbnails, decoded images
+  io.disconnect(); // the old folder's tiles go away
+  for (const it of S.all) if (it.thumb) URL.revokeObjectURL(it.thumb);
+  for (const e of S.cache.values()) { e.dead = true; release(e.bmp); }
+  S.cache.clear();
+  release(S.bmp);
+  S.nav++; S.want = null; // pending decodes of the old folder must not show
+  ovGen++; S.ovBmp?.close(); S.ovBmp = null;
+}
+function closeFolder() { // Esc on the folder page: back to the landing, with [r] to come back (D59)
+  const dir = S.dir;
+  S.load++; dropFolder();
+  S.dir = null; S.dirs = []; S.all = []; S.sel = -1; S.idx = -1; S.item = null; S.bmp = null;
+  watchDir();
+  document.body.classList.remove('has-folder');
+  applyList(); renderSide(); updateStatus();
+  const b = $('#emptyLast');
+  b.hidden = !dir.handle; // a picked set of files can't be read again
+  b.querySelector('.m').textContent = dir.name;
+  b.classList.toggle('on', !b.hidden); $('#emptyDir').classList.toggle('on', b.hidden);
+  b.onclick = () => openDir(dir);
 }
 
 // ---------- the folder stays live: files added, removed or changed on disk show up (D42) ----------
@@ -882,7 +899,7 @@ const act = {
   up: () => (S.viewing ? act.zoomIn() : select(vertical(-1))),
   down: () => (S.viewing ? act.zoomOut() : select(vertical(1))),
   enter: () => (S.viewing ? toggleFullscreen() : openViewer(S.sel)),
-  escape: () => { if ($('#help').open) return; if (S.viewing) setViewing(false); },
+  escape: () => { if ($('#help').open) return; if (S.viewing) setViewing(false); else if (S.dir) closeFolder(); }, // one level back (D59)
   grid: () => (S.viewing ? setViewing(false) : openViewer(S.sel)),
   zoomIn: () => { if (S.bmp) { S.view = V.zoomAt(S.view, 1.25, ...center()); draw(true); } },
   zoomOut: () => { if (S.bmp) { S.view = V.zoomAt(S.view, 0.8, ...center()); draw(true); } },
@@ -927,7 +944,7 @@ const KEYS = [
   [['+', '='], 'zoomIn', 'Zoom in', 'v'], [['-'], 'zoomOut', 'Zoom out', 'v'],
   [['Ctrl+0'], 'fit', 'Fit to window', 'v'], [['Ctrl+1'], 'zoom100', 'Actual size (100 %)', 'v'],
   [['Ctrl+ArrowLeft', 'Ctrl+ArrowRight', 'Ctrl+ArrowUp', 'Ctrl+ArrowDown'], null, 'Pan', 'v'],
-  [['Enter'], 'enter', 'Open image / full screen'], [['Escape'], 'escape', 'Back to the grid'], [['T'], 'grid', 'Grid ↔ viewer'],
+  [['Enter'], 'enter', 'Open image / full screen'], [['Escape'], 'escape', 'Back: image → folder → start'], [['T'], 'grid', 'Grid ↔ viewer'],
   [['R'], 'rotCw', 'Rotate right', 'v'], [['Shift+R'], 'rotCcw', 'Rotate left', 'v'], [['Shift+F'], 'flip', 'Flip horizontally', 'v'],
   [['F'], 'fullscreen', 'Full screen'], [['M'], 'pin', 'Show toolbar and thumbnails', 'v'], [['I'], 'info', 'Details panel'],
   [['Shift+T'], 'strip', 'Thumbnail strip', 'v'], [['H'], 'quiet', 'Hide all the info (image only)', 'v'], [['Shift+H'], 'hist', 'Histogram'], [['Shift+I'], 'file', 'File info'], [['O'], 'overview', 'Zoom overview', 'v'],
