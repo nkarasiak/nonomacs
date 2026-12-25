@@ -137,6 +137,15 @@ try {
   await check2('the details button names its key', async () => {
     assert.match(await page.locator('#infoBtn').getAttribute('title'), /\(I\)/);
   });
+  await check2('the viewer bar as a terminal session (D58)', async () => {
+    assert.deepEqual(await page.evaluate(() => {
+      const b = document.querySelector('#bar'), cs = (q, w) => getComputedStyle(document.querySelector(q), w);
+      return [b.querySelectorAll('svg').length, [...b.querySelectorAll('.tools button, .pills > button')].map((x) => x.textContent.trim()),
+        cs('#toHome', '::before').content, cs('#zoomLabel').backgroundColor, cs('#caption', '::before').content];
+    }), [0, ['‹', '›', '−', await page.locator('#zoomLabel').textContent(), '+', 'fit', 'rotate', 'details', '?'], '"$ view "', 'rgb(245, 165, 36)', '"$ "'],
+      'bracket text commands, the zoom in amber, $ view and $ caption prompts');
+    assert.equal(await page.locator('#toHome').textContent(), await page.evaluate(() => `${window.nonomacs.S.dir?.name ?? 'images'}/`), 'the path leads back to the grid');
+  });
   await page.keyboard.press('Control+0');
   await page.keyboard.press('Shift+T'); // back to the default: no strip
   assert.deepEqual(fails2, [], 'review of the minimal UI');

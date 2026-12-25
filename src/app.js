@@ -852,6 +852,7 @@ function updateStatus() {
   if (!S.viewing) return;
   const text = it ? [it.name, `${S.list.indexOf(it) + 1} / ${S.list.length}`, S.bmp && `${S.bmp.width} × ${S.bmp.height}`].filter(Boolean).join('  ·  ') : '';
   $('#title').textContent = text;
+  $('#toHome').textContent = `${S.dir?.name ?? 'images'}/`; // $ view <folder>/<name>: back to the grid (D58)
   const cap = text && `${text}  ·  ${z}`;
   if (cap !== lastCap) { // a new image or zoom: name it for a moment (D30)
     lastCap = cap; $('#caption').textContent = cap;

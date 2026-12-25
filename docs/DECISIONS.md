@@ -664,3 +664,17 @@ A held key paints 61 images in 2 s.
   - no invented `~/`, because the browser does not reveal the real path.
 - **Phone:** rows 4 px apart, and the ⋯ menu opens to the right, so it stays on screen.
 - **Test:** the browser reports these prompts and brackets, and the brand logo is gone from the bar.
+
+**D58. The viewer bar as a terminal session (direction B).**
+
+- **Title:** `$ view <folder>/<name> · n / total · width × height`.
+  - The folder part is the old brand button (`#toHome`): clicking it goes back to the grid, so touch users still have a way back.
+  - Folder and name stay on one line, ending in an ellipsis when long.
+- **Commands:** the SVG icons are replaced by bracket text: `[‹] [›] [−] [38 %] [+] [fit] [rotate] [Keep zoom: same size ▾] [details] [?]`.
+  - The zoom level is in amber, and so is `[details]` while it is open.
+  - Titles, ARIA labels and keys are unchanged.
+- **Caption:** it starts with a `$ ` prompt, with no cursor.
+- **Not built:** B's permanent bottom status line. It would break "bars on purpose" (D40) and repeat the caption.
+- **Phone:** three rows. The keep-zoom menu stays hidden there, as before.
+- **Tests:** the bar has no SVG left, its commands read as above, the `$ view` and caption prompts are there, the zoom is amber, and the folder link names the folder.
+- **Update test:** the test now also copies `fonts/`. Without them the service worker could not install in the copy; the real deploy publishes the whole repository.

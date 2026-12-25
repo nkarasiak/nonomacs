@@ -100,6 +100,24 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 #homeBar .pop .field { flex-direction: column; align-items: stretch; gap: 6px; }
 .pop input[type=range] { width: 100%; }
 
+/* the viewer bar as a terminal session (D58): $ view <folder>/<name>, [bracket] text commands */
+#toHome { flex: none; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+#toHome::before { content: '$ view '; color: var(--accent); white-space: pre; }
+#toHome:hover { color: var(--text); text-decoration: underline; }
+#bar .path { display: flex; min-width: 0; align-items: baseline; } /* folder and name stay one line */
+#toHome + #title { color: var(--text); }
+#bar .tools { gap: 6px; }
+#bar :is(.tools button, .pills > button, .pill) { width: auto !important; height: auto; min-height: 0; padding: 2px !important; background: none !important; color: var(--text); font: inherit; font-size: 12.5px; }
+#bar :is(.tools button, .pills > button, .pill)::before { content: '['; color: #71717A; white-space: pre; }
+#bar :is(.tools button, .pills > button, .pill)::after { content: ']'; color: #71717A; white-space: pre; }
+#bar .pill.keep::after { content: ' ▾]'; }
+#bar .pill.keep { gap: 0; }
+#bar .pill select { appearance: none; field-sizing: content; font: inherit; color: inherit; padding: 0; }
+#bar :is(.tools button, .pills > button, .pill):hover, #bar .pills > button[aria-pressed="true"], #bar #zoomLabel { background: var(--accent) !important; color: #1B1B1F; }
+#bar :is(.tools button, .pills > button, .pill):hover::before, #bar :is(.tools button, .pills > button, .pill):hover::after, #bar .pills > button[aria-pressed="true"]::before, #bar .pills > button[aria-pressed="true"]::after, #bar #zoomLabel::before, #bar #zoomLabel::after { color: #1B1B1F; }
+#bar #zoomLabel { min-width: 8ch; justify-content: center; font-weight: 700; }
+#caption::before { content: '$ '; color: var(--accent); }
+
 /* the folder page as a terminal session (D57): $ ls path, [bracket] controls */
 #homeBar { background: var(--deep); border-bottom: 1px solid var(--line2); gap: 14px; min-height: 46px; padding: 6px 18px; }
 #folder::before { content: '$ ls '; color: var(--accent); white-space: pre; }
