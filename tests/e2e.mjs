@@ -42,14 +42,27 @@ try {
   assert.deepEqual([area.vw, area.vh], [area.w, area.h], 'image area = whole window');
   const shown = () => page.evaluate(() => { const on = (q) => { const e = document.querySelector(q); return e.checkVisibility() && getComputedStyle(e).opacity === '1'; }; return { top: on('#bar'), bottom: on('#strip') }; });
   const settleBars = () => page.waitForTimeout(400); // the fade is 180 ms
-  await page.waitForTimeout(2300); // the bars shown on opening fade
+  await page.keyboard.press('Escape'); await page.keyboard.press('Enter'); await settleBars();
+  assert.deepEqual(await shown(), { top: true, bottom: false }, 'on opening: the toolbar only, no thumbnails (D37)');
+  await page.waitForTimeout(2300); // it fades
   await page.mouse.move(700, 450); await page.mouse.move(720, 460); await settleBars();
   assert.deepEqual(await shown(), { top: false, bottom: false }, 'moving over the image shows nothing');
-  await page.mouse.move(700, 20); await settleBars();
-  assert.deepEqual(await shown(), { top: true, bottom: false }, 'cursor at the top: the toolbar');
-  await page.mouse.move(700, 880); await settleBars();
-  assert.deepEqual(await shown(), { top: false, bottom: true }, 'cursor at the bottom: the strip');
-  await page.mouse.move(400, 24); await page.click('[data-act="next"]'); await page.click('[data-act="prev"]');
+  await page.mouse.move(700, 30); await settleBars();
+  assert.deepEqual(await shown(), { top: false, bottom: false }, 'near the top, looking at the image: still nothing');
+  await page.mouse.move(700, 2); await page.waitForTimeout(60); await page.mouse.move(700, 120);
+  await settleBars();
+  assert.deepEqual(await shown(), { top: false, bottom: false }, 'passing through the edge (to the browser tabs): nothing');
+  await page.mouse.move(700, 2); await settleBars();
+  assert.deepEqual(await shown(), { top: true, bottom: false }, 'pushed against the top edge: the toolbar');
+  await page.mouse.move(700, 30); await settleBars();
+  assert.equal((await shown()).top, true, 'stays while the cursor is on it');
+  await page.mouse.move(700, 897); await settleBars();
+  assert.deepEqual(await shown(), { top: false, bottom: false }, 'bottom edge: no thumbnails by default');
+  await page.keyboard.press('Shift+T');
+  await page.mouse.move(700, 450); await page.mouse.move(700, 897); await settleBars();
+  assert.deepEqual(await shown(), { top: false, bottom: true }, 'Shift+T on: the strip comes from the bottom edge');
+  await page.keyboard.press('Shift+T');
+  await page.mouse.move(400, 2); await settleBars(); await page.mouse.move(400, 24); await page.click('[data-act="next"]'); await page.click('[data-act="prev"]');
   await page.selectOption('#keepZoom', 'same-size');
   await page.mouse.move(700, 450); await page.mouse.move(720, 460);
   await page.waitForTimeout(2600);
@@ -67,15 +80,16 @@ try {
   await page.waitForFunction(() => !!document.fullscreenElement);
   await page.mouse.move(600, 450); await settleBars();
   assert.deepEqual(await shown(), { top: false, bottom: false }, 'F: full screen, image only');
-  await page.mouse.move(600, 10); await settleBars();
+  await page.mouse.move(600, 2); await settleBars();
   assert.deepEqual(await shown(), { top: true, bottom: false }, 'F: the toolbar still comes from the edge (D31)');
   await page.keyboard.press('f');
   await page.waitForFunction(() => !document.fullscreenElement);
+  await page.keyboard.press('Shift+T'); // the strip on, for the checks below
   const fails2 = [];
   const check2 = async (name, fn) => { try { await fn(); } catch (e) { fails2.push(`${name}: ${e.message}`); } };
   await check2('a toolbar that wraps stays reachable', async () => {
     await page.setViewportSize({ width: 800, height: 900 });
-    await page.mouse.move(400, 10); await settleBars();
+    await page.mouse.move(400, 2); await settleBars();
     const h = await page.evaluate(() => document.querySelector('#bar').offsetHeight);
     await page.mouse.move(400, h - 6); await settleBars();
     assert.ok(h > 60, `bar wraps at 800 px (${h} px)`);
@@ -87,7 +101,7 @@ try {
   await check2('the overview stays put when the strip shows', async () => {
     await page.mouse.move(700, 450); await settleBars();
     const a = (await page.locator('#overview').boundingBox()).y;
-    await page.mouse.move(700, 880); await settleBars();
+    await page.mouse.move(700, 897); await settleBars();
     const b = (await page.locator('#overview').boundingBox()).y;
     assert.equal(a, b);
   });
@@ -115,6 +129,7 @@ try {
     assert.match(await page.locator('#infoBtn').getAttribute('title'), /\(I\)/);
   });
   await page.keyboard.press('Control+0');
+  await page.keyboard.press('Shift+T'); // back to the default: no strip
   assert.deepEqual(fails2, [], 'review of the minimal UI');
 
   step = 'double-click zooms to 100 % and back to fit, without full screen (D29)';
@@ -136,7 +151,7 @@ try {
   assert.equal((await cap()).on, false, 'fades');
   await page.keyboard.press('Equal'); await page.waitForTimeout(300);
   assert.equal((await cap()).on, true, 'a zoom change shows it too');
-  await page.mouse.move(700, 10); await page.waitForTimeout(400);
+  await page.mouse.move(700, 2); await page.waitForTimeout(400);
   assert.equal((await cap()).on, false, 'hidden while the toolbar (which shows the same) is up');
   await page.mouse.move(700, 450);
   await page.keyboard.press('Control+0'); await page.keyboard.press('ArrowLeft');
@@ -149,7 +164,7 @@ try {
   assert.equal(await vis('#overview'), true, 'overview before H');
   await page.keyboard.press('h'); await page.waitForTimeout(300);
   for (const q of ['#caption', '#overview', '#pixel']) assert.equal(await vis(q), false, `${q} hidden by H`);
-  await page.mouse.move(700, 10); await page.waitForTimeout(400);
+  await page.mouse.move(700, 2); await page.waitForTimeout(400);
   assert.equal(await vis('#bar'), false, 'no toolbar, even at the edge');
   await page.keyboard.press('i');
   assert.equal(await vis('#info'), false, 'no details drawer');
@@ -180,7 +195,7 @@ try {
   await page.keyboard.press('ArrowRight');
   await page.waitForFunction(() => window.nonomacs.S.item?.name === 'a2.jpg' && window.nonomacs.S.bmp);
   assert.deepEqual(await view(), zoomed, 'same view on a2.jpg');
-  assert.match(await page.locator('#toast').textContent(), /zoom and pan kept/i);
+  await page.waitForFunction(() => /zoom and pan kept/i.test(document.querySelector('#toast').textContent), null, { timeout: 3000 }); // set just after the paint
   assert.equal(await page.evaluate(() => document.querySelector('.thumb.cur')?.title), 'a2.jpg');
 
   step = 'next image has another size: back to fit';
@@ -600,6 +615,12 @@ try {
   await page.waitForTimeout(200);
   assert.ok((await page.evaluate(() => document.querySelector('#strip').scrollLeft)) > left0, 'the wheel scrolls the strip sideways');
   await page.keyboard.press('m');
+
+  step = 'a changed default reaches people who saved settings before (D37)';
+  await page.evaluate(() => localStorage.setItem('nonomacs.settings', JSON.stringify({ strip: true, smooth: true }))); // saved by an older version
+  await page.reload();
+  await page.waitForFunction(() => !!window.nonomacs);
+  assert.deepEqual(await page.evaluate(() => { const s = window.nonomacs.settings; return [s.strip, s.smooth]; }), [false, true], 'strip: new default; smooth: kept');
 
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });

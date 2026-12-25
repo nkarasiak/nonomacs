@@ -30,7 +30,7 @@ body.viewing #home, body.viewing #homeBar, body.viewing .home-only { display: no
 body:not(.has-folder) .needs-folder { display: none !important; }
 body.home.no-info, body.home:not(.has-folder) { --info: 0px; }
 body.home.no-info #info, body.home:not(.has-folder) #info { display: none; }
-body.no-strip #strip { display: none !important; }
+body.no-strip:not(.pinned) #strip { display: none !important; } /* off by default; M still shows it (D37) */
 body.viewing.quiet :is(#bar, #strip, #info, #caption, #overview, #pixel) { display: none !important; } /* H: image only, for this visit (D34) */
 body.no-hist #histBox, body.no-file #fileBox, body.no-exif #exifBox { display: none; }
 
@@ -162,12 +162,12 @@ body.viewing #bar, body.viewing #strip { position: fixed; left: 0; right: 0; z-i
 body.viewing #bar { top: 0; }
 body.viewing #strip { bottom: 0; }
 body.viewing:not(.chrome):not(.pinned):not(.show-top) #bar { opacity: 0; transform: translateY(-6px); pointer-events: none; }
-body.viewing:not(.chrome):not(.pinned):not(.show-bottom) #strip { opacity: 0; transform: translateY(6px); pointer-events: none; }
+body.viewing:not(.pinned):not(.show-bottom) #strip { opacity: 0; transform: translateY(6px); pointer-events: none; }
 body.viewing #info { position: fixed; top: 0; bottom: 0; right: 0; width: var(--info); z-index: 4; border: 0; background: #18181BF0; padding-top: 64px; padding-bottom: 108px; }
 body.viewing:not(.drawer-info) #info { display: none; }
 body.viewing.idle #stage { cursor: none; }
 #overview, #pixel { transition: bottom .18s, opacity .18s; }
-body.viewing:not(.no-strip) #overview, body.viewing:not(.no-strip) #pixel { bottom: 108px; } /* fixed above the strip: never moves away from the cursor */
+body.viewing:is(:not(.no-strip), .pinned) #overview, body.viewing:is(:not(.no-strip), .pinned) #pixel { bottom: 108px; } /* fixed above the strip: never moves away from the cursor */
 body.viewing.drawer-info #overview { right: calc(var(--info) + 16px); } /* beside the details drawer, not under it */
 body.viewing:not(.chrome):not(.pinned) #pixel { opacity: 0; } /* the pixel readout shows with the pinned bars (M) */
 

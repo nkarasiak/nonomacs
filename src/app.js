@@ -14,11 +14,18 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const DEFAULTS = {
   keepZoom: V.KEEP.SAME_SIZE, sync: false, smooth: false, checker: true, loop: true,
   sort: 'name', desc: false, group: true, tile: 160,
-  info: true, strip: true, overview: true, hist: true, file: true, exif: true,
+  info: true, strip: false, overview: true, hist: true, file: true, exif: true, // strip: off, M shows it (D37)
   dInfo: false, pin: false, // viewer: details drawer closed, bars not pinned: the image comes first (D25, D26)
 };
+// A default that changes must reach people who saved settings before: values saved before version v are dropped.
+const CHANGED = { 2: ['strip'] }; // v2: D37
 const settings = { ...DEFAULTS };
-try { Object.assign(settings, JSON.parse(localStorage.getItem('nonomacs.settings') || '{}')); } catch { /* bad JSON: keep defaults */ }
+try {
+  const saved = JSON.parse(localStorage.getItem('nonomacs.settings') || '{}');
+  for (const [v, keys] of Object.entries(CHANGED)) if ((saved.v || 1) < +v) for (const k of keys) delete saved[k];
+  Object.assign(settings, saved);
+} catch { /* bad JSON: keep defaults */ }
+settings.v = Math.max(...Object.keys(CHANGED).map(Number));
 if (!Object.values(V.KEEP).includes(settings.keepZoom)) settings.keepZoom = DEFAULTS.keepZoom;
 const save = () => { try { localStorage.setItem('nonomacs.settings', JSON.stringify(settings)); } catch { /* storage full or blocked */ } };
 
@@ -689,16 +696,23 @@ function sleep() {
 }
 function toggleChrome() { if (document.body.classList.contains('chrome')) { clearTimeout(idleTimer); sleep(); } else wake(); }
 // the mouse brings a bar only at its edge; over the image it shows nothing (D26)
-const EDGE = 24; // px beyond the bar itself: the toolbar wraps on narrow windows, so measure it
-let cursorTimer = 0;
+// A hidden bar needs the cursor pushed against its edge and held there (D37), so looking at the top or
+// bottom of a photo, or crossing to the browser's tabs, shows nothing. A shown bar stays while the cursor is on it.
+const EDGE = 24, TOUCH = 6, DWELL = 150; // px beyond the bar (it wraps on narrow windows) / edge zone / ms held
+let cursorTimer = 0, dwellTimer = 0;
 addEventListener('pointermove', (e) => {
   if (!S.viewing || e.pointerType !== 'mouse' || pointers.size) return; // not while panning
-  const b = document.body.classList;
-  b.toggle('show-top', e.clientY < $('#bar').offsetHeight + EDGE); b.toggle('show-bottom', e.clientY > innerHeight - $('#strip').offsetHeight - EDGE);
+  const b = document.body.classList, y = e.clientY;
+  if (y >= $('#bar').offsetHeight + EDGE) b.remove('show-top');
+  if (y <= innerHeight - $('#strip').offsetHeight - EDGE) b.remove('show-bottom');
+  const edge = y <= TOUCH ? 'show-top' : settings.strip && y >= innerHeight - 1 - TOUCH ? 'show-bottom' : '';
+  clearTimeout(dwellTimer);
+  if (edge && !b.contains(edge)) dwellTimer = setTimeout(() => b.add(edge), DWELL);
   b.remove('idle'); clearTimeout(cursorTimer); cursorTimer = setTimeout(() => { if (!pointers.size) b.add('idle'); }, 1800); // never during a drag
 });
-document.addEventListener('mouseout', (e) => { if (!e.relatedTarget) document.body.classList.remove('show-top', 'show-bottom'); }); // left the window
-$('#bar').addEventListener('focusin', wake); $('#strip').addEventListener('focusin', wake); // Tab must not land on hidden controls
+document.addEventListener('mouseout', (e) => { if (!e.relatedTarget) { clearTimeout(dwellTimer); document.body.classList.remove('show-top', 'show-bottom'); } }); // left the window
+$('#bar').addEventListener('focusin', wake); $('#strip').addEventListener('focusin', () => document.body.classList.add('show-bottom'));
+$('#strip').addEventListener('focusout', (e) => { if (!e.currentTarget.contains(e.relatedTarget) && !e.currentTarget.matches(':hover')) document.body.classList.remove('show-bottom'); }); // Tab must not land on hidden controls
 stage.addEventListener('pointerdown', (e) => { tap = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; });
 stage.addEventListener('pointerup', (e) => { // touch has no hover: a tap shows or hides the controls
   if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 8 && performance.now() - tap.t < 300) toggleChrome();

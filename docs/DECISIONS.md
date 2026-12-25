@@ -369,3 +369,22 @@ A held key paints 61 images in 2 s.
   - **B · image wall:** icons only. Size, group, names, details and thumbnail size all sit in ⋯. No details panel by default (I opens a drawer). Sticky date header, bigger photos.
   - **C · timeline:** A, plus a month rail on the right to jump through a big folder, and smaller tiles.
 - Waiting for the user's choice before building.
+
+**D37. Bars only on purpose; no thumbnails by default (user: "the thumbnail at bottom must not be shown by default", "I don't know how to deal when a user wants to put its cursor at top or bottom but not have the menu/thumbnails").**
+
+- **Opening an image:** only the toolbar shows (name, n / total, ‹ ›, zoom, keep zoom…), then it fades after about 2 s.
+- **The strip is off by default.** Shift+T turns it on, and then it comes from the bottom edge. M shows both bars either way.
+- **Revealing a bar is now deliberate:** the cursor must be pushed against the edge (the last 6 px) and held there for 150 ms, as with the macOS menu bar in full screen.
+  - Looking at the top or bottom of a photo shows nothing.
+  - Crossing the edge on the way to the browser's tabs shows nothing.
+  - A shown bar stays while the cursor is on it, plus 24 px.
+- **Settings versions:** settings are saved whole, so a changed default would never reach anyone who saved before. `CHANGED = { 2: ['strip'] }` now drops values saved before the version that changed them. Other saved values are kept.
+- **Tests,** written first:
+  - the toolbar only on opening;
+  - nothing near the top;
+  - nothing when passing through the edge;
+  - the toolbar when held at the edge, and it stays while the cursor is on it;
+  - no strip at the bottom by default, and the strip after Shift+T;
+  - an older saved `strip: true` gives way while `smooth` is kept.
+- A keep-zoom toast check was flaky: it read the toast before the deferred call that sets it. It now waits.
+- **Limit:** a tap on a touch screen shows the toolbar only. The strip on touch needs M, which a touch screen doesn't have.
