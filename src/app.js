@@ -308,14 +308,14 @@ function renderSide() { // the folder crumb (parent, subfolders) and the size me
   const f = $('#folder');
   f.replaceChildren();
   if (S.dir) {
-    if (S.dir.parent) { const up = el('button', '', `${S.dir.parent.name} /`); up.title = 'Parent folder'; up.onclick = () => openDir(S.dir.parent); f.append(up); }
+    if (S.dir.parent) { const up = el('button', '', `${S.dir.parent.name}/`); up.title = 'Parent folder'; up.onclick = () => openDir(S.dir.parent); f.append(up); }
     if (S.dirs.length) { // the folder's name is a menu of its subfolders
       const sel = el('select', 'mono'); sel.setAttribute('aria-label', 'Subfolders');
       sel.append(new Option(S.dir.name, ''), ...S.dirs.map((d, i) => new Option(`${d.name}/`, String(i))));
       sel.onchange = () => { if (sel.value) openDir(S.dirs[+sel.value]); };
       f.append(sel);
     } else f.append(el('span', 'mono', S.dir.name));
-    f.append(el('span', 'n', String(S.all.length)));
+    f.append(el('span', 'n', `# ${S.all.length} ${S.all.length === 1 ? 'image' : 'images'}`));
   }
   const opts = [['', `All sizes · ${S.all.length}`], ...groupBySize(S.all).map(([k, n]) => [k, `${k} · ${n}`])];
   const sizes = $('#sizeSel'), sig = opts.map((o) => o[1]).join('|');

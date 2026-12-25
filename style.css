@@ -100,6 +100,40 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 #homeBar .pop .field { flex-direction: column; align-items: stretch; gap: 6px; }
 .pop input[type=range] { width: 100%; }
 
+/* the folder page as a terminal session (D57): $ ls path, [bracket] controls */
+#homeBar { background: var(--deep); border-bottom: 1px solid var(--line2); gap: 14px; min-height: 46px; padding: 6px 18px; }
+#folder::before { content: '$ ls '; color: var(--accent); white-space: pre; }
+.crumb { gap: 0; font-weight: 700; color: var(--text); }
+.crumb button { padding: 2px 0; color: var(--muted); font-weight: 400; }
+.crumb select { font-weight: 700; padding: 2px 0; }
+.crumb .n { color: #8B8B95; font-weight: 400; margin-left: 12px; }
+#homeBar > .field, #homeBar details.menu > summary, #homeBar > .btn { background: none; border: 0; min-height: 0; width: auto; padding: 2px; color: var(--text); gap: 0; align-items: center; }
+#homeBar > .field::before, #homeBar details.menu > summary::before, #homeBar > .btn::before { content: '['; color: #71717A; white-space: pre; }
+#homeBar > .field::after, #homeBar details.menu > summary::after, #homeBar > .btn::after { content: ']'; color: #71717A; white-space: pre; }
+#homeBar #openMenu > summary::after { content: ' ▾]'; font-size: inherit; margin: 0; color: #71717A; }
+#homeBar label:has(#sort)::before { content: '[sort: '; }
+#homeBar label:has(#filter)::before { content: '[filter: '; }
+#homeBar > .field input[type=search], #homeBar > .field select { background: none; border: 0; padding: 0; min-height: 0; width: auto; color: var(--text); }
+#homeBar input[type=search] { width: auto; field-sizing: content; min-width: 14ch; }
+#homeBar > .field select { appearance: none; field-sizing: content; cursor: pointer; } /* sized to the chosen option; ▾ comes from the bracket */
+#homeBar > .field:has(select)::after { content: ' ▾]'; }
+#homeBar > .field select option { background: var(--bg); color: var(--text); }
+:is(#homeBar > .field, #homeBar > details.menu > summary):hover, #homeBar > .btn:hover, #homeBar details.menu[open] > summary { background: var(--accent); color: #1B1B1F; border: 0; }
+:is(#homeBar > .field, #homeBar > details.menu > summary):hover :is(input, select), :is(#homeBar > .field, #homeBar > details.menu > summary, #homeBar > .btn):hover::before, :is(#homeBar > .field, #homeBar > details.menu > summary, #homeBar > .btn):hover::after, #homeBar details.menu[open] > summary::after, #homeBar details.menu[open] > summary::before { color: #1B1B1F; }
+#grid h3::before { content: '# '; color: var(--accent); }
+#grid h3 span::before { content: '· '; }
+.tile.sel img { box-shadow: 0 0 18px #F5A52444; }
+.tile.sel span { right: auto; background: var(--accent); color: #1B1B1F; font-weight: 700; padding: 2px 8px; }
+#info { font-size: 12.5px; line-height: 1.6; }
+#infoName { font-size: 12.5px; font-weight: 400; }
+#infoName::before { content: '$ exiftool '; color: var(--accent); }
+#info h2 { text-transform: lowercase; letter-spacing: 0; font-size: 12.5px; font-weight: 400; color: var(--text); }
+#info h2::before { content: '$ '; color: var(--accent); }
+#info dl { grid-template-columns: 104px minmax(0, 1fr); row-gap: 2px; }
+#info dt { display: flex; justify-content: space-between; } #info dt:not(:empty)::after { content: ':'; padding-right: 4px; }
+#openViewer { display: flex; justify-content: space-between; text-align: left; }
+#openViewer::after { content: 'Enter'; font-weight: 400; }
+
 /* home grid (mockup C): justified rows, each photo at its own proportions (D26) */
 #home { overflow: auto; padding: 4px 16px 16px; min-width: 0; }
 #grid section { margin-bottom: 18px; }
@@ -112,7 +146,6 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 .tile span { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 6px; background: linear-gradient(#0000, #000A); font: 11px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity .12s; pointer-events: none; }
 .tile:hover span, .tile.sel span, .tile:focus-visible span { opacity: 1; } /* names only on hover or selection */
 .tile.sel img { outline-color: var(--accent); }
-.tile.sel span { color: var(--accent-text); }
 /* landing: a terminal session (D55) */
 #empty { height: 100%; overflow: auto; padding: 56px 72px; font-size: 13.5px; line-height: 1.7; }
 body.has-folder #empty { display: none; }
@@ -126,7 +159,7 @@ body:not(.has-folder) #homeBar { display: none; } /* the landing's own commands 
 .cmds .m { margin-left: auto; color: var(--muted); }
 .cmds button:hover, .cmds button.on { background: var(--accent); color: #1B1B1F; font-weight: 700; }
 .cmds button:hover :is(.hot, .m), .cmds button.on :is(.hot, .m) { color: inherit; }
-@media (max-width: 900px) { #empty { padding: 32px 20px; } #empty .art { font-size: 11px; } }
+@media (max-width: 900px) { #empty { padding: 32px 20px; } #empty .art { font-size: 11px; } #homeBar { row-gap: 4px; } #viewMenu .pop { right: auto; left: 0; } }
 
 /* inspector / right dock */
 #info { background: var(--panel); border-left: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }

@@ -694,6 +694,10 @@ try {
     await p2.waitForFunction(() => window.nonomacs.S.list.length === 4 && window.nonomacs.S.all.every((x) => x.width));
     await p2.waitForTimeout(500); // the size menu follows the header reads
     const order = await p2.evaluate(() => window.nonomacs.S.list.map((x) => x.name).join(','));
+    assert.deepEqual(await p2.evaluate(() => {
+      const pc = (q, w = '::before') => getComputedStyle(document.querySelector(q), w).content;
+      return [pc('#folder'), document.querySelector('#folder .n').textContent, pc('#grid h3'), pc('label:has(#sort)'), pc('#infoName'), pc('#openViewer', '::after'), document.querySelector('#homeBar .brand')?.checkVisibility() ?? false];
+    }), ['"$ ls "', '# 4 images', '"# "', '"[sort: "', '"$ exiftool "', '"Enter"', false], 'the folder page as a terminal session (D57)');
     assert.equal(order, 'new.jpg,new2.jpg,mid.jpg,old.jpg', 'newest first by default');
     assert.equal(await p2.locator('#sort').inputValue(), 'date-desc');
     assert.equal(await p2.locator('#group').isChecked(), false, 'not grouped by size');

@@ -647,3 +647,20 @@ A held key paints 61 images in 2 s.
 
 - All 27 `border-radius` rules are removed. A global `*, *::before, *::after { border-radius: 0 }` also squares the browser's own controls: buttons, selects, fields, the dialog, pills, tiles, thumbnails, toasts, prompts and key caps.
 - **Test:** no element in the page has a non-zero border radius, checked with the dialog open. It failed on the old code (27 radii).
+
+**D57. The folder page as a terminal session (direction B).**
+
+- **Top bar:** the deep background with a bottom rule, then the crumb as `$ ls <parent>/<folder>` (folder in bold) and `# N images`. The small brand logo is removed.
+- **Controls:** the filter, sort, size, ⋯, Open and ? are bracket commands: `[filter: type to search]`, `[sort: Newest first ▾]`, `[All sizes · 14 ▾]`, `[⋯]`, `[Open ▾]`, `[?]`.
+  - On hover, or when open, they turn amber.
+  - The selects are still native, sized to their choice (`field-sizing: content`), so keyboard, phone pickers and tests keep working.
+  - The fields inside the ⋯ menu have no brackets.
+- **Date headers:** `# Today · 14 images`. The `#` and `·` come from CSS, so the header text is unchanged.
+- **The selected tile:** a soft amber glow, with its name in amber reverse video.
+- **Details panel:** `$ exiftool <name>`, then `$ histogram`, `$ file` and `$ exif`, with `Key : value` rows. The button reads `Open in viewer … Enter`.
+- **Kept as they were:**
+  - the RGB histogram (B's block histogram would lose the channels);
+  - the parent button;
+  - no invented `~/`, because the browser does not reveal the real path.
+- **Phone:** rows 4 px apart, and the ⋯ menu opens to the right, so it stays on screen.
+- **Test:** the browser reports these prompts and brackets, and the brand logo is gone from the bar.
