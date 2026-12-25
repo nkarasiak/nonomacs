@@ -626,3 +626,19 @@ A held key paints 61 images in 2 s.
   - the browser uses Plex for the page and the About text, but not for the wordmark;
   - nothing on the page animates forever;
   - the font loads offline.
+
+**D55. The landing as a terminal session (direction B, D51).**
+
+- **The screen:** the pixel wordmark, then:
+  - `$ nonomacs` with the two-line pitch;
+  - `$ nonomacs --start` with the commands `[r] Reopen last folder <name>` (when D50 offers it), `[o] Open a folder…`, `[i] Open images…`, `[?] Shortcuts`;
+  - `#` comment lines for drop and paste.
+- The first command is in amber reverse video.
+- **Keys:** the bracketed letters work on the landing only, where no folder is open (I keeps its meaning elsewhere). Clicks work too.
+- **No top bar on the landing:** its commands do what the Open menu did.
+- On a phone, the wordmark shrinks to 11 px.
+- **Tests:**
+  - the commands listed;
+  - no top bar;
+  - O opens the folder picker and ? the help;
+  - in the reopen step, R reopens, with the command highlighted.

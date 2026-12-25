@@ -216,8 +216,8 @@ async function reopenLast() {
   if (perm !== 'prompt') return;
   try { await dirOf(last.root, [...last.path, '']); } catch (e) { if (e.name === 'NotFoundError') return; } // may need the permission to look
   const b = $('#emptyLast');
-  b.textContent = `Reopen “${last.path.at(-1) || last.root.name}”`;
-  b.hidden = false; $('#emptyDir').classList.replace('primary', 'ghost');
+  b.querySelector('.m').textContent = last.path.at(-1) || last.root.name;
+  b.hidden = false; b.classList.add('on'); $('#emptyDir').classList.remove('on');
   b.onclick = async () => { if ((await last.root.requestPermission({ mode: 'read' })) === 'granted') open(); };
 }
 async function dirOf(root, path) { // the folder holding root/path, with its parents so that ↑ works
@@ -947,6 +947,10 @@ function combo(e) {
 addEventListener('keydown', (e) => {
   const t = e.target;
   if ($('#help').open) return; // the dialog handles its own keys
+  if (!S.dir && !S.viewing && !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)) { // the landing's [r] [o] [i] (D55)
+    const b = { r: '#emptyLast', o: '#emptyDir', i: '#emptyFiles' }[e.key];
+    if (b && !$(b).hidden) { e.preventDefault(); $(b).click(); return; }
+  }
   if (t.matches?.('input[type=search], input[type=range], select, textarea')) { // fields that use the keys themselves
     if (e.key === 'Escape' || (e.key === 'Enter' && t.id === 'filter')) t.blur();
     return;

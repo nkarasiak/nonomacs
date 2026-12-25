@@ -673,6 +673,16 @@ try {
     p2.on('pageerror', (e) => errors.push(`pageerror (folder page): ${e.message}`));
     await p2.goto(`http://127.0.0.1:${PORT}/`);
     await p2.waitForFunction(() => !!window.nonomacs);
+    // the landing as a terminal session (D55): its commands work by click or by their key
+    assert.deepEqual(await p2.locator('#empty .cmds button:visible').allTextContents(), ['[o] Open a folder…', '[i] Open images…', '[?] Shortcuts'], 'landing commands');
+    assert.equal(await p2.locator('#homeBar').isVisible(), false, 'no top bar on the landing');
+    await p2.evaluate(() => { window.showDirectoryPicker = async () => { window.__picked = true; throw new DOMException('cancelled', 'AbortError'); }; });
+    await p2.keyboard.press('o');
+    await p2.waitForFunction(() => window.__picked);
+    await p2.keyboard.press('?');
+    assert.equal(await p2.locator('#help').isVisible(), true, '? opens the help');
+    await p2.keyboard.press('Escape');
+    if (shots) await p2.screenshot({ path: `${shots}/14-landing.png` });
     await p2.evaluate(async () => {
       const day = 864e5, now = Date.now();
       const mk = async (name, w, h, age) => { const c = new OffscreenCanvas(w, h); c.getContext('2d').fillRect(0, 0, 9, 9); return new File([await c.convertToBlob({ type: 'image/jpeg' })], name, { type: 'image/jpeg', lastModified: now - age }); };
@@ -746,7 +756,7 @@ try {
     const kick = () => (mode !== 'observer' ? p3.evaluate(() => dispatchEvent(new Event('focus'))) : null);
     const until = async (fn, arg) => { await kick(); await p3.waitForFunction(fn, arg, { timeout: 8000 }); };
     const names3 = () => p3.evaluate(() => window.nonomacs.S.all.map((x) => x.name).sort().join(','));
-    await p3.click('#openMenu > summary'); await p3.click('#openDir');
+    await p3.click('#emptyDir'); // the landing's [o] (D55)
     await p3.waitForFunction(() => window.nonomacs.S.all.length === 2 && window.nonomacs.S.all.every((x) => x.width));
     await p3.evaluate(() => { window.__a = window.nonomacs.S.all.find((x) => x.name === 'a.jpg'); });
 
@@ -815,7 +825,7 @@ try {
       for (const [d, n] of [[root, 'r.jpg'], [trip, 't1.jpg'], [trip, 't2.jpg']]) { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(jpg); await w.close(); }
       window.showDirectoryPicker = async () => root;
     });
-    await pR.click('#openMenu > summary'); await pR.click('#openDir');
+    await pR.click('#emptyDir'); // the landing's [o] (D55)
     await pR.waitForFunction(() => window.nonomacs.S.dir?.name === 'photos' && window.nonomacs.S.dirs.length === 1);
     await pR.selectOption('#folder select', { label: 'trip/' });
     await pR.waitForFunction(() => window.nonomacs.S.dir?.name === 'trip' && window.nonomacs.S.list.length === 2);
@@ -829,9 +839,10 @@ try {
     await pR.evaluate(() => { sessionStorage.ask = '1'; });
     await pR.reload(); await pR.waitForFunction(() => !!window.nonomacs);
     await pR.waitForSelector('#emptyLast:not([hidden])', { timeout: 5000 });
-    assert.equal(await pR.locator('#emptyLast').textContent(), 'Reopen “trip”', 'asked again: one click reopens it');
+    assert.deepEqual(await pR.evaluate(() => { const b = document.querySelector('#emptyLast'); return [b.querySelector('.m').textContent, b.classList.contains('on'), document.querySelector('#emptyDir').classList.contains('on')]; }),
+      ['trip', true, false], 'asked again: [r] Reopen last folder, highlighted');
     assert.equal(await pR.evaluate(() => window.nonomacs.S.dir), null, 'nothing opened before the click');
-    await pR.click('#emptyLast');
+    await pR.keyboard.press('r'); // its key, like a click
     await pR.waitForFunction(() => window.__asked && window.nonomacs.S.dir?.name === 'trip' && window.nonomacs.S.list.length === 2);
 
     await pR.evaluate(async () => { delete sessionStorage.ask; await (await (await navigator.storage.getDirectory()).getDirectoryHandle('photos')).removeEntry('trip', { recursive: true }); });

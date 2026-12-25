@@ -68,18 +68,22 @@
 </header>
 
 <main id="home" aria-label="Images">
-  <div id="empty">
-    <div class="empty-card">
-      <div class="brand big"><span class="logo" aria-hidden="true"></span>nonomacs</div>
-      <p>A fast image viewer that runs in your browser.<br>Your files stay on your device: nothing is uploaded.</p>
-      <div class="row center">
-        <button id="emptyLast" class="btn primary" hidden></button>
-        <button id="emptyDir" class="btn primary">Open a folder</button>
-        <button id="emptyFiles" class="btn ghost">Open images</button>
-      </div>
-      <p class="muted">Images of the same size keep zoom and pan when you step through them.</p>
-      <p class="muted">or drop a folder or images anywhere · paste an image with Ctrl+V · press ? for shortcuts</p>
+  <div id="empty" class="term"><!-- the landing as a terminal session (D55) -->
+    <pre class="art" aria-label="nonomacs">▄▄▄   ▄▄  ▄▄▄   ▄▄  ▄▄▄▄   ▄▄▄  ▄▄▄  ▄▄▄
+█  █ █  █ █  █ █  █ █ █ █  ▄▄█ █    ▀▄▄ 
+█  █ ▀▄▄▀ █  █ ▀▄▄▀ █ █ █ ▀▄▄█ ▀▄▄▄ ▄▄▄▀</pre>
+    <div><span class="pr">$</span> nonomacs</div>
+    <div class="out">A fast image viewer that runs in your browser.</div>
+    <div class="out">Your files stay on your device: nothing is uploaded.</div>
+    <div class="gap"><span class="pr">$</span> nonomacs --start</div>
+    <div class="cmds">
+      <button id="emptyLast" hidden><span class="hot">[r]</span> Reopen last folder <span class="m"></span></button>
+      <button id="emptyDir" class="on"><span class="hot">[o]</span> Open a folder…</button>
+      <button id="emptyFiles"><span class="hot">[i]</span> Open images…</button>
+      <button data-act="help"><span class="hot">[?]</span> Shortcuts</button>
     </div>
+    <div class="gap cm"># or drop a folder or images anywhere · Ctrl+V pastes an image</div>
+    <div class="cm"># images of the same size keep zoom and pan when you step through them</div>
   </div>
   <div id="grid"></div>
 </main>

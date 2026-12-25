@@ -40,9 +40,7 @@ body.viewing.quiet :is(#bar, #strip, #info, #caption, #overview) { display: none
 body.no-hist #histBox, body.no-file #fileBox, body.no-exif #exifBox { display: none; }
 
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; background: none; border: 0; padding: 0; color: var(--text); }
-.brand.big { font-size: 28px; gap: 12px; justify-content: center; }
 .logo { width: 18px; height: 18px; border-radius: 5px; background: var(--accent); display: inline-block; flex: none; }
-.brand.big .logo { width: 30px; height: 30px; border-radius: 8px; }
 
 .btn { border: 1px solid var(--line2); background: var(--raise); border-radius: 7px; padding: 8px 12px; min-height: 36px; }
 .btn:hover { border-color: #52525B; }
@@ -114,11 +112,20 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 .tile:hover span, .tile.sel span, .tile:focus-visible span { opacity: 1; } /* names only on hover or selection */
 .tile.sel img { outline-color: var(--accent); }
 .tile.sel span { color: var(--accent-text); }
-#empty { display: grid; place-items: center; height: 100%; }
+/* landing: a terminal session (D55) */
+#empty { height: 100%; overflow: auto; padding: 56px 72px; font-size: 13.5px; line-height: 1.7; }
 body.has-folder #empty { display: none; }
-.empty-card { max-width: 520px; text-align: center; display: flex; flex-direction: column; gap: 18px; padding: 40px; border: 1px dashed var(--line2); border-radius: 16px; }
-.empty-card p { margin: 0; line-height: 1.6; color: #D4D4D8; }
-.empty-card p.muted { color: var(--muted); }
+body:not(.has-folder) #homeBar { display: none; } /* the landing's own commands open things */
+#empty .art { font-size: 34px; margin: 0 0 26px; }
+.term .gap { margin-top: 18px; }
+.cm { color: #8B8B95; }
+.cmds { margin: 6px 0 0 2ch; display: flex; flex-direction: column; gap: 2px; width: min(560px, 100%); }
+.cmds button { display: flex; gap: 14px; padding: 1px 8px; margin-left: -8px; border: 0; background: none; text-align: left; color: #D4D4D8; }
+.cmds .hot { color: var(--accent-text); }
+.cmds .m { margin-left: auto; color: var(--muted); }
+.cmds button:hover, .cmds button.on { background: var(--accent); color: #1B1B1F; font-weight: 700; }
+.cmds button:hover :is(.hot, .m), .cmds button.on :is(.hot, .m) { color: inherit; }
+@media (max-width: 900px) { #empty { padding: 32px 20px; } #empty .art { font-size: 11px; } }
 
 /* inspector / right dock */
 #info { background: var(--panel); border-left: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
