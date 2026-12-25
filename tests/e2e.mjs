@@ -46,6 +46,7 @@ try {
   const settleBars = () => page.waitForTimeout(400); // the fade is 180 ms
   await page.keyboard.press('Escape'); await page.keyboard.press('Enter'); await settleBars();
   assert.deepEqual(await shown(), { top: true, bottom: false }, 'on opening: the toolbar only, no thumbnails (D37)');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#pixel')).opacity), '0', 'on opening: no pixel colour readout (D40)');
   await page.waitForTimeout(2300); // it fades
   await page.mouse.move(700, 450); await page.mouse.move(720, 460); await settleBars();
   assert.deepEqual(await shown(), { top: false, bottom: false }, 'moving over the image shows nothing');
@@ -71,8 +72,15 @@ try {
   assert.deepEqual(await shown(), { top: false, bottom: false }, 'controls fade after a toolbar click');
   await page.keyboard.press('m'); await page.waitForTimeout(2300);
   assert.deepEqual(await shown(), { top: true, bottom: true }, 'M pins the toolbar and the strip');
+  const between = await page.evaluate(() => {
+    const b = document.querySelector('#bar').getBoundingClientRect(), t = document.querySelector('#strip').getBoundingClientRect(), c = document.querySelector('#stage').getBoundingClientRect();
+    return { top: Math.round(c.top - b.bottom), bottom: Math.round(t.top - c.bottom), vh: window.nonomacs.S.view.vh, want: Math.round(t.top - b.bottom) };
+  });
+  assert.deepEqual(between, { top: 0, bottom: 0, vh: between.want, want: between.want }, 'M: the image area sits between the bars (D40)');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#pixel')).opacity), '1', 'M: the pixel readout shows');
   await page.keyboard.press('m'); await settleBars();
   assert.deepEqual(await shown(), { top: false, bottom: false }, 'M again puts them away');
+  assert.deepEqual(await page.evaluate(() => [window.nonomacs.S.view.vw, window.nonomacs.S.view.vh]), [area.w, area.h], 'M off: the whole window again');
   await page.keyboard.press('i');
   assert.equal(await page.locator('#info').isVisible(), true, 'I opens the details drawer');
   assert.deepEqual(await page.evaluate(() => [window.nonomacs.S.view.vw, window.nonomacs.S.view.vh]), [area.w, area.h], 'the drawer does not resize the image');

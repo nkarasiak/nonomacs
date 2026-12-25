@@ -174,9 +174,13 @@ body.viewing #info { position: fixed; top: 0; bottom: 0; right: 0; width: var(--
 body.viewing:not(.drawer-info) #info { display: none; }
 body.viewing.idle #stage { cursor: none; }
 #overview, #pixel { transition: bottom .18s, opacity .18s; }
-body.viewing:is(:not(.no-strip), .pinned) #overview, body.viewing:is(:not(.no-strip), .pinned) #pixel { bottom: 108px; } /* fixed above the strip: never moves away from the cursor */
+body.viewing:not(.no-strip):not(.pinned) #overview, body.viewing:not(.no-strip):not(.pinned) #pixel { bottom: 108px; } /* fixed above the strip: never moves away from the cursor */
 body.viewing.drawer-info #overview { right: calc(var(--info) + 16px); } /* beside the details drawer, not under it */
-body.viewing:not(.chrome):not(.pinned) #pixel { opacity: 0; } /* the pixel readout shows with the pinned bars (M) */
+body.viewing:not(.pinned) #pixel { opacity: 0; } /* the pixel readout: only with M, not on opening (D40) */
+/* M: the bars take their own rows and the image sits between them, uncovered (D40) */
+body.viewing.pinned { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "bar" "main" "strip"; }
+body.viewing.pinned #bar { position: static; grid-area: bar; }
+body.viewing.pinned #strip { position: static; grid-area: strip; }
 
 @media (max-width: 900px) {
   /* phone: the top bar wraps; the details drawer narrows to the screen */

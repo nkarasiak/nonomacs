@@ -416,3 +416,17 @@ A held key paints 61 images in 2 s.
   - **C:** a half-block pixel wordmark in a terminal panel (`$ nonomacs --version`, `--about`, `--keys`). It shows 4 keys per group and folds the other 18.
 - The ASCII was checked in DejaVu Sans Mono only: JetBrains Mono isn't on this machine.
 - Waiting for the user's choice.
+
+**D40. With M, the image sits between the bars; the pixel readout only with M (user: "no need for the color pixel when opening the image. When M is activated (top and bottom bar), the canvas view must be between both").**
+
+- The pixel colour readout no longer shows on opening (it used to appear with the toolbar). It shows only while M is on.
+- With M on, the toolbar and strip take their own grid rows, so the image area is the space between them and no bar covers the photo. M off gives the image the whole window again. The ResizeObserver on the image area refits the canvas, and the zoom is kept as on any resize.
+- The overview and pixel readout sit 16 px from the image area's bottom when pinned, since the strip is no longer over it.
+- **Test:**
+  - no readout on opening;
+  - with M, the image area starts at the toolbar's bottom, ends at the strip's top, and the view height matches;
+  - the readout shows with M;
+  - M off: the whole window.
+
+  It failed on the old code.
+- The help mockup deploy (`3f6d255`) failed in GitHub's deploy step ("No artifacts named github-pages"), a GitHub-side fault; a re-run published it. Deploys are now checked after each push.
