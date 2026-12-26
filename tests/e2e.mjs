@@ -1415,6 +1415,14 @@ try {
     await p.context().close();
   }
 
+  step = 'thumbnails are made before they scroll into view (D107)';
+  {
+    const p = await tripPage(80); await openTrip(p); await p.waitForTimeout(1200);
+    const px = await p.evaluate(() => { const h = document.querySelector('#home').getBoundingClientRect().bottom; return Math.max(...window.nonomacs.S.all.filter((x) => x.thumb).map((x) => x.tile.getBoundingClientRect().top - h)); });
+    assert.ok(px > 100 && px <= 300, `ready up to ${px} px below the page's edge, not further`);
+    await p.context().close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

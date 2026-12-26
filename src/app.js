@@ -432,7 +432,8 @@ function renderSide() { // the folder crumb (parent, subfolders) and the size me
 }
 
 // ---------- grid (home, mockup C) ----------
-const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) queueThumb(e.target.item); }, { rootMargin: '300px' });
+const AHEAD = { rootMargin: '300px', scrollMargin: '300px' }; // scrollMargin: the page and the bar scroll by themselves, where rootMargin does nothing (D107)
+const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) queueThumb(e.target.item); }, AHEAD);
 
 function tile(it) {
   if (!it.tile) {
@@ -465,7 +466,7 @@ async function checkDirs(dirs, gone) {
 }
 const pictures = [];
 let pictureBusy = 0;
-const dirIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { dirIo.unobserve(e.target); const d = e.target.folder; d.seen = true; wantPicture(d); } }, { rootMargin: '300px' });
+const dirIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { dirIo.unobserve(e.target); const d = e.target.folder; d.seen = true; wantPicture(d); } }, AHEAD);
 function wantPicture(d) { if (d.seen && d.first && !d.drawn) { d.drawn = true; pictures.push(d); pumpDirs(); } }
 function pumpDirs() {
   while (pictureBusy < 4 && pictures.length) {
@@ -590,6 +591,7 @@ function vertical(d) {
 // the row height: grows with the window (160 px up to 2000 px wide), times the user's setting, where 160 = automatic (D84)
 const tilePx = () => Math.round(Math.min(300, Math.max(160, innerWidth * 0.08)) * settings.tile / 160);
 const thumbMax = () => (tilePx() * 2 * devicePixelRatio > 320 ? 640 : 320); // larger only where it shows: three times the memory
+const THUMBS = navigator.hardwareConcurrency >= 8 && navigator.deviceMemory >= 8 ? 6 : 3; // at once; each decodes a whole photo, about 100 MB (D107)
 const thumbQueue = [];
 let thumbBusy = 0;
 function queueThumb(it) {
@@ -598,7 +600,7 @@ function queueThumb(it) {
   it.thumbing = true; thumbQueue.push(it); pumpThumbs();
 }
 function pumpThumbs() {
-  while (thumbBusy < (S.viewing ? 1 : 3) && thumbQueue.length) { // the viewer's decodes come first
+  while (thumbBusy < (S.viewing ? 1 : THUMBS) && thumbQueue.length) { // the viewer's decodes come first
     const it = thumbQueue.shift();
     if (it.dead) continue; // folder changed
     thumbBusy++;
