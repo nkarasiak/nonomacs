@@ -1087,6 +1087,9 @@ try {
     assert.equal(await pD.locator('#grid > p').textContent(), 'No images directly in this folder.', 'only subfolders: said so');
     await pD.locator('.sub').click(); await pD.waitForFunction(() => window.nonomacs.S.dir.name === 'X' && document.querySelectorAll('.tile').length === 1);
     assert.equal(await pD.locator('.sub').count(), 0);
+    step = 'Esc in a subfolder goes up one folder, then to the start (D90)';
+    for (const up of ['Albums', 'Photos']) { await pD.keyboard.press('Escape'); await pD.waitForFunction((n) => window.nonomacs.S.dir?.name === n, up, { timeout: 3000 }); }
+    await pD.keyboard.press('Escape'); assert.equal(await pD.locator('#empty').isVisible(), true, 'from the top folder: the start page');
     await ctxD.close();
   }
 

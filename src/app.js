@@ -950,7 +950,7 @@ const act = {
   up: () => (S.viewing ? act.zoomIn() : select(vertical(-1))),
   down: () => (S.viewing ? act.zoomOut() : select(vertical(1))),
   enter: () => (S.viewing ? toggleFullscreen() : openViewer(S.sel)),
-  escape: () => { if ($('#help').open) return; if (S.viewing) setViewing(false); else if (S.dir) closeFolder(); }, // one level back (D59)
+  escape: () => { if ($('#help').open) return; if (S.viewing) setViewing(false); else if (S.dir?.parent) openDir(S.dir.parent); else if (S.dir) closeFolder(); }, // one level back (D59, D90)
   grid: () => (S.viewing ? setViewing(false) : openViewer(S.sel)),
   zoomIn: () => { if (!S.viewing) tileZoom(1.2); else if (S.bmp) { S.view = V.zoomAt(S.view, 1.25, ...center()); draw(true); } },
   zoomOut: () => { if (!S.viewing) tileZoom(1 / 1.2); else if (S.bmp) { S.view = V.zoomAt(S.view, 0.8, ...center()); draw(true); } },
@@ -996,7 +996,7 @@ const KEYS = [
   [['+', '='], 'zoomIn', 'Zoom in (grid: larger thumbnails)'], [['-'], 'zoomOut', 'Zoom out (grid: smaller thumbnails)'], [['0'], 'tileAuto', 'Automatic thumbnail size', 'h'],
   [['Ctrl+0'], 'fit', 'Fit to window', 'v'], [['Ctrl+1'], 'zoom100', 'Actual size (100 %)', 'v'],
   [['Ctrl+ArrowLeft', 'Ctrl+ArrowRight', 'Ctrl+ArrowUp', 'Ctrl+ArrowDown'], null, 'Pan', 'v'],
-  [['Enter'], 'enter', 'Open image / full screen'], [['Escape'], 'escape', 'Back: image → folder → start'], [['T'], 'grid', 'Grid ↔ viewer'],
+  [['Enter'], 'enter', 'Open image / full screen'], [['Escape'], 'escape', 'Back: image → folder → folder above → start'], [['T'], 'grid', 'Grid ↔ viewer'],
   [['R'], 'rotCw', 'Rotate right', 'v'], [['Shift+R'], 'rotCcw', 'Rotate left', 'v'], [['Shift+F'], 'flip', 'Flip horizontally', 'v'],
   [['F'], 'fullscreen', 'Full screen'], [['M'], 'pin', 'Keep the toolbar shown', 'v'], [['I'], 'info', 'Details panel'],
   [['Shift+T'], 'strip', 'Thumbnails: show / hide', 'v'], [['H'], 'quiet', 'Hide all the info (image only)', 'v'], [['Shift+H'], 'hist', 'Histogram'], [['Shift+I'], 'file', 'File info'], [['O'], 'overview', 'Zoom overview', 'v'],

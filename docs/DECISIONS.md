@@ -1002,3 +1002,7 @@ A held key paints 61 images in 2 s.
 - Cards can be reached with Tab and opened with Enter. When the folder changes on disk, known cards and the focus stay.
 - Limits: the arrow keys move through the images only; a card's count is not updated while the page is open.
 - **Tests:** unit (counts and first image in the three kinds of folder, no file opened, very deep and unreadable folders) and browser (failed on the old page).
+
+**D90. Esc in a subfolder goes up one folder.** Before, it closed the folder and went to the start page (D59). From the top folder it still does.
+
+- **Test (browser, failed on the old code):** two folders deep, Esc three times: parent, top folder, start page.
