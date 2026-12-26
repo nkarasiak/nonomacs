@@ -1134,6 +1134,18 @@ try {
     const got = await pC.evaluate(() => { const c = [...document.querySelectorAll('.sub canvas')]; return { sizes: c.map((x) => `${x.width}x${x.height}`), corners: c.map(window.__corners), want: window.__want }; });
     assert.deepEqual(got.corners, got.want, 'every orientation as the browser turns the photo');
     assert.deepEqual(got.sizes, [...Array(4).fill('160x107'), ...Array(4).fill('107x160'), '160x240'], 'from the preview, bars cut; a preview of another shape is not used');
+
+    step = 'the grid shows the camera\'s preview until the sharp thumbnail is ready (D94)';
+    await pC.evaluate(async () => {
+      const f = await window.__camera(6, 6000, 4000); window.__seen = {};
+      document.querySelector('#grid').addEventListener('load', (e) => { const n = e.target.closest('.tile')?.item.name; if (n && e.target.naturalWidth > 1) (window.__seen[n] ||= []).push(`${e.target.naturalWidth}x${e.target.naturalHeight}`); }, true);
+      await window.nonomacs.openFiles(Array.from({ length: 8 }, (_, i) => new File([f], `c${i}.jpg`, { type: 'image/jpeg', lastModified: Date.now() - i })));
+    });
+    if (await pC.evaluate(() => window.nonomacs.S.viewing)) await pC.keyboard.press('Escape');
+    await pC.waitForFunction(() => { const v = Object.values(window.__seen); return v.length === 8 && v.every((x) => x.at(-1).endsWith('x320')); }, null, { timeout: 20000 });
+    const seen = await pC.evaluate(() => Object.values(window.__seen).map((x) => x.join(' ')));
+    assert.ok(seen.filter((x) => /^107x160 21[34]x320$/.test(x)).length >= 5, `first the preview, then the sharp one: ${seen}`);
+    assert.ok(await pC.evaluate(() => window.nonomacs.S.all.every((x) => x.width === 4000 && x.height === 6000)), 'sizes as before');
     await ctxC.close();
   }
 

@@ -70,12 +70,13 @@ async function openDir(dir, focus) { // focus: the name of the image to show fir
 const toItem = (file) => ({ file, name: file.name, size: file.size, lastModified: file.lastModified, width: 0, height: 0, exif: {}, rot: 0, flip: false });
 
 const HEAD = 1 << 17; // enough for the size and the Exif of nearly every file
-async function loadMeta(it) {
+const loadMeta = (it) => (it.meta ||= readHead(it)); // once per file, whoever asks first
+async function readHead(it) {
   try {
     let m = readMeta(await it.file.slice(0, HEAD).arrayBuffer());
     if (m.needMore && it.file.size > HEAD) m = readMeta(await it.file.arrayBuffer());
     if (m.width && !it.width) Object.assign(it, { width: m.width, height: m.height });
-    it.exif = m.exif || {}; it.format = m.type;
+    it.exif = m.exif || {}; it.format = m.type; if (m.thumb) it.camera = m;
   } catch { /* unreadable header: the size comes from the decode */ }
 }
 
@@ -513,6 +514,7 @@ const thumbQueue = [];
 let thumbBusy = 0;
 function queueThumb(it) {
   if (!it || it.thumbing || it.thumbMax >= thumbMax()) return;
+  if (!it.thumb) quickThumb(it);
   it.thumbing = true; thumbQueue.push(it); pumpThumbs();
 }
 function pumpThumbs() {
@@ -522,6 +524,20 @@ function pumpThumbs() {
     thumbBusy++;
     makeThumb(it).finally(() => { thumbBusy--; pumpThumbs(); });
   }
+}
+function setThumb(it, blob, max) {
+  const old = it.thumb;
+  it.thumb = URL.createObjectURL(blob); it.thumbMax = max;
+  for (const node of [it.tile, it.thumbEl]) node?.querySelector('img')?.setAttribute('src', it.thumb);
+  if (old) URL.revokeObjectURL(old);
+  if (it === S.list[S.sel] && !S.viewing) renderInfo();
+}
+async function quickThumb(it) { // the camera's own small preview, at once, until the sharp thumbnail is ready (D94)
+  await loadMeta(it);
+  const c = it.camera && !it.thumb && await cameraPreview(it.file, it.camera).catch(() => null);
+  if (!c) return;
+  const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
+  if (!it.thumb && S.all.includes(it)) setThumb(it, blob, 160);
 }
 async function makeThumb(it) {
   const MAX = thumbMax();
@@ -536,11 +552,7 @@ async function makeThumb(it) {
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
     it.thumbBlob = await c.convertToBlob({ type: 'image/webp', quality: 0.8 });
     if (!S.all.includes(it)) return;
-    const old = it.thumb;
-    it.thumb = URL.createObjectURL(it.thumbBlob); it.thumbMax = MAX;
-    for (const node of [it.tile, it.thumbEl]) node?.querySelector('img')?.setAttribute('src', it.thumb);
-    if (old) URL.revokeObjectURL(old);
-    if (it === S.list[S.sel] && !S.viewing) renderInfo();
+    setThumb(it, it.thumbBlob, MAX);
   } catch { it.broken = true; it.thumbMax = Infinity; } finally {
     bmp?.close(); it.thumbing = false;
     if (S.all.includes(it)) queueThumb(it); // the tiles grew meanwhile: once more, sharper

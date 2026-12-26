@@ -1024,3 +1024,10 @@ A held key paints 61 images in 2 s.
 - Measured, 24 folders of 151 images with 24 MP photos: all pictures after 165 ms (3,111 before), all counts after 0.8 s (2.9 s before).
 - Limit: if an editor changed a photo but kept its old preview with the same shape, the card shows the old one.
 - **Tests:** unit (the preview in both byte orders, bad lengths, the 4-image limit) and browser (failed on the old page): the 8 orientations against the browser's own, the bars, a preview of another shape.
+
+**D94. The grid shows the camera's preview until the sharp thumbnail is ready (user: "an app that feels instant").**
+
+- When a tile comes into view, the preview of D93 shows first, then the sharp thumbnail replaces it. Images without a preview (screenshots, most PNG and web images) appear as before.
+- Measured with 24 MP photos: ten photos in the grid after 205 ms (1,057 before).
+- Each file's first bytes are now read once, whoever asks first.
+- **Test (browser, failed on the old page):** eight turned 24 MP photos: the preview, then the sharp thumbnail.
