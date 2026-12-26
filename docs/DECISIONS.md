@@ -840,3 +840,10 @@ A held key paints 61 images in 2 s.
   - all 11 pixels lie inside the safe circle;
   - each PNG is the size the manifest states.
 - **Limit:** an installed app shows the new icon once the browser updates it, which can take up to a day.
+
+**D73. Mockup: C on a 16 × 16 grid (user: "C was better, but it can be too difficult to read at 16x16").** `mockups/icon/` (C2)
+
+- The pixel picture is redrawn on a 16 × 16 grid, so that at 16 px each block is exactly one screen pixel and the tab icon is sharp.
+- Larger sizes use the same drawing with bigger blocks.
+- The round Android icon uses a copy scaled to 75 %, so that the sun stays inside the cut.
+- Waiting for the user's go to replace the D72 icon.
