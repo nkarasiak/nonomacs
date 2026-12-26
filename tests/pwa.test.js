@@ -40,6 +40,19 @@ test('manifest is valid and its icons exist', () => {
   for (const i of m.icons) assert.ok(exists(i.src), i.src);
 });
 
+test('the icon is the pixel n (D72): square, dark, inside the round cut, PNGs at their stated sizes', () => {
+  const svg = read('icons/icon.svg');
+  assert.ok(!/\brx=/.test(svg), 'square corners, like the rest of the app');
+  assert.match(svg, /<rect width="64" height="64" fill="#18181B"\/>/, 'the dark background fills the square, so any cut shows it');
+  const px = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"\/>/g)].map((r) => r.slice(1).map(Number));
+  assert.equal(px.length, 11, 'the wordmark n: 11 pixels');
+  for (const [x, y, w, h] of px) for (const [cx, cy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) assert.ok(Math.hypot(cx - 32, cy - 32) <= 0.4 * 64 + 1e-9, `pixel at ${x},${y} leaves the maskable safe circle`);
+  for (const i of JSON.parse(read('manifest.webmanifest')).icons.filter((i) => i.type === 'image/png')) {
+    const d = readFileSync(new URL(i.src, root));
+    assert.equal(`${d.readUInt32BE(16)}x${d.readUInt32BE(20)}`, i.sizes, i.src);
+  }
+});
+
 test('index.html only links to files that exist', () => {
   const html = read('index.html');
   for (const [, ref] of html.matchAll(/(?:href|src)="([^"#:]+)"/g)) assert.ok(exists(ref), ref);

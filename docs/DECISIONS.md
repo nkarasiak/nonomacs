@@ -827,4 +827,16 @@ A held key paints 61 images in 2 s.
   - **B · [n] key:** the n in the landing's key brackets;
   - **C · Pixel picture:** today's mountain and sun, in pixels.
 - Each is shown at 192, 64, 32 and 16 px, cut round as on Android, and in a light browser tab.
-- Waiting for the user's choice.
+- **Outcome:** the user chose A (D72).
+
+**D72. The app icon is the pixel n (user chose mockup A).**
+
+- `icons/icon.svg` is the wordmark's first letter in square amber pixels, on the app's dark background, which fills the whole square.
+- `icon-192.png` and `icon-512.png` are rendered from the SVG.
+- The corners are square, as in the rest of the app; launchers that round or circle icons cut only the dark background.
+- The n is drawn a little smaller than in the mockup (7 units a pixel instead of 8), so it fits inside the maskable safe circle (40 % of the width). At 8 units, its corners touched the edge.
+- **Test (unit, failed on the old icon):**
+  - the SVG has no rounded corners and has a full dark background;
+  - all 11 pixels lie inside the safe circle;
+  - each PNG is the size the manifest states.
+- **Limit:** an installed app shows the new icon once the browser updates it, which can take up to a day.
