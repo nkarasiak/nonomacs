@@ -911,3 +911,16 @@ A held key paints 61 images in 2 s.
 - Everywhere else, ? and Help › Shortcuts and about open it on About, as before.
 - The window no longer reopens on the tab last left open.
 - **Test (browser, failed on the old code):** on the landing, ? and a click on Shortcuts both show the Keys tab, with the search focused.
+
+**D81. Mockups: the Keys tab, and the folder page on large screens, three ways each (user: "suggest mock ups", "Always 3 alternatives").** `mockups/keys/`, `mockups/wide/`
+
+- **Keys tab:** today the list shows about five shortcuts.
+  - **A:** a smaller keyboard map (about nine shortcuts);
+  - **B:** a window that grows taller with the screen (about eighteen on a 900 px screen);
+  - **C:** the list first, with the map shown on request (about sixteen).
+- **Folder page at 2560 px:**
+  - **G1:** thumbnails that grow with the screen;
+  - **G2:** a grid capped at about 1840 px and centred;
+  - **G3:** today's thumbnails, with a details panel that grows into a large preview.
+- From now on, every mockup offers three alternatives.
+- Waiting for the user's choice.
