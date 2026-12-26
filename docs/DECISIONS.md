@@ -1098,3 +1098,7 @@ A held key paints 61 images in 2 s.
 - **Tests:** browser (failed on the old code): the page built once while 400 headers load, one date per month, one redraw a letter, no hidden thumbnails.
 
 **D106. A photo opens with its thumbnail at once, sharp when it is decoded.** Before, the screen stayed empty while a photo that was not decoded ahead was read. The enlarged thumbnail shows exactly where the photo will be, under the photo's name. Measured on 24 MP photos: something to see after about 55 ms, the sharp photo after 0.4 to 0.65 s as before. Stepping in the viewer is unchanged (D22): the current photo stays until the next is ready.
+
+**D107. Smaller gains.**
+
+- The app's files load together on the first visit: 350 ms instead of 387 on a slow line (60 ms a round trip). Nothing changes on later visits.
