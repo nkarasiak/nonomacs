@@ -976,4 +976,12 @@ A held key paints 61 images in 2 s.
   - **A, folder tiles:** a tile per subfolder, before the photos, with its first photos and its counts;
   - **B, one line:** the names and counts in a line above the photos, like ls;
   - **C, all together:** the photos of every subfolder in one page, under the name of their folder.
+- **Outcome:** closer to A; three variants of it in D88.
+
+**D88. Prototypes: three variants of the folder tiles (user: "more like A? but suggest 3 variants of A").** `mockups/subfolders/a.html`
+
+- With 14 sample subfolders and 24 photos, to show how far the folders push the photos down.
+  - **A1, small cards:** one photo, the name and the count, about 55 px high;
+  - **A2, in the grid:** folders are the first tiles of the photo grid, as tall as the photos, with a bar on top and the name always shown;
+  - **A3, one row:** the large tiles of A, one row at most; the last tile, "+ 9 more folders", shows the rest.
 - Waiting for the user's choice.

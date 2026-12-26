@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nonomacs: folder tiles, three variants</title>
+<link rel="stylesheet" href="../../style.css"><link rel="stylesheet" href="../folder-live/proto.css"><link rel="stylesheet" href="sub.css"></head>
+<body class="home has-folder">
+<header id="homeBar">
+  <div class="tabs" role="tablist" aria-label="Prototype">
+    <button role="tab" data-v="a1"><b>A1</b> Small cards</button><button role="tab" data-v="a2"><b>A2</b> In the grid</button><button role="tab" data-v="a3"><b>A3</b> One row</button>
+  </div>
+  <nav id="path" class="crumb" aria-label="Folder"></nav>
+  <span class="grow"></span>
+  <button id="own" class="box">Try your folder…</button><input id="dir" type="file" webkitdirectory multiple hidden>
+</header>
+<p id="hint" role="status"></p>
+<main id="home" aria-label="Images"><div id="grid"></div></main>
+<dialog id="view" aria-label="Image"><img id="full" alt=""><div id="cap"></div></dialog>
+<script type="module" src="sub.js"></script>
+</body></html>

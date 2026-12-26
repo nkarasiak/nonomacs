@@ -15,4 +15,14 @@ body.home { --info: 0px; --tile: clamp(160px, 8vw, 300px); }
 .ls1 small { color: var(--muted); font-size: 12px; margin-left: 7px; }
 /* C: every photo, a heading per folder */
 .vC #grid h3 { position: sticky; top: -4px; z-index: 2; margin: 0 0 4px; padding: 8px 0 6px; background: var(--bg); }
+/* A1: small cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.card { display: flex; align-items: center; } .card .cover { display: block; flex: none; width: 60px; height: 52px; aspect-ratio: auto; } .card p { min-width: 0; padding: 4px 10px; } .card small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A2: folders as tiles of the grid; a tab on top tells them from photos */
+.fold { padding: 0; } .fold .cover { aspect-ratio: var(--ar); border: 1px solid var(--line2); border-top: 5px solid #8A6420; }
+.fold .cover img { aspect-ratio: auto; outline: 0; } .fold p { position: absolute; left: 1px; right: 1px; bottom: 1px; display: flex; gap: 10px; justify-content: space-between; align-items: baseline; margin: 0; padding: 5px 9px; background: #0F0F11E6; }
+.fold b { color: var(--accent-text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fold small { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.fold:hover .cover, .fold:focus-visible .cover { border-color: var(--accent); }
+/* A3: one row, then "+ n" */
+.more { display: grid; place-content: center; text-align: center; background: var(--deep); min-height: 96px; } .more b { font-size: 22px; } #grid h3 .less { margin-left: 16px; }
 @media (max-width: 900px) { #homeBar { height: auto; flex-wrap: wrap; } }
