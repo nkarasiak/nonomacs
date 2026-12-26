@@ -1,7 +1,7 @@
 // nonomacs: the UI. Pure logic lives in view.js, meta.js, folder.js and histogram.js (tested); this file wires it to the page.
 import * as V from './view.js';
 import { readMeta, formatExif } from './meta.js';
-import { IMAGE_RE, dateLabel, sortItems, filterItems, sizeKey, groupBySize, peek, fromHandle, fromFileList, fromEntry, fromFiles } from './folder.js';
+import { IMAGE_RE, dateLabel, sortItems, filterItems, sizeKey, groupBySize, peek, fromHandle, fromFileList, fromEntry, fromFiles, openAll } from './folder.js';
 import { histogram, histogramPath } from './histogram.js';
 import { plan, bitmapBytes, budgetBytes } from './prefetch.js';
 import { VERSION, pretty } from './version.js';
@@ -31,7 +31,7 @@ const save = () => { try { localStorage.setItem('nonomacs.settings', JSON.string
 
 // ---------- state ----------
 const S = {
-  dir: null, dirs: [], all: [], list: [], sel: -1, idx: -1, viewing: false,
+  dir: null, dirs: [], reading: 0, all: [], list: [], sel: -1, idx: -1, viewing: false,
   sizeFilter: '', seed: (Math.random() * 1e9) | 0,
   view: V.create(1, 1), bmp: null, item: null, ovBmp: null,
   cache: new Map(), nav: 0, load: 0, step: 1, // step: direction of travel, for decoding ahead
@@ -41,20 +41,26 @@ const S = {
 // ---------- opening ----------
 async function openDir(dir, focus) { // focus: the name of the image to show first
   const token = ++S.load;
+  const gone = () => token !== S.load, half = S.reading && dir !== S.dir;
   let res;
-  try { res = await dir.list(); } catch (e) { toast(`Can't read this folder: ${e.message}`); return; }
-  if (token !== S.load) return;
-  const checked = checkDirs(res.dirs, () => token !== S.load);
-  if (res.dirs.length && !S.viewing && !focus) { // the folders are mostly known at once: a short wait, so the images don't move down
-    await Promise.race([checked, new Promise((r) => setTimeout(r, 120))]);
-    if (token !== S.load) return;
+  try { res = await (dir.scan || dir.list)(); } catch (e) {
+    toast(`Can't read this folder: ${e.message}`);
+    if (half && !gone()) openDir(S.dir); // the folder on screen was still being read: start it again
+    return;
   }
+  if (gone()) return;
+  const checked = checkDirs(res.dirs, gone), opening = dir.scan ? openAll(res.files, () => !gone()) : res.files;
+  // the folder page doesn't wait for a slow disk: after 120 ms the subfolders show, and the images follow (D95)
+  let files = S.viewing || focus ? await opening
+    : await Promise.race([Promise.all([opening, checked]).then((r) => r[0]), new Promise((r) => setTimeout(r, 120))]);
+  if (gone()) return;
   dropFolder();
   S.dir = dir; S.dirs = res.dirs; S.sizeFilter = '';
+  S.reading = files ? 0 : res.files.length;
   watchDir();
   if (dir.handle) saveLast(dir);
   $('#ask').hidden = true;
-  S.all = res.files.map(toItem);
+  S.all = (files || []).map(toItem);
   S.sel = S.all.length ? 0 : -1; S.idx = -1; S.item = null; S.bmp = null;
   document.body.classList.add('has-folder');
   applyList(); $('#home').scrollTop = 0;
@@ -62,6 +68,13 @@ async function openDir(dir, focus) { // focus: the name of the image to show fir
   if (at >= 0) S.sel = at;
   renderSide();
   if (S.viewing && S.list.length) show(Math.max(0, at)); else if (S.viewing) setViewing(false);
+  if (!files) {
+    files = await opening;
+    if (gone()) return;
+    S.reading = 0; S.all = files.map(toItem);
+    applyList(); renderSide();
+    if (again) { again = false; refreshDir(); } // it changed on disk meanwhile
+  }
   // header sizes for every file: grouping and the "same size" outline need them all (D13)
   await pool(S.all, 6, loadMeta, () => token !== S.load, () => scheduleList());
   if (token === S.load) scheduleList();
@@ -99,6 +112,7 @@ function dropFolder() { // free what the open folder holds: tiles, thumbnails, d
 function closeFolder() { // Esc on the folder page: back to the landing, with [r] to come back (D59)
   const dir = S.dir;
   S.load++; dropFolder();
+  S.reading = 0; again = false;
   S.dir = null; S.dirs = []; S.all = []; S.sel = -1; S.idx = -1; S.item = null; S.bmp = null;
   watchDir();
   document.body.classList.remove('has-folder');
@@ -131,7 +145,7 @@ setInterval(() => { if (!watcher && document.visibilityState === 'visible') refr
 
 async function refreshDir() {
   if (!S.dir?.handle) return;
-  if (refreshing) { again = true; return; }
+  if (refreshing || S.reading) { again = true; return; }
   refreshing = true;
   try {
     const dir = S.dir, token = S.load;
@@ -343,7 +357,7 @@ function renderSide() { // the folder crumb (parent, subfolders) and the size me
       sel.onchange = () => { if (sel.value) openDir(dirs[+sel.value]); };
       f.append(sel);
     } else f.append(el('span', 'mono', S.dir.name));
-    f.append(el('span', 'n', String(S.all.length)));
+    f.append(el('span', 'n', String(S.reading || S.all.length)));
   }
   const opts = [['', `All sizes · ${S.all.length}`], ...groupBySize(S.all).map(([k, n]) => [k, `${k} · ${n}`])];
   const sizes = $('#sizeSel'), sig = opts.map((o) => o[1]).join('|');
@@ -373,19 +387,18 @@ function tile(it) {
 
 // ---------- subfolders: a small card each, above the images (D89) ----------
 // when a card comes into view: its picture first, then, once the pictures are done, its count (D93)
-const shownDirs = () => (settings.allDirs ? S.dirs : S.dirs.filter((d) => d.has && d.name[0] !== '.'));
-// Which subfolders hold images, themselves or deeper: only those show (D92). One found empty is looked at again, itself only.
+const shownDirs = () => (settings.allDirs ? S.dirs : S.dirs.filter((d) => d.has !== false && d.name[0] !== '.')); // not known yet: shown (D95)
+// Which subfolders hold images, themselves or deeper: the others go away (D92). One found empty is looked at again, itself only.
 async function checkDirs(dirs, gone) {
   const everything = settings.allDirs, stale = () => gone() || settings.allDirs !== everything;
   const todo = dirs.filter((d) => !d.has && (settings.allDirs || d.name[0] !== '.'));
-  await pool(todo, 2, async (d) => {
+  await pool(todo, 6, async (d) => {
     const again = d.has === false, p = await peek(d, () => !stale(), { left: again ? 1 : 300, any: true, dots: settings.allDirs }).catch(() => null);
     if (stale()) return;
     d.first = p?.first; wantPicture(d);
     d.has = !!p?.first || (!again && (!p || p.more)); // can't be read, or too deep to know: shown
-    if (d.has && S.dirs.includes(d)) scheduleList();
+    if (d.has === again && S.dirs.includes(d)) scheduleList(); // it comes back, or goes away
   }, stale);
-  if (todo.length && !stale() && !S.all.length) scheduleList(); // the text of a page without images
 }
 const pictures = [], counts = [];
 let pictureBusy = 0, countBusy = 0;
@@ -466,7 +479,7 @@ function renderGrid() {
     sec.append(tiles);
     grid.append(sec);
   }
-  if (S.dir && !S.list.length) grid.append(el('p', 'muted', S.all.length ? 'No image matches the filter.' : shownDirs().length ? 'No images directly in this folder.' : S.dirs.some((d) => d.has === undefined && d.name[0] !== '.') ? 'Looking for images in the subfolders…' : 'No images in this folder.'));
+  if (S.dir && !S.list.length) grid.append(el('p', 'muted', S.reading ? `Reading ${S.reading} image${S.reading === 1 ? '' : 's'}…` : S.all.length ? 'No image matches the filter.' : shownDirs().length ? 'No images directly in this folder.' : 'No images in this folder.'));
   if (focused?.folder?.card.isConnected) focused.focus({ preventScroll: true }); // a redraw must not take the focus off a card
   markSel();
 }

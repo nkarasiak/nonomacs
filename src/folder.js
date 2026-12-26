@@ -65,6 +65,15 @@ export async function peek(dir, alive = () => true, o = { left: 300 }) {
   return { count, first, more };
 }
 
+// Open the files of scan(), 16 at a time so that a slow disk can answer others in between (D95); unreadable ones are left out.
+export async function openAll(files, alive = () => true) {
+  const out = [];
+  let i = 0;
+  const worker = async () => { while (i < files.length && alive()) { const k = i++; try { out[k] = await files[k].open(); } catch { /* gone or not allowed */ } } };
+  await Promise.all(Array.from({ length: 16 }, worker));
+  return out.filter(Boolean);
+}
+
 export function fromHandle(handle, parent = null) {
   const dir = {
     name: handle.name, parent, handle,
@@ -72,19 +81,12 @@ export function fromHandle(handle, parent = null) {
       const files = [], dirs = [];
       for await (const h of handle.values()) {
         if (h.kind === 'directory') dirs.push(fromHandle(h, dir));
-        else if (IMAGE_RE.test(h.name)) files.push({ name: h.name, open: () => h.getFile() });
+        else if (IMAGE_RE.test(h.name)) files.push({ name: h.name, open: async () => Object.assign(await h.getFile(), { handle: h }) });
         if (any && files.length === 4) break;
       }
       return { files, dirs: sortDirs(dirs) };
     },
-    async list() {
-      const files = [], dirs = [];
-      for await (const h of handle.values()) {
-        if (h.kind === 'directory') dirs.push(fromHandle(h, dir));
-        else if (IMAGE_RE.test(h.name)) files.push(h.getFile().then((f) => Object.assign(f, { handle: h })));
-      }
-      return { files: (await Promise.allSettled(files)).filter((r) => r.status === 'fulfilled').map((r) => r.value), dirs: sortDirs(dirs) };
-    },
+    async list() { const { files, dirs } = await dir.scan(); return { files: await openAll(files), dirs }; },
   };
   return dir;
 }
@@ -128,10 +130,7 @@ export function fromEntry(entry, parent = null) {
         dirs: sortDirs(all.filter((e) => e.isDirectory).map((e) => fromEntry(e, dir))),
       };
     },
-    async list() {
-      const { files, dirs } = await dir.scan();
-      return { files: (await Promise.allSettled(files.map((f) => f.open()))).filter((r) => r.status === 'fulfilled').map((r) => r.value), dirs };
-    },
+    async list() { const { files, dirs } = await dir.scan(); return { files: await openAll(files), dirs }; },
   };
   return dir;
 }

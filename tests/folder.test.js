@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dateLabel, sortItems, filterItems, groupBySize, peek, fromHandle, fromEntry, fromFileList, fromFiles, isImage, naturalCompare } from '../src/folder.js';
+import { dateLabel, sortItems, filterItems, groupBySize, peek, openAll, fromHandle, fromEntry, fromFileList, fromFiles, isImage, naturalCompare } from '../src/folder.js';
 import { histogram, histogramPath } from '../src/histogram.js';
 
 const it = (name, size, lastModified, width, height) => ({ name, size, lastModified, width, height });
@@ -126,4 +126,13 @@ test('peek with `any` looks at 4 images of a folder at most (D93)', async () => 
   assert.equal((await peek(fromHandle(big), undefined, { left: 300, any: true })).first.name, '4997.jpg', 'the first by name of those 4');
   assert.equal(seen, 4);
   assert.equal((await peek(fromHandle(big))).count, 5000, 'the count still sees them all');
+});
+
+test('openAll: in order, 16 at a time, unreadable files left out, stops when the folder is left (D95)', async () => {
+  let busy = 0, most = 0;
+  const files = Array.from({ length: 100 }, (_, i) => ({ open: async () => { most = Math.max(most, ++busy); await new Promise((r) => setTimeout(r, i % 3)); busy--; if (i === 5) throw new Error('gone'); return `f${i}`; } }));
+  assert.deepEqual(await openAll(files), Array.from({ length: 100 }, (_, i) => `f${i}`).filter((n) => n !== 'f5'));
+  assert.equal(most, 16);
+  let left = 20;
+  assert.ok((await openAll(files, () => left-- > 0)).length <= 20);
 });

@@ -1031,3 +1031,12 @@ A held key paints 61 images in 2 s.
 - Measured with 24 MP photos: ten photos in the grid after 205 ms (1,057 before).
 - Each file's first bytes are now read once, whoever asks first.
 - **Test (browser, failed on the old page):** eight turned 24 MP photos: the preview, then the sharp thumbnail.
+
+**D95. The subfolders don't wait for the images of a slow disk (user: "it takes more than 3 seconds to show the 5 subfolder").**
+
+- Before, nothing showed until every image of the folder was opened (its date is needed to sort). Now, when that takes more than 120 ms, the page opens with the subfolder cards and "Reading 600 images…", and the images follow.
+- A subfolder shows before it is known to hold images; found empty, its card goes away. Six subfolders are checked at a time (two before).
+- Images are opened 16 at a time, so the pictures of the cards get their turn.
+- Measured on a simulated slow disk (25 ms per file, 8 at once), 600 images and 5 subfolders: cards after 0.3 s (2.2 s before), their pictures after 0.55 s (2.5 s), the images after 2.2 s as before. On a fast disk, no difference; 5,000 images are listed in 0.5 s as before.
+- Limit: where the browser has no folder access of its own (Firefox, Safari), it reads the whole tree before the app gets anything.
+- **Tests:** unit (order, 16 at a time, unreadable files) and browser (failed on the old page): files held back, an empty folder found late, another folder that fails to open meanwhile, the folder closed while it is read.

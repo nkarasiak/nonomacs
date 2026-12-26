@@ -1103,6 +1103,39 @@ try {
     await ctxD.close();
   }
 
+  step = 'a slow disk: the subfolders show first, the images follow (D95)';
+  {
+    const ctxS = await browser.newContext({ viewport: { width: 1440, height: 900 } }), pS = await ctxS.newPage();
+    pS.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    await pS.goto(`http://127.0.0.1:${PORT}/`); await pS.waitForFunction(() => !!window.nonomacs);
+    await pS.evaluate(async () => {
+      const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('Disk', { create: true }), c = new OffscreenCanvas(90, 60); c.getContext('2d').fillRect(0, 0, 9, 9); const blob = await c.convertToBlob();
+      const put = async (d, n) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(blob); await w.close(); };
+      for (let i = 0; i < 40; i++) await put(root, `m${i}.png`);
+      for (const n of ['one', 'two']) await put(await root.getDirectoryHandle(n, { create: true }), 'x.png');
+      await root.getDirectoryHandle('void', { create: true }); const bad = await root.getDirectoryHandle('bad', { create: true }); await put(bad, 'x.png');
+      window.__hold = () => { window.__files = new Promise((r) => { window.__openFiles = r; }); window.__void = new Promise((r) => { window.__openVoid = r; }); }; window.__hold();
+      const { getFile } = FileSystemFileHandle.prototype, { values } = FileSystemDirectoryHandle.prototype;
+      FileSystemFileHandle.prototype.getFile = async function () { if (this.name[0] === 'm') await window.__files; return getFile.call(this); };
+      FileSystemDirectoryHandle.prototype.values = async function* () { if (this.name === 'void') await window.__void; if (this.name === 'bad' && window.__deny) throw new Error('denied'); yield* values.call(this); };
+      window.showDirectoryPicker = async () => root;
+    });
+    const cardNames = () => pS.evaluate(() => [...document.querySelectorAll('.sub b')].map((b) => b.textContent).join(' '));
+    await pS.click('#emptyDir');
+    await pS.waitForFunction(() => document.querySelectorAll('.sub').length === 4 && [...document.querySelectorAll('.sub')].filter((s) => s.querySelector('canvas').width === 160 || s.querySelector('canvas').width === 90).length === 3, null, { timeout: 4000 });
+    assert.equal(await pS.locator('#grid > p').textContent(), 'Reading 40 images…', 'the images are not read yet, and the page says so');
+    await pS.evaluate(() => window.__openVoid()); await pS.waitForFunction(() => document.querySelectorAll('.sub').length === 3, null, { timeout: 4000 });
+    assert.equal(await cardNames(), 'bad/ one/ two/', 'found empty: its card goes away');
+    await pS.evaluate(() => { window.__deny = true; }); await pS.locator('.sub').first().click(); // another folder fails to open: this one is still read
+    await pS.waitForFunction(() => /denied/.test(document.querySelector('#toast').textContent)); await pS.evaluate(() => window.__openFiles());
+    await pS.waitForFunction(() => document.querySelectorAll('.tile').length === 40 && !document.querySelector('#grid > p'), null, { timeout: 4000 });
+    assert.equal(await pS.locator('.tile.sel').count(), 1);
+    await pS.keyboard.press('Escape'); await pS.evaluate(() => window.__hold()); await pS.keyboard.press('r'); // closed while it is read: nothing comes back
+    await pS.waitForSelector('.sub'); await pS.keyboard.press('Escape'); await pS.evaluate(() => window.__openFiles()); await pS.waitForTimeout(500);
+    assert.deepEqual(await pS.evaluate(() => [window.nonomacs.S.all.length, window.nonomacs.S.dir, document.querySelector('#empty').checkVisibility()]), [0, null, true]);
+    await ctxS.close();
+  }
+
   step = 'subfolder cards use the camera\'s own preview, upright and without bars (D93)';
   {
     const ctxC = await browser.newContext({ viewport: { width: 1440, height: 900 } }), pC = await ctxC.newPage();
