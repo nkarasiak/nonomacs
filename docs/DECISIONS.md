@@ -1066,3 +1066,11 @@ A held key paints 61 images in 2 s.
 **D101. The name filter is emptied when another folder opens (bug).** Filter "rome", open Rome/: none of its images matched, so the page was empty. An image opened while a filter was on did not show either.
 
 **D102. Opening several images shows the first at once (bug).** The viewer waited for the header of every file, then opened even over another folder opened meanwhile. Dropping files with no image in them, or several folders, used to replace the open folder with an empty one: now a message says so and the folder stays. Limit: several folders dropped together are still not opened.
+
+**D103. Small bugs.**
+
+- The histogram on the folder page could be the one of the image viewed before.
+- One line of the transparency pattern showed beside an opaque image, depending on the window's size.
+- File > Close folder went up one folder since D90: it closes, from any depth. Esc still goes up.
+- A folder that failed to open stopped the reading of the sizes in the current one.
+- The right button dragged the image.

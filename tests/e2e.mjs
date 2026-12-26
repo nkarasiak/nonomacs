@@ -1291,6 +1291,40 @@ try {
     await p.context().close();
   }
 
+  step = 'small ones: histogram, pattern line, Close folder, headers after a failed folder, right button (D103)';
+  {
+    const p = await tripPage(); await openTrip(p);
+    const lit = () => p.evaluate(() => ['red', 'lime', 'blue'].filter((_, i) => / L255 0\.0/.test(document.querySelector(['#hR', '#hG', '#hB'][i]).getAttribute('d'))).join());
+    const want = () => p.evaluate(() => ['red', 'lime', 'blue'][+window.nonomacs.S.list[window.nonomacs.S.sel].name.slice(3, 6) % 3]);
+    const colours = await p.evaluate(() => window.nonomacs.S.list.map((x) => +x.name.slice(3, 6) % 3)), other = (i) => colours.findIndex((c, j) => j > 0 && c !== colours[i]);
+    await p.locator('.tile').nth(0).hover(); await p.waitForTimeout(400); await p.keyboard.press('Shift+H'); await p.locator('.tile').nth(other(0)).hover(); await p.waitForTimeout(400); await p.keyboard.press('Shift+H'); await p.waitForTimeout(300);
+    assert.equal(await lit(), await want(), 'histogram switched on again: of the selected image');
+    await p.locator('.tile').nth(0).click(); await p.waitForFunction(() => window.nonomacs.S.bmp);
+    await p.mouse.move(600, 400); await p.mouse.down({ button: 'right' }); await p.mouse.move(660, 440); await p.mouse.up({ button: 'right' });
+    assert.equal(await p.evaluate(() => window.nonomacs.S.view.tx), 0, 'the right button does not drag');
+    await p.keyboard.press('Escape'); await p.locator('.tile').nth(other(0)).hover(); await p.waitForTimeout(400); await p.keyboard.press('i'); await p.keyboard.press('i'); await p.waitForTimeout(300);
+    assert.equal(await lit(), await want(), 'not of the image viewed before');
+
+    await p.click('.sub'); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'Rome'); await p.click('#hFile > summary'); await p.click('#hFile [data-act="closeFolder"]');
+    assert.equal(await p.locator('#empty').isVisible(), true, 'File > Close folder closes it, from a subfolder too');
+
+    await p.setViewportSize({ width: 1301, height: 777 });
+    const line = await p.evaluate(async () => {
+      await window.nonomacs.openFiles([new File([await window.__png(3000, 1000, 'red')], 'wide.png', { type: 'image/png' })]);
+      while (!window.nonomacs.S.bmp?.fit) await new Promise((r) => setTimeout(r, 20)); await new Promise((r) => setTimeout(r, 300));
+      const s = document.querySelector('#stage'), d = s.getContext('2d').getImageData(0, 0, s.width, s.height).data; let n = 0, red = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { if (d[i + 1] > 10) n++; else red++; } return [n, red > 1e5];
+    });
+    assert.deepEqual(line, [0, true], 'no line of the pattern beside an opaque image');
+
+    const heads = await p.evaluate(async () => {
+      const x = await window.__png(40, 40, 'red'), files = Array.from({ length: 120 }, (_, i) => window.__slow(x, `h${i}.png`, 30)), S = window.nonomacs.S;
+      window.nonomacs.openDir({ name: 'Big', parent: null, list: async () => ({ files, dirs: [] }) }); while (S.dir.name !== 'Big') await new Promise((r) => setTimeout(r, 5));
+      window.nonomacs.openDir({ name: 'Bad', scan: async () => { throw new Error('no'); } }); await new Promise((r) => setTimeout(r, 1800)); return S.all.filter((i) => i.width).length;
+    });
+    assert.equal(heads, 120, 'a folder that fails to open does not stop the sizes of this one');
+    await p.context().close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

@@ -45,7 +45,9 @@ async function openDir(dir, focus, view) { // focus: the name of the image to sh
   let res;
   try { res = await (dir.scan || dir.list)(); } catch (e) {
     toast(`Can't read this folder: ${e.message}`);
-    if (half && !gone()) openDir(S.dir); // the folder on screen was still being read: start it again
+    if (gone()) return;
+    if (half) openDir(S.dir); // the folder on screen was still being read: start it again
+    else { checkDirs(S.dirs, gone); readHeaders(S.all, gone); } // or go on with its headers (D103)
     return;
   }
   if (gone()) return;
@@ -77,9 +79,9 @@ async function openDir(dir, focus, view) { // focus: the name of the image to sh
     if (again) { again = false; refreshDir(); } // it changed on disk meanwhile
   }
   // header sizes for every file: grouping and the "same size" outline need them all (D13)
-  await pool(S.all, 6, loadMeta, () => token !== S.load, () => scheduleList());
-  if (token === S.load) scheduleList();
+  await readHeaders(S.all, gone);
 }
+async function readHeaders(items, gone) { await pool(items, 6, loadMeta, gone, () => scheduleList()); if (!gone()) scheduleList(); }
 
 const toItem = (file) => ({ file, name: file.name, size: file.size, lastModified: file.lastModified, width: 0, height: 0, exif: {}, rot: 0, flip: false });
 
@@ -175,8 +177,7 @@ async function refreshDir() {
       if (!S.list.length) setViewing(false);
       else show(same >= 0 ? same : Math.min(Math.max(at, 0), S.list.length - 1));
     }
-    await pool(added, 6, loadMeta, () => token !== S.load, () => scheduleList());
-    if (token === S.load) scheduleList();
+    await readHeaders(added, () => token !== S.load);
   } finally {
     refreshing = false;
     if (again) { again = false; refreshDir(); }
@@ -795,7 +796,8 @@ function paint() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, stage.width, stage.height);
   if (S.bmp) {
-    const r = V.rect(S.view);
+    const r = V.rect(S.view), f = S.view.k === 1 && S.bmp.fitKey === viewKey() && S.bmp.fit;
+    const at = f ? [Math.round(r.x * dpr), Math.round(r.y * dpr), f.width, f.height] : [r.x * dpr, r.y * dpr, r.w * dpr, r.h * dpr]; // the pattern exactly under the image: no line beside it (D103)
     if (settings.checker) {
       if (!checker) {
         const c = new OffscreenCanvas(16, 16), g = c.getContext('2d');
@@ -803,12 +805,11 @@ function paint() {
         checker = ctx.createPattern(c, 'repeat');
       }
       ctx.fillStyle = checker;
-      ctx.fillRect(r.x * dpr, r.y * dpr, r.w * dpr, r.h * dpr);
+      ctx.fillRect(...at);
     }
     const z = V.zoomLevel(S.view);
-    const f = S.bmp.fit;
-    if (S.view.k === 1 && f && S.bmp.fitKey === viewKey()) {
-      ctx.drawImage(f, Math.round(r.x * dpr), Math.round(r.y * dpr)); // 1:1 copy, no scaling
+    if (f) {
+      ctx.drawImage(f, at[0], at[1]); // 1:1 copy, no scaling
     } else {
       // sharp pixels when magnified (nomacs without anti-aliasing); while moving, cheap scaling, then one sharp frame
       const now = performance.now(), fast = now < S.fastUntil;
@@ -880,6 +881,7 @@ stage.addEventListener('wheel', (e) => {
   draw(true);
 }, { passive: false });
 stage.addEventListener('pointerdown', (e) => {
+  if (e.button === 2) return; // the browser's menu, not a drag (D103)
   stage.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, local(e));
   stage.classList.add('dragging');
@@ -1025,6 +1027,7 @@ const act = {
   down: () => (S.viewing ? act.zoomOut() : select(vertical(1))),
   enter: () => (S.viewing ? toggleFullscreen() : openViewer(S.sel)),
   escape: () => { if ($('#help').open) return; if (S.viewing) setViewing(false); else if (S.dir?.parent) openDir(S.dir.parent); else if (S.dir) closeFolder(); }, // one level back (D59, D90)
+  closeFolder: () => { if (S.dir) closeFolder(); }, // the menu's: from any depth, unlike Esc (D103)
   grid: () => (S.viewing ? setViewing(false) : openViewer(S.sel)),
   zoomIn: () => { if (!S.viewing) tileZoom(1.2); else if (S.bmp) { S.view = V.zoomAt(S.view, 1.25, ...center()); draw(true); } },
   zoomOut: () => { if (!S.viewing) tileZoom(1 / 1.2); else if (S.bmp) { S.view = V.zoomAt(S.view, 0.8, ...center()); draw(true); } },
@@ -1223,8 +1226,9 @@ function panelUi() {
   b.toggle('no-hist', !settings.hist); b.toggle('no-file', !settings.file);
   b.toggle('drawer-info', settings.dInfo);
   checkMenu();
-  if (settings.hist && S.bmp) updateHistogram(S.bmp);
-  if (S.item) renderInfo();
+  if (S.viewing && S.bmp) updateHistogram(S.bmp);
+  else infoFor = null; // the grid: the selected image's again, not the last one viewed (D103)
+  renderInfo();
 }
 
 $('#keepZoom').value = settings.keepZoom;
