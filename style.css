@@ -88,7 +88,7 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 #zoomLabel::before { content: ' · '; color: #D4D4D8; white-space: pre; }
 #bar .touch-nav { display: none; }
 @media (pointer: coarse) { #bar .touch-nav { display: flex; margin-left: auto; } #bar .touch-nav button { width: 44px; height: 32px; border: 0; background: none; color: var(--text); font-size: 16px; } } /* no swipe: ‹ › for touch */
-@media (max-width: 600px) { #bar .art, #toHome { display: none; } } /* narrow: the name first; File has Back to the folder */
+@media (max-width: 600px) { #bar .art, #dirs { display: none; } } /* narrow: the name first; File has Back to the folder */
 @media (max-width: 600px) { :is(#bar, #homeBar) .pop { position: fixed; top: 32px; left: 0; right: 0; min-width: 0; } } /* narrow: a menu spans the screen under the bar, never past its edge */
 
 /* home top bar: the sidebar folded into one line (D26) */
@@ -97,7 +97,7 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 #homeBar input[type=search] { width: 200px; }
 #homeBar input[type=range] { width: 110px; }
 .crumb { display: flex; align-items: center; gap: 4px; min-width: 0; color: #D4D4D8; }
-.crumb button { background: none; border: 0; color: var(--muted); padding: 4px 6px; }
+.crumb button { flex: none; background: none; border: 0; color: var(--muted); padding: 4px 6px; }
 .crumb button:hover { background: var(--raise); color: var(--text); }
 .crumb select { background: transparent; border: 0; color: var(--text); padding: 4px 2px; cursor: pointer; }
 .crumb select:hover { background: var(--raise); }
@@ -114,9 +114,9 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 #homeBar .pop .field { flex-direction: column; align-items: stretch; gap: 6px; }
 .pop input[type=range] { width: 100%; }
 
-#toHome { flex: none; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
-#toHome:hover { color: var(--text); text-decoration: underline; }
-#toHome + #title { color: var(--text); }
+.ups { display: flex; justify-content: flex-end; flex: 0 1000000 auto; min-width: 0; overflow: hidden; white-space: nowrap; } /* a deep path: the nearest folders stay (D109) */
+#dirs button { flex: none; border: 0; background: none; padding: 0; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
+#dirs button:hover { color: var(--text); text-decoration: underline; }
 
 /* the folder page as a terminal session (D57): $ ls path, [bracket] controls */
 /* the folder bar (D60): the logo as in mockup A, then boxed controls as in mockup C */
@@ -140,6 +140,8 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 #home { overflow: auto; padding: 4px 16px 16px; min-width: 0; }
 #grid section { margin-bottom: 18px; }
 #grid h3 { margin: 4px 0 10px; font: 500 13px/1.4 var(--mono); }
+#grid h3 button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#grid h3 button:hover { color: var(--accent-text); text-decoration: underline; }
 #grid h3 span { color: var(--muted); font-weight: 400; margin-left: 8px; }
 .tiles { display: flex; flex-wrap: wrap; gap: 6px; }
 .tiles::after { content: ""; flex-grow: 1e4; } /* the last row keeps its height instead of stretching */

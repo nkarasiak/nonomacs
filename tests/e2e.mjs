@@ -1349,7 +1349,7 @@ try {
     await p.waitForFunction(() => window.nonomacs.S.list.every((x) => x.thumb && x.width === 120));
 
     await p.locator('.tile').nth(2).click(); await p.waitForFunction(() => window.nonomacs.S.bmp);
-    assert.match(await p.locator('#title').textContent(), /^Rome\/Day 1\/Night\/beach\.png\s+·\s+3 \/ 4/, 'the viewer steps through the results, and says where each is');
+    assert.match(await p.locator('#bar .path').textContent(), /^Trip\/Rome\/Day 1\/Night\/beach\.png\s+·\s+3 \/ 4/, 'the viewer steps through the results, and says where each is');
     await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => window.nonomacs.S.item.name === 'Beach 2.png');
     await p.keyboard.press('Escape'); assert.equal((await results()).length, 4, 'Esc: back to the results');
 
@@ -1436,6 +1436,34 @@ try {
     if (shots) await p.screenshot({ path: `${shots}/no-image.png` });
     await p.fill('#filter', 'x'); await p.waitForSelector('.tile'); assert.deepEqual(await panel(), [true, true, 300], 'an image found below: its details');
     await p.locator('.sub').click(); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'X' && window.nonomacs.S.list.length === 1); assert.deepEqual(await panel(), [true, true, 300]);
+    await p.context().close();
+  }
+
+  step = 'from a photo found by a search to its folder (D109)';
+  {
+    const p = await tripPage(3);
+    await p.evaluate(async () => { const d = await (await window.__root.getDirectoryHandle('Rome')).getDirectoryHandle('Day 1', { create: true }); for (let i = 0; i < 60; i++) await window.__put(d, `n${i}.png`, await window.__png(300, 200, 'blue')); await window.__put(d, 'beach.png', await window.__png(120, 80, 'lime')); });
+    await openTrip(p); const state = () => p.evaluate(() => { const S = window.nonomacs.S, r = document.querySelector('.tile.sel')?.getBoundingClientRect(); return [S.viewing, S.dir.name, S.list.length, S.list[S.sel]?.name, r?.top >= 32 && r?.bottom <= innerHeight]; });
+    const found = async () => { await p.fill('#filter', 'beach'); await p.waitForFunction(() => document.querySelectorAll('.tile').length === 1); }, there = () => p.waitForFunction(() => window.nonomacs.S.dir.name === 'Day 1' && window.nonomacs.S.all.every((x) => x.width)).then(() => p.waitForTimeout(500));
+    const ways = { 'the path in the title': () => p.locator('#dirs button').last().click(), 'the key': () => p.keyboard.press('g'), 'the menu': async () => { await p.click('#mImage > summary'); await p.click('#mImage [data-act="folder"]'); } };
+    for (const [how, go] of Object.entries(ways)) {
+      await found(); await p.locator('.tile').click(); await p.waitForFunction(() => window.nonomacs.S.bmp);
+      assert.deepEqual(await p.locator('#dirs button').allTextContents(), ['Trip/', 'Rome/', 'Day 1/']);
+      await go(); await there(); assert.deepEqual(await state(), [false, 'Day 1', 61, 'beach.png', true], `${how}: its folder, the photo selected and in view`);
+      for (const up of ['Rome', 'Trip']) { await p.keyboard.press('Escape'); await p.waitForFunction((n) => window.nonomacs.S.dir.name === n, up); } // up, folder by folder
+    }
+    await found(); if (shots) await p.screenshot({ path: `${shots}/found.png` }); await p.click('#grid h3 button'); await there(); assert.equal((await state())[1], 'Day 1', 'a click on the folder above the results');
+    await p.locator('.tile').first().click(); await p.waitForFunction(() => window.nonomacs.S.bmp); assert.deepEqual(await p.locator('#dirs button').allTextContents(), ['Trip/', 'Rome/', 'Day 1/'], 'the whole path, not only its folder'); await p.keyboard.press('g');
+    assert.deepEqual((await state()).slice(0, 2), [false, 'Day 1'], 'already in its folder: back to the grid');
+    // each folder of the path opens, from the photo and from the folder page
+    await p.locator('.tile').first().click(); await p.waitForFunction(() => window.nonomacs.S.bmp); await p.locator('#dirs button').nth(1).click(); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'Rome'); assert.equal((await state())[0], false, 'Rome/, its grid');
+    await p.locator('.sub').click(); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'Day 1'); assert.deepEqual(await p.locator('#folder button').allTextContents(), ['Trip /', 'Rome /']);
+    await p.locator('#folder button').first().click(); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'Trip'); assert.equal(await p.locator('#folder button').count(), 0);
+    await found(); await p.locator('.tile').click(); await p.waitForFunction(() => window.nonomacs.S.bmp); await p.click('#toHome'); assert.deepEqual([(await state()).slice(0, 3), await p.inputValue('#filter')], [[false, 'Trip', 1], 'beach'], 'the folder searched in: back to the results');
+    // a deep path in a small window: the name of the photo stays readable
+    await p.evaluate(async () => { let parent = null; for (let i = 0; i < 12; i++) parent = { name: `a long folder name ${i}`, parent }; const files = [new File([await window.__png(90, 60, 'red')], 'photo.png', { type: 'image/png' })]; await window.nonomacs.openDir({ name: 'last', parent, list: async () => ({ files, dirs: [] }) }); });
+    await p.setViewportSize({ width: 900, height: 600 }); const bar = await p.evaluate(() => document.querySelector('#homeBar').scrollWidth <= innerWidth); await p.locator('.tile').click(); await p.waitForFunction(() => window.nonomacs.S.bmp); if (shots) { await p.screenshot({ path: `${shots}/deep-path.png` }); await p.keyboard.press('Escape'); await p.screenshot({ path: `${shots}/deep-home.png` }); await p.keyboard.press('Enter'); }
+    assert.deepEqual([bar, await p.evaluate(() => { const t = document.querySelector('#title'), z = document.querySelector('#zoomLabel').getBoundingClientRect(); const last = [...document.querySelectorAll('#dirs button')].at(-1).getBoundingClientRect(), box = document.querySelector('#dirs').getBoundingClientRect(); return [t.scrollWidth <= t.clientWidth + 1, z.right <= innerWidth, last.left >= box.left && last.right <= box.right + 1]; })], [true, [true, true, true]]);
     await p.context().close();
   }
 

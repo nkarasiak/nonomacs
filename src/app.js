@@ -69,7 +69,7 @@ async function openDir(dir, focus, view) { // focus: the name of the image to sh
   document.body.classList.add('has-folder');
   applyList(); $('#home').scrollTop = 0;
   const at = focus ? S.list.findIndex((x) => x.name === focus) : -1;
-  if (at >= 0) S.sel = at;
+  if (at >= 0) { if (S.viewing) S.sel = at; else select(at); }
   renderSide();
   if (S.viewing && S.list.length) show(Math.max(0, at)); else if (S.viewing || view) setViewing(!S.viewing);
   if (!files) {
@@ -339,7 +339,7 @@ async function walkTree() {
       if (d.name[0] === '.' && !settings.allDirs) return;
       const r = await (d.scan || d.list)().catch(() => null), where = `${above}${d.name}/`;
       if (!r || gone()) return; // an unreadable folder: search the others
-      for (const f of r.files) tree.files.push({ name: f.name, where, open: f.open || (async () => f) });
+      for (const f of r.files) tree.files.push({ name: f.name, where, dir: d, open: f.open || (async () => f) });
       for (const k of r.dirs) next.push([k, where]);
       if (performance.now() - last > 250) { last = performance.now(); search(); }
     }, gone);
@@ -358,7 +358,7 @@ async function search(typed) { // S.found: the images of the tree that match wha
     const hits = q.trim() ? filterItems(tree.files, q) : [], some = hits.slice(0, MAX_FOUND), fresh = some.filter((e) => !e.it && !e.lost);
     const other = () => S.tree !== tree || $('#filter').value !== q; // something else is typed, or another folder opened
     if (fresh.length) redraw = true;
-    if (fresh.length) await pool(fresh, 16, async (e) => { try { const it = Object.assign(toItem(await e.open()), { where: e.where }); if (S.tree === tree) e.it = it; } catch { e.lost = true; } }, other);
+    if (fresh.length) await pool(fresh, 16, async (e) => { try { const it = Object.assign(toItem(await e.open()), { where: e.where, dir: e.dir }); if (S.tree === tree) e.it = it; } catch { e.lost = true; } }, other);
     if (other()) continue;
     S.found = some.filter((e) => e.it).map((e) => e.it); S.more = hits.length - some.length;
     if (seekAgain) scheduleList();
@@ -413,7 +413,8 @@ function renderSide() { // the folder crumb (parent, subfolders) and the size me
   if (now.length !== crumb.length || now.some((d, i) => d !== crumb[i])) { // rebuilt only when it changes: an open menu must not close (D99)
     crumb = now; f.replaceChildren();
     if (S.dir) {
-      if (S.dir.parent) { const up = el('button', '', `${S.dir.parent.name} /`); up.title = 'Parent folder'; up.onclick = () => openDir(S.dir.parent); f.append(up); }
+      const ups = el('span', 'ups'); f.append(ups);
+      for (const d of above(S.dir.parent)) { const up = el('button', '', `${d.name} /`); up.title = 'Go to this folder'; up.onclick = () => openDir(d); ups.append(up); } // every folder above (D109)
       if (dirs.length) { // the folder's name is a menu of its subfolders
         const sel = el('select', 'mono'); sel.setAttribute('aria-label', 'Subfolders');
         sel.append(new Option(S.dir.name, ''), ...dirs.map((d, i) => new Option(`${d.name}/`, String(i))));
@@ -532,7 +533,11 @@ function renderGrid() {
   }
   for (const [k, items] of sections) {
     const sec = el('section');
-    if (k) { const h = el('h3', '', k); h.append(el('span', '', `${items.length} image${items.length > 1 ? 's' : ''}`)); sec.append(h); }
+    if (k) {
+      const h = el('h3', '', items[0].where === k ? undefined : k), d = items[0].dir;
+      if (items[0].where === k) { const b = el('button', '', k); b.title = 'Go to this folder'; b.onclick = () => openDir(d); h.append(b); } // a search result's folder (D109)
+      h.append(el('span', '', `${items.length} image${items.length > 1 ? 's' : ''}`)); sec.append(h);
+    }
     const tiles = el('div', 'tiles');
     tiles.append(...items.map(tile));
     sec.append(tiles);
@@ -674,7 +679,6 @@ function openViewer(i) {
   if (i !== S.idx) { S.idx = i; dropScreen(); } // setViewing then decodes this one
   setViewing(true);
 }
-$('#toHome').onclick = () => setViewing(false);
 
 // ---------- decoded images: decoded ahead, shown in the same keystroke (D22) ----------
 // S.cache: item -> {p: Promise<ImageBitmap>, bmp: ImageBitmap once decoded, dead: evicted}
@@ -1079,15 +1083,29 @@ function updateHistogram(bmp) {
   $('#hB').setAttribute('d', histogramPath(h.b, h.max));
 }
 
+const above = (dir) => { const out = []; for (let d = dir; d; d = d.parent) out.unshift(d); return out; }; // from the folder that was opened down to this one
+let pathOf = [];
+function renderPath(it) { // $ view <folder>/<folder>/<name>: each folder opens (D58, D109)
+  const dir = it.dir || S.dir;
+  if (pathOf[0] === dir && pathOf[1] === S.dir) return; // drawn at every paint: rebuilt only when it changes
+  pathOf = [dir, S.dir];
+  $('#dirs').replaceChildren(...above(dir).map((d) => {
+    const b = el('button', '', `${d.name}/`);
+    b.title = d === S.dir ? 'Back to the grid (T or Esc)' : d === it.dir ? 'Go to this folder (G)' : 'Go to this folder';
+    if (d === S.dir) b.id = 'toHome';
+    b.onclick = () => { if (d === dir) act.folder(); else { setViewing(false); if (d !== S.dir) openDir(d); } };
+    return b;
+  }));
+}
 function updateStatus() {
   const it = S.soft ? S.want : S.item; // the thumbnail is of the image asked for
   const z = S.bmp ? `${Math.round(V.zoomLevel(S.view) * 100)} %` : '—';
   $('#zoomLabel').textContent = z;
   if (!S.viewing) return;
-  const text = it ? [`${it.where || ''}${it.name}`, `${S.list.indexOf(it) + 1} / ${S.list.length}`, S.bmp && `${S.bmp.width} × ${S.bmp.height}`].filter(Boolean).join('  ·  ') : '';
+  const text = it ? [it.name, `${S.list.indexOf(it) + 1} / ${S.list.length}`, S.bmp && `${S.bmp.width} × ${S.bmp.height}`].filter(Boolean).join('  ·  ') : '';
   $('#title').textContent = text;
-  $('#toHome').textContent = `${S.dir?.name ?? 'images'}/`; // $ view <folder>/<name>: back to the grid (D58)
-  const cap = text && `${text}  ·  ${z}`;
+  if (it) renderPath(it);
+  const cap = text && `${it.where || ''}${text}  ·  ${z}`;
   if (cap !== lastCap) { // a new image or zoom: name it for a moment (D30)
     lastCap = cap; $('#caption').textContent = cap;
     document.body.classList.toggle('caption', !!cap);
@@ -1117,6 +1135,11 @@ const act = {
   down: () => (S.viewing ? act.zoomOut() : select(vertical(1))),
   enter: () => (S.viewing ? toggleFullscreen() : openViewer(S.sel)),
   escape: () => { if ($('#help').open) return; if (S.viewing) setViewing(false); else if (S.dir?.parent) openDir(S.dir.parent); else if (S.dir) closeFolder(); }, // one level back (D59, D90)
+  folder: () => { // the grid of the folder that holds the image, with the image selected (D109)
+    const it = S.viewing ? S.want || S.item : S.list[S.sel];
+    if (S.viewing) setViewing(false);
+    if (it?.dir) openDir(it.dir, it.name);
+  },
   closeFolder: () => { if (S.dir) closeFolder(); }, // the menu's: from any depth, unlike Esc (D103)
   grid: () => (S.viewing ? setViewing(false) : openViewer(S.sel)),
   zoomIn: () => { if (!S.viewing) tileZoom(1.2); else if (S.bmp) { S.view = V.zoomAt(S.view, 1.25, ...center()); draw(true); } },
@@ -1163,7 +1186,7 @@ const KEYS = [
   [['+', '='], 'zoomIn', 'Zoom in (grid: larger thumbnails)'], [['-'], 'zoomOut', 'Zoom out (grid: smaller thumbnails)'], [['0'], 'tileAuto', 'Automatic thumbnail size', 'h'],
   [['Ctrl+0'], 'fit', 'Fit to window', 'v'], [['Ctrl+1'], 'zoom100', 'Actual size (100 %)', 'v'],
   [['Ctrl+ArrowLeft', 'Ctrl+ArrowRight', 'Ctrl+ArrowUp', 'Ctrl+ArrowDown'], null, 'Pan', 'v'],
-  [['Enter'], 'enter', 'Open image / full screen'], [['Escape'], 'escape', 'Back: image → folder → folder above → start'], [['T'], 'grid', 'Grid ↔ viewer'],
+  [['Enter'], 'enter', 'Open image / full screen'], [['Escape'], 'escape', 'Back: image → folder → folder above → start'], [['T'], 'grid', 'Grid ↔ viewer'], [['G'], 'folder', 'Go to the folder of the image'],
   [['R'], 'rotCw', 'Rotate right', 'v'], [['Shift+R'], 'rotCcw', 'Rotate left', 'v'], [['Shift+F'], 'flip', 'Flip horizontally', 'v'],
   [['F'], 'fullscreen', 'Full screen'], [['M'], 'pin', 'Keep the toolbar shown', 'v'], [['I'], 'info', 'Details panel'],
   [['Shift+T'], 'strip', 'Thumbnails: show / hide', 'v'], [['H'], 'quiet', 'Hide all the info (image only)', 'v'], [['Shift+H'], 'hist', 'Histogram'], [['Shift+I'], 'file', 'File info'], [['O'], 'overview', 'Zoom overview', 'v'],

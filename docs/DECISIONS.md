@@ -1106,3 +1106,12 @@ A held key paints 61 images in 2 s.
 - Six thumbnails at once on a computer with 8 cores and 8 GB, three elsewhere: twelve 24 MP photos in about 0.6 s instead of 0.9 s. The very first one comes about 60 ms later; peak memory is the same.
 
 **D108. No image, no details panel (user: "in a folder without image, the info/histogram is still showing with no data").** A folder that holds only subfolders gives them the whole width. While a folder is read, or when a search matches nothing, the panel's place stays but it is empty, so the page doesn't jump. An image found below brings the panel back. Test: browser (failed on the old page).
+
+**D109. Every folder of the path opens (user: "when I'm on a photo, I can't go to its folder"; "the path at top can be used to directly go to a folder").**
+
+- Above a photo, each folder of its path is a button. The folder of a photo found by a search opens on its grid, with the photo selected and in view; the folder that was searched goes back to the results.
+- The same with G, Image > Go to its folder, and a click on the folder's name above the results.
+- The folder page shows the whole path too, not only the folder above.
+- A path too long for the window keeps the nearest folders and the photo's name.
+- Limit: the path starts at the folder that was opened. The browser doesn't let a page see the folders above it.
+- **Tests:** browser (failed on the old page): each way in, Esc up folder by folder, back to the results, a path of 13 folders in a small window.
