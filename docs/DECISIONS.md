@@ -1050,3 +1050,5 @@ A held key paints 61 images in 2 s.
 - **Tests:** unit (3 of 5,004 names read, deeper folders, very deep, unreadable and dot folders) and browser (failed on the old page): one file reached, the folder below not opened, no count.
 
 **D97. Messages show on every page (bug, found in a review the user asked for).** They were inside the photo view, which the folder page hides, so "Can't read this folder" was never seen there. Tests for D97 to D103: one browser step each, every one failed on the old code.
+
+**D98. An update deletes only nonomacs' own old versions (bug).** All of a user's GitHub Pages sites share one address, and each update emptied the offline storage of the others too. The caches are now named `nonomacs-<version>`; the older bare version names are still cleaned up.

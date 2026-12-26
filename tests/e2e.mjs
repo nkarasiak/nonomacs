@@ -1211,6 +1211,15 @@ try {
     await p.context().close();
   }
 
+  step = 'an update removes the old versions of nonomacs, never the caches of another app (D98)';
+  {
+    const c = await browser.newContext(), a = await c.newPage(); await a.goto(`http://127.0.0.1:${PORT}/package.json`);
+    await a.evaluate(() => Promise.all(['another-app', 'v2', 'v0.0.1-b977299', 'dev', 'nonomacs-v0.0.1-aaaaaaa'].map((k) => caches.open(k))));
+    const p = await c.newPage(); await p.goto(`http://127.0.0.1:${PORT}/`); await p.waitForFunction(() => navigator.serviceWorker.controller);
+    assert.deepEqual((await p.evaluate(() => caches.keys())).sort(), ['another-app', 'nonomacs-dev', 'v2']);
+    await c.close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
