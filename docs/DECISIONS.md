@@ -846,4 +846,11 @@ A held key paints 61 images in 2 s.
 - The pixel picture is redrawn on a 16 × 16 grid, so that at 16 px each block is exactly one screen pixel and the tab icon is sharp.
 - Larger sizes use the same drawing with bigger blocks.
 - The round Android icon uses a copy scaled to 75 %, so that the sun stays inside the cut.
+- **Outcome:** the user asked for one drawing in between C and C2 (D74).
+
+**D74. Mockup: an in-between icon on a 24 × 24 grid (user chose "one in-between drawing").** `mockups/icon/` (C3)
+
+- The mountain and sun are drawn from shapes (a disc, two slopes and the ground) by `mockups/icon/draw24.py`, so they can be redrawn.
+- On a 24 × 24 grid the drawing is finer than C2 when large, and still reads at 16 px, a little soft.
+- It is the same drawing at every size; the round Android icon uses a copy scaled to 75 %.
 - Waiting for the user's go to replace the D72 icon.
