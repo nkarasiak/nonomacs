@@ -205,6 +205,17 @@ body.viewing:is(.chrome, .pinned, .wco, .show-top, .show-bottom) #caption { opac
 .thumb img { height: 100%; aspect-ratio: var(--ar, auto); object-fit: cover; display: block; min-width: 48px; }
 .thumb.cur { outline-color: #FFFFFF; }
 
+/* the right-click menu (D111) */
+.ctx-back { position: fixed; inset: 0; z-index: 50; }
+.ctx { position: fixed; width: max-content; min-width: 210px; max-width: min(340px, 100vw - 8px); max-height: calc(100dvh - 8px); overflow: auto; padding: 4px 0; background: #1F1F23; border: 1px solid var(--line2); outline: 0; font: 13px/1.5 var(--mono); }
+.ctx button { position: relative; display: flex; align-items: center; width: 100%; padding: 5px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; }
+.ctx:has([aria-checked]) button { padding-left: 30px; } .ctx [aria-checked="true"]::before { content: '✓'; position: absolute; left: 11px; color: var(--accent-text); }
+.ctx button:focus, .ctx [aria-expanded="true"] { background: #3F3F46; outline: 0; }
+.ctx kbd { margin-left: auto; padding-left: 24px; font: inherit; color: var(--muted); }
+.ctx hr { margin: 4px 0; border: 0; border-top: 1px solid var(--line2); }
+.ctx .head { padding: 4px 14px 6px; border-bottom: 1px solid var(--line2); margin-bottom: 4px; color: var(--accent-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx .head small { display: block; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+@media (pointer: coarse) { .ctx button { padding-top: 10px; padding-bottom: 10px; } }
 #drop { position: fixed; inset: 12px; border: 2px dashed var(--accent); background: #18181BCC; display: grid; place-items: center; font-size: 20px; font-weight: 600; color: var(--accent-text); z-index: 10; pointer-events: none; }
 
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line2); padding: 20px 24px; max-width: 760px; width: calc(100% - 32px); max-height: 85dvh; }

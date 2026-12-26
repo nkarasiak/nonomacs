@@ -1302,7 +1302,7 @@ try {
     await p.locator('.tile').nth(0).click(); await p.waitForFunction(() => window.nonomacs.S.bmp);
     await p.mouse.move(600, 400); await p.mouse.down({ button: 'right' }); await p.mouse.move(660, 440); await p.mouse.up({ button: 'right' });
     assert.equal(await p.evaluate(() => window.nonomacs.S.view.tx), 0, 'the right button does not drag');
-    await p.keyboard.press('Escape'); await p.locator('.tile').nth(other(0)).hover(); await p.waitForTimeout(400); await p.keyboard.press('i'); await p.keyboard.press('i'); await p.waitForTimeout(300);
+    await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.locator('.tile').nth(other(0)).hover(); await p.waitForTimeout(400); await p.keyboard.press('i'); await p.keyboard.press('i'); await p.waitForTimeout(300);
     assert.equal(await lit(), await want(), 'not of the image viewed before');
 
     await p.click('.sub'); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'Rome'); await p.click('#hFile > summary'); await p.click('#hFile [data-act="closeFolder"]');
@@ -1464,6 +1464,52 @@ try {
     await p.evaluate(async () => { let parent = null; for (let i = 0; i < 12; i++) parent = { name: `a long folder name ${i}`, parent }; const files = [new File([await window.__png(90, 60, 'red')], 'photo.png', { type: 'image/png' })]; await window.nonomacs.openDir({ name: 'last', parent, list: async () => ({ files, dirs: [] }) }); });
     await p.setViewportSize({ width: 900, height: 600 }); const bar = await p.evaluate(() => document.querySelector('#homeBar').scrollWidth <= innerWidth); await p.locator('.tile').click(); await p.waitForFunction(() => window.nonomacs.S.bmp); if (shots) { await p.screenshot({ path: `${shots}/deep-path.png` }); await p.keyboard.press('Escape'); await p.screenshot({ path: `${shots}/deep-home.png` }); await p.keyboard.press('Enter'); }
     assert.deepEqual([bar, await p.evaluate(() => { const t = document.querySelector('#title'), z = document.querySelector('#zoomLabel').getBoundingClientRect(); const last = [...document.querySelectorAll('#dirs button')].at(-1).getBoundingClientRect(), box = document.querySelector('#dirs').getBoundingClientRect(); return [t.scrollWidth <= t.clientWidth + 1, z.right <= innerWidth, last.left >= box.left && last.right <= box.right + 1]; })], [true, [true, true, true]]);
+    await p.context().close();
+  }
+
+  step = 'right click: a menu for what is pointed at (D111)';
+  {
+    const p = await tripPage(8); await p.context().grantPermissions(['clipboard-read', 'clipboard-write']); await openTrip(p);
+    const S = (f) => p.evaluate(`(() => { const S = window.nonomacs.S; return ${f}; })()`), menus = () => p.evaluate(() => [...document.querySelectorAll('.ctx')].map((m) => [...m.querySelectorAll('button')].map((b) => b.firstChild.textContent).join(', ')));
+    const right = (l, o) => p.locator(l).first().click({ button: 'right', ...o }), pick = async (...path) => { for (const n of path.slice(0, -1)) { await p.locator('.ctx button', { hasText: n }).first().hover(); await p.waitForFunction(() => document.querySelectorAll('.ctx').length === 2); } await p.locator('.ctx').last().getByText(path.at(-1), { exact: true }).click(); };
+    const closed = () => p.locator('.ctx').count().then((n) => n === 0);
+
+    await right('.tile:nth-child(3)'); assert.deepEqual(await menus(), ['Open, Copy, Save a copy, Sort, Thumbnails, Show'], 'a photo');
+    const name = await S('S.list[S.sel].name'); assert.match(await p.locator('.ctx .head').textContent(), new RegExp(`^${name}30\\d × 200 · \\d+ K?B$`), 'the photo it was opened on is selected, and named');
+    await p.mouse.click(700, 600); assert.deepEqual([await closed(), await S('S.viewing')], [true, false], 'a click outside closes it, and nothing else');
+    await right('.tile:nth-child(3)'); await right('.ctx-back', { position: { x: 60, y: 90 } }); assert.deepEqual(await menus(), ['Open, Copy name, Sort, Thumbnails, Show'], 'a right click elsewhere: the menu of what is there, a subfolder');
+    await p.keyboard.press('Escape'); assert.deepEqual([await closed(), await S('S.dir.name')], [true, 'Trip'], 'Esc closes the menu only');
+    await right('#grid h3'); assert.deepEqual(await menus(), ['Search, Sort, Thumbnails, Show, Open a folder…, Open images…'], 'the page');
+    await pick('Sort', 'Name A–Z'); assert.deepEqual([await closed(), await p.inputValue('#sort'), await S('S.list[0].name')], [true, 'name-asc', 'img000.png']);
+    await right('#grid h3'); await p.locator('.ctx button', { hasText: 'Sort' }).hover(); await p.locator('.ctx [aria-checked="true"]').waitFor(); assert.equal(await p.locator('.ctx [aria-checked="true"]').first().evaluate((b) => b.firstChild.textContent), 'Name A–Z', 'what is on is ticked'); await p.keyboard.press('Escape');
+
+    await right('.tile:nth-child(2)'); await pick('Copy', 'Copy path'); await p.waitForFunction(() => /Copied/.test(document.querySelector('#toast').textContent)); assert.equal(await p.evaluate(() => navigator.clipboard.readText()), 'Trip/img001.png');
+    await right('.tile:nth-child(2)'); const [file] = await Promise.all([p.waitForEvent('download'), pick('Save a copy')]); assert.equal(file.suggestedFilename(), 'img001.png');
+
+    await right('.tile:nth-child(2)'); await p.locator('.ctx').getByText('Open', { exact: true }).click(); await p.waitForFunction(() => window.nonomacs.S.bmp);
+    const view = () => right('#stage', { position: { x: 640, y: 380 } });
+    await view(); assert.deepEqual(await menus(), ['Next, Previous, Back to the grid, Zoom, Turn, Show, Copy, Save a copy'], 'the photo in the viewer');
+    if (shots) { await p.locator('.ctx button', { hasText: 'Turn' }).hover(); await p.waitForTimeout(250); await p.screenshot({ path: `${shots}/right-click.png` }); }
+    await p.keyboard.press('Escape'); assert.equal(await S('S.viewing'), true);
+    await view(); await pick('Turn', 'Rotate right'); await p.waitForFunction(() => window.nonomacs.S.bmp?.width === 200);
+    await view(); await pick('Copy', 'Copy image'); await p.waitForFunction(() => document.querySelector('#toast').textContent === 'Image copied', null, { timeout: 5000 });
+    assert.deepEqual(await p.evaluate(async () => { const b = await createImageBitmap(await (await navigator.clipboard.read())[0].getType('image/png')); return [b.width, b.height]; }), [200, 301], 'the image as shown, turned');
+    // keys: the photo doesn't move under the menu
+    await view(); for (const k of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowDown']) await p.keyboard.press(k); assert.equal(await p.evaluate(() => document.activeElement.firstChild.textContent), 'Actual size');
+    await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowUp'); assert.deepEqual([(await menus()).length, await p.evaluate(() => document.activeElement.firstChild.textContent), await S('S.item.name')], [1, 'Back to the grid', 'img001.png']);
+    await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); await p.keyboard.press('Enter'); await p.waitForFunction(() => window.nonomacs.S.item.name === 'img002.png'); assert.equal(await closed(), true, 'Enter does it');
+    assert.match(await p.evaluate(() => { window.nonomacs.show(7); document.querySelector('#stage').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 600, clientY: 300 })); return document.querySelector('.ctx .head').textContent; }), /^img007\.png/, 'the photo asked for, even while it loads'); await p.keyboard.press('Escape'); await p.waitForFunction(() => window.nonomacs.S.item.name === 'img007.png'); await p.evaluate(() => window.nonomacs.show(2)); await p.waitForFunction(() => window.nonomacs.S.item.name === 'img002.png');
+    await p.keyboard.press('Shift+T'); await p.waitForSelector('.thumb'); await right('.thumb:nth-child(6)'); assert.deepEqual(await menus(), ['Open, Show, Copy, Save a copy'], 'a thumbnail of the bar'); await p.locator('.ctx').getByText('Open', { exact: true }).click(); await p.waitForFunction(() => window.nonomacs.S.item.name === 'img004.png');
+
+    // always inside the window, submenus too
+    await right('#stage', { position: { x: 1295, y: 640 } }); await p.locator('.ctx button', { hasText: 'Show' }).hover(); await p.waitForFunction(() => document.querySelectorAll('.ctx').length === 2);
+    assert.ok(await p.evaluate(() => [...document.querySelectorAll('.ctx')].every((m) => { const r = m.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }) && (([a, b]) => b.right <= a.left + 2)([...document.querySelectorAll('.ctx')].map((m) => m.getBoundingClientRect())))); await p.keyboard.press('Escape');
+
+    await p.keyboard.press('Escape'); const own = (sel, o = {}) => p.evaluate(([sel, o]) => document.querySelector(sel).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 50, clientY: 90, ...o })), [sel, o]);
+    assert.deepEqual([await own('.tile', { shiftKey: true }), await own('#infoName'), await own('#filter'), await closed()], [true, true, true, true], 'Shift, the details and the search field: the browser\'s own menu');
+    await p.evaluate(() => document.activeElement.blur()); await own('body', { button: 0, clientX: 0, clientY: 0, shiftKey: true }); assert.match(await p.locator('.ctx .head').textContent(), /^img004\.png/, 'the Menu key: the selected image'); await p.keyboard.press('Escape');
+    await p.fill('#filter', 'r1'); await p.waitForFunction(() => document.querySelectorAll('.tile').length === 1); await right('.tile'); await p.locator('.ctx').getByText('Go to its folder').click(); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'Rome');
+    await p.keyboard.press('Escape'); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'Trip'); await p.keyboard.press('Escape'); assert.equal(await own('#home'), true, 'the start page: the browser\'s');
     await p.context().close();
   }
 

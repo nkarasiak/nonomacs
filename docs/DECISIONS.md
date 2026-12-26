@@ -1122,4 +1122,14 @@ A held key paints 61 images in 2 s.
 - **B, full:** the photo's name and size, then every action in groups, with submenus (Sort, Show, Zoom, Turn, Copy).
 - **C, type to find:** every action in one list, with a field to find one by a few letters.
 - Rename and delete are left out: they need the right to change the files, and a browser deletes for good, without a bin.
-- **Outcome:** waiting for the user's choice.
+- **Outcome:** the user picked B.
+
+**D111. The right-click menu is B: the name and size, then every action in groups with submenus.** `src/context.js` draws the menu; the rows are in `src/app.js`.
+
+- Four menus: a photo of the grid, the photo in the viewer (or a thumbnail of its bar), a subfolder, the empty page.
+- New actions: copy the image (as shown, turned), its name or its path, and save a copy (the file as it is on disk).
+- A click outside only closes the menu. Arrows, Enter and Esc work, and the photo doesn't move under the menu. The Menu key and Shift+F10 open it.
+- Shift + right click, the search field and the text of the details keep the browser's own menu.
+- While a photo loads, the menu acts on the photo asked for, not on the one before it.
+- Left out: rename and delete (a browser deletes for good).
+- **Tests:** browser (failed on the old page): each menu, submenus, copy, save, keys, the window's edges. By hand: each of the 73 rows pressed once, no error.

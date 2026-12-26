@@ -5,6 +5,7 @@ import { IMAGE_RE, isImage, naturalCompare, dateLabel, sortItems, filterItems, s
 import { histogram, histogramPath } from './histogram.js';
 import { plan, bitmapBytes, budgetBytes } from './prefetch.js';
 import { VERSION, pretty } from './version.js';
+import { openMenu } from './context.js';
 
 const $ = (s) => document.querySelector(s);
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; // until the thumbnail is ready
@@ -1135,8 +1136,7 @@ const act = {
   down: () => (S.viewing ? act.zoomOut() : select(vertical(1))),
   enter: () => (S.viewing ? toggleFullscreen() : openViewer(S.sel)),
   escape: () => { if ($('#help').open) return; if (S.viewing) setViewing(false); else if (S.dir?.parent) openDir(S.dir.parent); else if (S.dir) closeFolder(); }, // one level back (D59, D90)
-  folder: () => { // the grid of the folder that holds the image, with the image selected (D109)
-    const it = S.viewing ? S.want || S.item : S.list[S.sel];
+  folder: (it = S.viewing ? S.want || S.item : S.list[S.sel]) => { // the grid of the folder that holds the image, with the image selected (D109)
     if (S.viewing) setViewing(false);
     if (it?.dir) openDir(it.dir, it.name);
   },
@@ -1230,7 +1230,7 @@ addEventListener('keydown', (e) => {
   S.repeat = false;
 });
 
-document.addEventListener('click', (e) => { if (e.detail && !$('#help').open) e.target.closest?.('button, summary')?.blur(); }, true); // clicked with the mouse: Enter stays the viewer's. Before the button acts: closing Help gives the focus back
+document.addEventListener('click', (e) => { if (e.detail && !$('#help').open && !e.target.closest?.('.ctx')) e.target.closest?.('button, summary')?.blur(); }, true); // clicked with the mouse: Enter stays the viewer's. Before the button acts: closing Help gives the focus back
 for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => act[b.dataset.act]());
 
 // help dialog from the same table
@@ -1318,10 +1318,8 @@ const wco = matchMedia('(display-mode: window-controls-overlay)');
 const wcoUi = () => document.body.classList.toggle('wco', wco.matches);
 wco.addEventListener('change', wcoUi); wcoUi();
 // ---------- the menu bar (D65): each item shows its key from KEYS; View shows what is on; one menu open at a time ----------
-for (const b of document.querySelectorAll('.menus .pop [data-act]')) {
-  const row = KEYS.find((r) => r[1] === b.dataset.act);
-  if (row) b.append(el('kbd', '', row[0][0].replace(/Arrow(Left|Right|Up|Down)/, (_, d) => ({ Left: '←', Right: '→', Up: '↑', Down: '↓' })[d]).replace('Escape', 'Esc')));
-}
+const keyOf = (a) => KEYS.find((r) => r[1] === a)?.[0][0].replace(/Arrow(Left|Right|Up|Down)/, (_, d) => ({ Left: '←', Right: '→', Up: '↑', Down: '↓' })[d]).replace('Escape', 'Esc');
+for (const b of document.querySelectorAll('.menus .pop [data-act]')) if (keyOf(b.dataset.act)) b.append(el('kbd', '', keyOf(b.dataset.act)));
 function checkMenu() {
   const on = { pin: settings.pin, strip: settings.strip, info: S.viewing ? settings.dInfo : settings.info, overview: settings.overview, hist: settings.hist };
   for (const b of document.querySelectorAll('.menus [role=menuitemcheckbox]')) b.setAttribute('aria-checked', String(!!on[b.dataset.act]));
@@ -1388,6 +1386,49 @@ $('#tile').oninput = (e) => { settings.tile = +e.target.value; save(); tileUi();
 $('#tile').onpointerup = (e) => e.target.blur(); // a mouse drag should not keep the keys
 tileUi(); panelUi(); updateStatus();
 reopenLast();
+
+// ---------- right click (D111): what can be done with a photo, a subfolder or the page ----------
+async function copyImage(it) { // as shown: turned and flipped
+  toast('Copying the image…', 20000);
+  const png = async () => {
+    let b = await decode(it.file); if (it.rot || it.flip) b = await transform(b, it.rot, it.flip);
+    const c = new OffscreenCanvas(b.width, b.height); c.getContext('2d').drawImage(b, 0, 0); b.close();
+    return c.convertToBlob({ type: 'image/png' });
+  };
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]); toast('Image copied'); } catch { toast(`Can't copy ${it.name}`, 3000); }
+}
+const copyText = (text) => navigator.clipboard.writeText(text).then(() => toast(`Copied: ${text}`), () => toast("Can't copy", 3000));
+function saveCopy(it) { // the file as it is on disk
+  const a = el('a'); a.href = URL.createObjectURL(it.file); a.download = it.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function menuRows({ it, dir, shown }) { // shown: it is the photo in the viewer
+  const row = (label, a, on) => ({ label, key: keyOf(a), run: () => act[a](), on }), sub = (label, ...kids) => ({ label, kids });
+  const groups = (...gs) => gs.filter((g) => g.length).flatMap((g, i) => (i ? ['-', ...g] : g));
+  const s = settings, sort = $('#sort'), full = row('Full screen', 'fullscreen');
+  const copy = it && [sub('Copy', { label: 'Copy image', run: () => copyImage(it) }, { label: 'Copy name', run: () => copyText(it.name) }, { label: 'Copy path', run: () => copyText(`${above(it.dir || S.dir).map((d) => d.name).join('/')}/${it.name}`) }), { label: 'Save a copy', run: () => saveCopy(it) }];
+  const go = it?.dir ? [{ label: 'Go to its folder', key: keyOf('folder'), run: () => act.folder(it) }] : [];
+  const views = S.viewing ? sub('Show', row('Details', 'info', s.dInfo), row('Histogram', 'hist', s.hist), row('Thumbnails', 'strip', s.strip), row('Overview', 'overview', s.overview), row('Image only', 'quiet', document.body.classList.contains('quiet')), '-', full)
+    : sub('Show', row('Details', 'info', s.info), row('Histogram', 'hist', s.hist), { label: 'Group by size', on: s.group, run: () => $('#group').click() }, { label: 'Hidden and empty folders', on: s.allDirs, run: () => $('#allDirs').click() }, '-', full);
+  if (shown) return groups([row('Next', 'next'), row('Previous', 'prev'), row('Back to the grid', 'grid'), ...go],
+    [sub('Zoom', row('Fit to window', 'fit'), row('Actual size', 'zoom100'), row('Zoom in', 'zoomIn'), row('Zoom out', 'zoomOut')), sub('Turn', row('Rotate right', 'rotCw'), row('Rotate left', 'rotCcw'), row('Flip', 'flip')), views], copy);
+  if (S.viewing) return groups([{ label: 'Open', run: () => { const i = S.list.indexOf(it); if (i >= 0) show(i); } }, ...go], [views], copy); // a thumbnail of the bar
+  const list = [sub('Sort', ...[...sort.options].map((o) => ({ label: o.text, on: o.value === sort.value, run: () => { sort.value = o.value; sort.dispatchEvent(new Event('change')); } }))), sub('Thumbnails', row('Larger', 'zoomIn'), row('Smaller', 'zoomOut'), row('Automatic size', 'tileAuto')), views];
+  if (it) return groups([{ label: 'Open', key: 'Enter', run: () => openViewer(S.list.indexOf(it)) }, ...go], copy, list);
+  if (dir) return groups([{ label: 'Open', key: 'Enter', run: () => openDir(dir) }, { label: 'Copy name', run: () => copyText(dir.name) }], list);
+  return groups([...(S.dir.parent ? [{ label: 'Folder above', key: 'Esc', run: () => openDir(S.dir.parent) }] : []), row('Search', 'filter')], list, [row('Open a folder…', 'openDir'), row('Open images…', 'openFiles')]);
+}
+addEventListener('contextmenu', (e) => {
+  const mouse = e.button === 2, t = e.target;
+  if (e.defaultPrevented || !S.dir || $('#help').open || (e.shiftKey && mouse)) return; // Shift: the browser's own menu
+  const el = t.closest('.tile, .thumb, .sub') || (!mouse && !S.viewing && t === document.body ? S.list[S.sel]?.tile : null); // the Menu key without focus: the selected image
+  if (!el && !t.closest('#home, #stageWrap') && t !== document.body) return; // text and fields keep the browser's
+  e.preventDefault();
+  const shown = S.viewing && !el, it = shown ? S.want || S.item : el?.item, dir = el?.folder;
+  if (it && !S.viewing) select(S.list.indexOf(it), false);
+  const r = (el || (S.viewing ? stage : $('#home'))).getBoundingClientRect(), at = mouse || e.clientX || e.clientY ? [e.clientX, e.clientY] : [r.left + 20, r.top + 20];
+  openMenu(...at, it ? [it.name, [it.where, sizeKey(it), fmtBytes(it.size)].filter(Boolean).join(' · ')] : dir ? [`${dir.name}/`, ''] : null, menuRows({ it, dir, shown }));
+});
 
 // ---------- installable app ----------
 let installEvt = null;
