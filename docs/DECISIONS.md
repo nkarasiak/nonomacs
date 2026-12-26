@@ -1015,3 +1015,12 @@ A held key paints 61 images in 2 s.
 - Not known, so shown: a folder that can't be read, or with no image in its first 300 folders ("Too deep to count").
 - An empty subfolder that gets images appears when the window gets the focus again; if they are in a folder inside it, when the folder is opened again.
 - **Tests:** unit (dot folders, stopping at the first image) and browser (failed on the old page): hidden, empty and nested empty folders, the menu entry both ways, an image copied into an empty subfolder.
+
+**D93. Subfolder cards show their picture at once (user: "it takes time to show folder thumbnails", "maybe just select max 4 images").**
+
+- Before, a card counted every image in the folder and below, then decoded a full photo. Now the picture comes first and the counts follow once the pictures are done.
+- To choose the picture, at most 4 images of a folder are looked at; the first of them by name is shown. In a folder of more than 4, that may not be the very first by name.
+- The picture is the small JPEG (about 160 x 120) that cameras store inside the photo: turned upright, black bars cut. Without one, or if its shape doesn't fit the photo, the photo is decoded as before.
+- Measured, 24 folders of 151 images with 24 MP photos: all pictures after 165 ms (3,111 before), all counts after 0.8 s (2.9 s before).
+- Limit: if an editor changed a photo but kept its old preview with the same shape, the card shows the old one.
+- **Tests:** unit (the preview in both byte orders, bad lengths, the 4-image limit) and browser (failed on the old page): the 8 orientations against the browser's own, the bars, a preview of another shape.

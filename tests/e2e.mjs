@@ -1103,6 +1103,40 @@ try {
     await ctxD.close();
   }
 
+  step = 'subfolder cards use the camera\'s own preview, upright and without bars (D93)';
+  {
+    const ctxC = await browser.newContext({ viewport: { width: 1440, height: 900 } }), pC = await ctxC.newPage();
+    pC.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    await pC.goto(`http://127.0.0.1:${PORT}/`); await pC.waitForFunction(() => !!window.nonomacs);
+    await pC.evaluate(async () => {
+      const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('Camera', { create: true });
+      const jpeg = async (w, h, bar) => { // four colours, one a corner; bar: black above and below
+        const c = new OffscreenCanvas(w, h), g = c.getContext('2d'), y = bar, H = h - 2 * bar; g.fillRect(0, 0, w, h);
+        for (const [f, i, j] of [['red', 0, 0], ['lime', 1, 0], ['blue', 0, 1], ['yellow', 1, 1]]) { g.fillStyle = f; g.fillRect(i * w / 2, y + j * H / 2, w / 2, H / 2); }
+        return new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 })).arrayBuffer());
+      };
+      window.__camera = async (orient, w = 1200, h = 800) => {
+        const big = await jpeg(w, h, 0), th = await jpeg(160, 120, 7), t = new DataView(new ArrayBuffer(68)); let o = 0;
+        const u16 = (v) => { t.setUint16(o, v, true); o += 2; }, u32 = (v) => { t.setUint32(o, v, true); o += 4; }, tag = (id, ty, v) => { u16(id); u16(ty); u32(1); u32(v); };
+        u16(0x4949); u16(42); u32(8); u16(1); tag(0x112, 3, orient); u32(26); u16(3); tag(0x103, 3, 6); tag(0x201, 4, 68); tag(0x202, 4, th.length); u32(0);
+        const len = 76 + th.length;
+        return new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe1, len >> 8, len & 255, 0x45, 0x78, 0x69, 0x66, 0, 0]), t.buffer, th, big.subarray(2)], { type: 'image/jpeg' });
+      };
+      window.__put = async (dir, name, blob) => { const d = dir ? await root.getDirectoryHandle(dir, { create: true }) : root, w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(blob); await w.close(); };
+      window.__corners = (img) => { const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); return [[0.03, 0.03], [0.97, 0.03], [0.03, 0.97], [0.97, 0.97]].map(([x, y]) => [...g.getImageData(img.width * x, img.height * y, 1, 1).data].slice(0, 3).map((v) => (v > 128 ? 1 : 0)).join('')).join(' '); };
+      window.__want = [];
+      for (let o = 1; o <= 8; o++) { const f = await window.__camera(o); await window.__put(`o${o}`, 'x.jpg', f); window.__want.push(window.__corners(await createImageBitmap(f))); }
+      const old = await window.__camera(1, 800, 1200); await window.__put('stale', 'x.jpg', old); window.__want.push(window.__corners(await createImageBitmap(old))); // cropped since: the preview has another shape
+      window.showDirectoryPicker = async () => root;
+    });
+    await pC.click('#emptyDir');
+    await pC.waitForFunction(() => { const c = [...document.querySelectorAll('.sub canvas')]; return c.length === 9 && c.every((x) => x.width !== 300); }, null, { timeout: 8000 });
+    const got = await pC.evaluate(() => { const c = [...document.querySelectorAll('.sub canvas')]; return { sizes: c.map((x) => `${x.width}x${x.height}`), corners: c.map(window.__corners), want: window.__want }; });
+    assert.deepEqual(got.corners, got.want, 'every orientation as the browser turns the photo');
+    assert.deepEqual(got.sizes, [...Array(4).fill('160x107'), ...Array(4).fill('107x160'), '160x240'], 'from the preview, bars cut; a preview of another shape is not used');
+    await ctxC.close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

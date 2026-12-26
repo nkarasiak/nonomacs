@@ -119,3 +119,11 @@ test('peek: dot folders are left out unless asked for; `any` stops at the first 
   assert.deepEqual(seen, ['T', 'A'], 'B is not read');
   assert.equal((await peek(fromHandle(folder('Only', folder('.git', file('x.png')))))).count, 0);
 });
+
+test('peek with `any` looks at 4 images of a folder at most (D93)', async () => {
+  let seen = 0;
+  const big = { kind: 'directory', name: 'Big', values: async function* () { for (let i = 5000; i > 0; i--) { seen++; yield { kind: 'file', name: `${i}.jpg` }; } } };
+  assert.equal((await peek(fromHandle(big), undefined, { left: 300, any: true })).first.name, '4997.jpg', 'the first by name of those 4');
+  assert.equal(seen, 4);
+  assert.equal((await peek(fromHandle(big))).count, 5000, 'the count still sees them all');
+});

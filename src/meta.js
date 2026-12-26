@@ -1,5 +1,5 @@
 // Image size, orientation and Exif from the first bytes of a file, without decoding it (docs/DECISIONS.md D10, D13).
-// readMeta(arrayBuffer) -> {type, width, height, orientation, exif} or {needMore: true} if the buffer ends too early.
+// readMeta(arrayBuffer) -> {type, width, height, orientation, exif, thumb?: {at, length}} (thumb: the camera's own small JPEG) or {needMore: true} if the buffer ends too early.
 
 const EXIF_TAGS = {
   0x010f: 'Make', 0x0110: 'Model', 0x0112: 'Orientation', 0x0131: 'Software', 0x0132: 'DateTime',
@@ -39,7 +39,7 @@ function readWebp(b, dv) {
 }
 
 function readJpeg(b, dv) {
-  let exif = {};
+  let exif = {}, thumb;
   for (let o = 2; o + 4 <= b.length;) {
     if (b[o] !== 0xff) return {}; // not a marker: corrupt file
     const m = b[o + 1];
@@ -47,7 +47,9 @@ function readJpeg(b, dv) {
     if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7)) { o += 2; continue; }
     const len = dv.getUint16(o + 2);
     if (m === 0xe1 && o + 4 + len <= b.length && dv.getUint32(o + 4) === 0x45786966) {
-      exif = readTiff(new DataView(b.buffer, b.byteOffset + o + 10, len - 8));
+      const { ThumbAt, ThumbLength, ...tags } = readTiff(new DataView(b.buffer, b.byteOffset + o + 10, len - 8)), at = o + 10 + ThumbAt;
+      exif = tags;
+      if (ThumbLength > 0 && ThumbAt + ThumbLength <= len - 8 && b[at] === 0xff && b[at + 1] === 0xd8) thumb = { at, length: ThumbLength };
     }
     // SOF markers carry the size; C4 (DHT), C8 (JPG) and CC (DAC) share the range but are not SOFs.
     if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
@@ -55,7 +57,7 @@ function readJpeg(b, dv) {
       const h = dv.getUint16(o + 5), w = dv.getUint16(o + 7);
       const orientation = exif.Orientation >= 1 && exif.Orientation <= 8 ? exif.Orientation : 1;
       const swap = orientation >= 5;
-      return { type: 'jpeg', width: swap ? h : w, height: swap ? w : h, orientation, exif };
+      return { type: 'jpeg', width: swap ? h : w, height: swap ? w : h, orientation, exif, ...(thumb && { thumb }) };
     }
     if (m === 0xda) return {}; // image data started with no SOF
     o += 2 + len;
@@ -93,7 +95,7 @@ function readTiff(dv) {
     };
     const ifd = (start, names) => {
       const n = u16(start);
-      const ptr = {};
+      const ptr = { next: start + 2 + n * 12 };
       for (let i = 0; i < n; i++) {
         const e = start + 2 + i * 12;
         const tag = u16(e), type = u16(e + 2), count = u32(e + 4);
@@ -107,6 +109,7 @@ function readTiff(dv) {
       return ptr;
     };
     const ptr = ifd(u32(4), EXIF_TAGS);
+    try { const ifd1 = u32(ptr.next); if (ifd1) ifd(ifd1, { 0x0201: 'ThumbAt', 0x0202: 'ThumbLength' }); } catch { /* no preview */ }
     if (ptr[0x8769]) try { ifd(ptr[0x8769], EXIF_TAGS); } catch { /* corrupt sub-IFD */ }
     if (ptr[0x8825]) try { ifd(ptr[0x8825], GPS_TAGS); } catch { /* corrupt GPS IFD */ }
   } catch { /* corrupt header */ }

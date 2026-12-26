@@ -69,9 +69,9 @@ async function openDir(dir, focus) { // focus: the name of the image to show fir
 
 const toItem = (file) => ({ file, name: file.name, size: file.size, lastModified: file.lastModified, width: 0, height: 0, exif: {}, rot: 0, flip: false });
 
+const HEAD = 1 << 17; // enough for the size and the Exif of nearly every file
 async function loadMeta(it) {
   try {
-    const HEAD = 1 << 17;
     let m = readMeta(await it.file.slice(0, HEAD).arrayBuffer());
     if (m.needMore && it.file.size > HEAD) m = readMeta(await it.file.arrayBuffer());
     if (m.width && !it.width) Object.assign(it, { width: m.width, height: m.height });
@@ -371,40 +371,63 @@ function tile(it) {
 }
 
 // ---------- subfolders: a small card each, above the images (D89) ----------
-// the count and the first image are read when the card comes into view, two folders at a time
+// when a card comes into view: its picture first, then, once the pictures are done, its count (D93)
 const shownDirs = () => (settings.allDirs ? S.dirs : S.dirs.filter((d) => d.has && d.name[0] !== '.'));
 // Which subfolders hold images, themselves or deeper: only those show (D92). One found empty is looked at again, itself only.
-async function checkDirs(dirs, stale) {
-  if (settings.allDirs) return;
-  const todo = dirs.filter((d) => !d.has && d.name[0] !== '.');
+async function checkDirs(dirs, gone) {
+  const everything = settings.allDirs, stale = () => gone() || settings.allDirs !== everything;
+  const todo = dirs.filter((d) => !d.has && (settings.allDirs || d.name[0] !== '.'));
   await pool(todo, 2, async (d) => {
-    const again = d.has === false, p = await peek(d, () => !stale(), { left: again ? 1 : 300, any: true }).catch(() => null);
+    const again = d.has === false, p = await peek(d, () => !stale(), { left: again ? 1 : 300, any: true, dots: settings.allDirs }).catch(() => null);
     if (stale()) return;
+    d.first = p?.first; wantPicture(d);
     d.has = !!p?.first || (!again && (!p || p.more)); // can't be read, or too deep to know: shown
     if (d.has && S.dirs.includes(d)) scheduleList();
   }, stale);
   if (todo.length && !stale() && !S.all.length) scheduleList(); // the text of a page without images
 }
-const dirQueue = [];
-let dirBusy = 0;
-const dirIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { dirIo.unobserve(e.target); dirQueue.push(e.target.folder); pumpDirs(); } }, { rootMargin: '300px' });
+const pictures = [], counts = [];
+let pictureBusy = 0, countBusy = 0;
+const dirIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { dirIo.unobserve(e.target); const d = e.target.folder; d.seen = true; counts.push(d); wantPicture(d); pumpDirs(); } }, { rootMargin: '300px' });
+function wantPicture(d) { if (d.seen && d.first && !d.drawn) { d.drawn = true; pictures.push(d); pumpDirs(); } }
 function pumpDirs() {
-  while (dirBusy < (S.viewing ? 1 : 2) && dirQueue.length) {
-    const d = dirQueue.shift();
+  while (pictureBusy < 4 && pictures.length) {
+    const d = pictures.shift();
     if (!S.dirs.includes(d)) continue; // folder changed
-    dirBusy++;
-    fillCard(d).catch(() => {}).finally(() => { dirBusy--; pumpDirs(); }); // an image that can't be decoded: no picture
+    pictureBusy++;
+    drawCard(d).catch(() => {}).finally(() => { pictureBusy--; pumpDirs(); }); // an image that can't be decoded: no picture
+  }
+  while (!countBusy && !pictureBusy && counts.length) {
+    const d = counts.shift();
+    if (!S.dirs.includes(d)) continue;
+    countBusy++;
+    countCard(d).catch(() => {}).finally(() => { countBusy--; pumpDirs(); });
   }
 }
-async function fillCard(d) {
+async function drawCard(d) {
+  const file = d.first.open ? await d.first.open() : d.first, c = d.card.querySelector('canvas');
+  const m = readMeta(await file.slice(0, HEAD).arrayBuffer());
+  const img = await cameraPreview(file, m).catch(() => null) || await decode(file, { resizeWidth: 160, resizeQuality: 'medium' });
+  c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); img.close?.();
+}
+async function countCard(d) {
   const alive = () => S.dirs.includes(d), n = d.card.querySelector('small');
   const p = await peek(d, alive, { left: 300, dots: settings.allDirs }).catch(() => null);
-  if (!alive()) return;
-  n.textContent = p ? !p.count && p.more ? 'Too deep to count' : `${p.count}${p.more ? '+' : ''} image${p.count === 1 ? '' : 's'}` : "Can't be read";
-  if (!p?.first) return;
-  const bmp = await decode(p.first.open ? await p.first.open() : p.first, { resizeWidth: 160, resizeQuality: 'medium' });
-  const c = d.card.querySelector('canvas');
-  c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+  if (alive()) n.textContent = p ? !p.count && p.more ? 'Too deep to count' : `${p.count}${p.more ? '+' : ''} image${p.count === 1 ? '' : 's'}` : "Can't be read";
+}
+// The small JPEG a camera stores inside the photo (about 160 x 120): upright, without its black bars. Null if there is none,
+// or if its shape doesn't fit the photo (left over from before an edit).
+const TURN = [, [1, 0, 0, 1, 0, 0], [-1, 0, 0, 1, 1, 0], [-1, 0, 0, -1, 1, 1], [1, 0, 0, -1, 0, 1], [0, 1, 1, 0, 0, 0], [0, 1, -1, 0, 1, 0], [0, -1, -1, 0, 1, 1], [0, -1, 1, 0, 0, 1]]; // Exif orientation -> canvas matrix; e, f in canvas sizes
+async function cameraPreview(file, m) {
+  if (!m.thumb) return null;
+  const bmp = await createImageBitmap(file.slice(m.thumb.at, m.thumb.at + m.thumb.length, 'image/jpeg'));
+  const turned = m.orientation >= 5, r = turned ? m.height / m.width : m.width / m.height; // the shape before turning
+  const w = Math.min(bmp.width, Math.round(bmp.height * r)), h = Math.min(bmp.height, Math.round(bmp.width / r));
+  if (w * h < 0.7 * bmp.width * bmp.height) { bmp.close(); return null; }
+  const c = new OffscreenCanvas(turned ? h : w, turned ? w : h), g = c.getContext('2d'), t = TURN[m.orientation];
+  g.setTransform(t[0], t[1], t[2], t[3], t[4] * c.width, t[5] * c.height);
+  g.drawImage(bmp, (bmp.width - w) / 2, (bmp.height - h) / 2, w, h, 0, 0, w, h); bmp.close();
+  return c;
 }
 function dirCard(d) {
   if (!d.card) {
@@ -1193,7 +1216,8 @@ $('#group').onchange = (e) => { settings.group = e.target.checked; save(); apply
 $('#allDirs').checked = settings.allDirs;
 $('#allDirs').onchange = (e) => {
   settings.allDirs = e.target.checked; save();
-  for (const d of S.dirs) d.card = null; // the counts change too
+  pictures.length = counts.length = 0;
+  for (const d of S.dirs) Object.assign(d, { card: null, has: undefined, first: null, seen: false, drawn: false }); // the counts change too
   const token = S.load; checkDirs(S.dirs, () => token !== S.load);
   applyList(); renderSide();
 };

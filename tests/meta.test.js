@@ -138,3 +138,18 @@ test('formatExif survives tags stored with the wrong type (crafted or broken fil
   }
   assert.deepEqual(Object.fromEntries(formatExif({ Make: 'Canon', Model: 42 })), { Camera: 'Canon' });
 });
+
+test('the small JPEG a camera stores in the photo: found, or left out if it is not whole (D93)', () => {
+  const small = [0xff, 0xd8, 1, 2, 3, 0xff, 0xd9];
+  const app1 = (le, length) => { // IFD0 with the orientation, then IFD1 with the preview's place and length
+    const u16 = (v) => (le ? [v & 255, v >> 8] : [v >> 8, v & 255]), u32 = (v) => (le ? [...u16(v & 65535), ...u16(v >>> 16)] : [...u16(v >>> 16), ...u16(v & 65535)]);
+    return [...(le ? [0x49, 0x49] : [0x4d, 0x4d]), ...u16(42), ...u32(8), ...u16(1), ...u16(0x112), ...u16(3), ...u32(1), ...u16(6), 0, 0, ...u32(26),
+      ...u16(2), ...u16(0x201), ...u16(4), ...u32(1), ...u32(56), ...u16(0x202), ...u16(4), ...u32(1), ...u32(length), ...u32(0), ...small];
+  };
+  for (const le of [true, false]) {
+    const buf = jpeg(app1(le, small.length), 6000, 4000), m = readMeta(buf);
+    assert.deepEqual([...new Uint8Array(buf, m.thumb.at, m.thumb.length)], small);
+    assert.deepEqual([m.orientation, m.width, m.exif], [6, 4000, { Orientation: 6 }], 'the rest as before');
+    for (const bad of [0, 5000]) assert.equal('thumb' in readMeta(jpeg(app1(le, bad), 6000, 4000)), false, `length ${bad}`);
+  }
+});

@@ -47,11 +47,12 @@ export function groupBySize(items) {
 const sortDirs = (dirs) => dirs.sort((a, b) => naturalCompare(a.name, b.name));
 
 // What a subfolder's card shows (D89): how many images it holds, with those of its own subfolders, and the first one.
-// Names only, no file is opened. It stops after `left` folders, then `more` is true; with `any`, at the first image found.
+// Names only, no file is opened. It stops after `left` folders, then `more` is true; with `any`, at the first folder with an image,
+// looking at 4 of its images at most (D93).
 // Folders whose name starts with a dot are left out, unless `dots` (D92).
 export async function peek(dir, alive = () => true, o = { left: 300 }) {
   o.left--;
-  const { files, dirs } = await (dir.scan || dir.list)();
+  const { files, dirs } = await (dir.scan || dir.list)(o.any);
   let first = files.reduce((a, b) => (a && naturalCompare(a.name, b.name) <= 0 ? a : b), null), count = files.length, more = false;
   for (const d of dirs) {
     if (o.any && first) break;
@@ -67,11 +68,12 @@ export async function peek(dir, alive = () => true, o = { left: 300 }) {
 export function fromHandle(handle, parent = null) {
   const dir = {
     name: handle.name, parent, handle,
-    async scan() { // as list(), without opening the files
+    async scan(any) { // as list(), without opening the files; any: 4 images are enough
       const files = [], dirs = [];
       for await (const h of handle.values()) {
         if (h.kind === 'directory') dirs.push(fromHandle(h, dir));
         else if (IMAGE_RE.test(h.name)) files.push({ name: h.name, open: () => h.getFile() });
+        if (any && files.length === 4) break;
       }
       return { files, dirs: sortDirs(dirs) };
     },
