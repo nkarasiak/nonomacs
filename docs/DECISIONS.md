@@ -853,4 +853,11 @@ A held key paints 61 images in 2 s.
 - The mountain and sun are drawn from shapes (a disc, two slopes and the ground) by `mockups/icon/draw24.py`, so they can be redrawn.
 - On a 24 × 24 grid the drawing is finer than C2 when large, and still reads at 16 px, a little soft.
 - It is the same drawing at every size; the round Android icon uses a copy scaled to 75 %.
-- Waiting for the user's go to replace the D72 icon.
+- **Outcome:** rejected ("it's not in between, it is c2 pushed bigger"). See D75.
+
+**D75. Mockup: C4, C's own drawing at one pixel a block.** `mockups/icon/` (C4)
+
+- C's drawing (wide, low peaks and a small sun) is placed on a 16 × 16 grid, so that each of its blocks is one screen pixel at 16 px.
+- It keeps C's shape, is bigger and sharper than C, and lighter than C2.
+- The page shows C, C4 and C2 side by side, at 64 and 16 px.
+- Waiting for the user's go.
