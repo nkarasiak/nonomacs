@@ -1395,6 +1395,26 @@ try {
     await p.context().close();
   }
 
+  step = 'a photo opens with its thumbnail at once, sharp when decoded (D106)';
+  {
+    const p = await tripPage(14); await openTrip(p); await p.waitForFunction(() => window.nonomacs.S.list.slice(0, 12).every((x) => x.thumb));
+    await p.evaluate(() => { const real = window.createImageBitmap; window.__hold = new Promise((r) => { window.__decode = r; }); window.createImageBitmap = async (x, ...a) => { if (x instanceof File && !a[0]?.resizeWidth && !a[0]?.resizeHeight) await window.__hold; return real(x, ...a); }; });
+    const look = () => p.evaluate(() => { const S = window.nonomacs.S, c = document.querySelector('#stage'), d = c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data, max = d.indexOf(Math.max(d[0], d[1], d[2])); return { sharp: !!S.bmp, soft: !!S.soft, colour: d[3] ? ['red', 'lime', 'blue'][max] : 'none', at: Object.values(window.nonomacs.V.rect(S.bmp ? S.view : S.softView)).map(Math.round).join(), title: document.querySelector('#title').textContent.split(' ')[0] }; });
+    const name = await p.evaluate(() => window.nonomacs.S.list[2].name), colour = ['red', 'lime', 'blue'][+name.slice(3, 6) % 3];
+    await p.locator('.tile').nth(2).click(); await p.waitForFunction(() => window.nonomacs.S.soft, null, { timeout: 2000 });
+    const first = await look(); assert.deepEqual([first.sharp, first.colour, first.title], [false, colour, name], 'the thumbnail, under its own name');
+    await p.keyboard.press('Escape'); await p.locator('.tile').nth(3).click(); await p.waitForFunction((n) => window.nonomacs.S.soft && window.nonomacs.S.want.name !== n, name); const second = await look();
+    assert.notEqual(second.colour, colour, 'another one opened before the first is decoded: its own');
+    await p.evaluate(() => window.__decode()); await p.waitForFunction(() => window.nonomacs.S.bmp);
+    assert.deepEqual(await look(), { ...second, sharp: true, soft: false }, 'then the photo, same place');
+    await p.evaluate(() => { const k = document.querySelector('#keepZoom'); k.value = 'always'; k.dispatchEvent(new Event('change')); window.__hold = new Promise((r) => { window.__decode = r; }); });
+    await p.keyboard.press('Control+1'); await p.keyboard.press('Control+1'); await p.keyboard.press('+'); await p.waitForTimeout(100); await p.keyboard.press('Escape'); await p.evaluate(() => { document.querySelector('#toast').textContent = ''; });
+    await p.locator('.tile').nth(11).click(); await p.waitForFunction(() => window.nonomacs.S.soft); const zoomed = await look(); await p.evaluate(() => window.__decode()); await p.waitForFunction(() => window.nonomacs.S.bmp); await p.waitForTimeout(150);
+    assert.deepEqual(await look(), { ...zoomed, sharp: true, soft: false }, 'zoom kept: the same place too');
+    assert.doesNotMatch(await p.locator('#toast').textContent(), /Same size/, 'and no message about a size that is not the same');
+    await p.context().close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

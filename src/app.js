@@ -111,7 +111,7 @@ function dropFolder() { // free what the open folder holds: tiles, thumbnails, d
   dropTree();
   for (const e of S.cache.values()) { e.dead = true; release(e.bmp); }
   S.cache.clear();
-  release(S.bmp);
+  release(S.bmp); dropSoft();
   S.nav++; S.want = null; // pending decodes of the old folder must not show
   ovGen++; S.ovBmp?.close(); S.ovBmp = null;
 }
@@ -607,7 +607,7 @@ function pumpThumbs() {
 }
 function setThumb(it, blob, max) {
   const old = it.thumb;
-  it.thumb = URL.createObjectURL(blob); it.thumbMax = max;
+  it.thumb = URL.createObjectURL(blob); it.thumbMax = max; it.soft = blob;
   for (const node of [it.tile, it.thumbEl]) node?.querySelector('img')?.setAttribute('src', it.thumb);
   if (old) URL.revokeObjectURL(old);
   if (it === S.list[S.sel] && !S.viewing) renderInfo();
@@ -766,6 +766,7 @@ function show(i, { repeat = false, dir = 0 } = {}) {
   const e = entry(it);
   if (e.bmp) { present(it, e.bmp); prefetch(); return Promise.resolve(); }
   $('#title').textContent = `${it.name} · loading…`;
+  if (!S.bmp) showSoft(it, token);
   prefetch();
   return e.p.then((b) => { if (token === S.nav) present(it, b); }, (err) => {
     if (token !== S.nav) return;
@@ -774,11 +775,21 @@ function show(i, { repeat = false, dir = 0 } = {}) {
   });
 }
 
+// Nothing on screen yet: the thumbnail, enlarged, until the photo is decoded (D106), where the photo will be. S.view is left to present().
+async function showSoft(it, token) {
+  if (!it.soft || !it.width || it.rot || it.flip) return;
+  const b = await createImageBitmap(it.soft).catch(() => null);
+  if (!b || token !== S.nav || S.bmp) { b?.close(); return; }
+  dropSoft(); S.soft = b; S.softView = V.setImage(S.view, it.width, it.height, settings.keepZoom); $('#msg').hidden = true;
+  paintNow();
+}
+function dropSoft() { S.soft?.close(); S.soft = null; }
+
 // Take the image off screen; free it unless the cache still holds it.
 function dropScreen() {
   const prev = S.bmp;
   if (prev && ![...S.cache.values()].some((e) => e.bmp === prev)) release(prev);
-  S.bmp = null;
+  S.bmp = null; dropSoft();
   ovGen++; S.ovBmp?.close(); S.ovBmp = null;
 }
 
@@ -792,7 +803,7 @@ function failed(it) {
 
 function present(it, bmp) {
   const before = S.view, prev = S.bmp;
-  S.item = it; S.bmp = bmp; $('#msg').hidden = true;
+  S.item = it; S.bmp = bmp; dropSoft(); $('#msg').hidden = true;
   if (S.list.indexOf(it) >= 0) S.idx = S.list.indexOf(it); // the list may have changed during the decode
   if (!it.rot && (it.width !== bmp.width || it.height !== bmp.height)) { it.width = bmp.width; it.height = bmp.height; scheduleList(); }
   S.view = V.setImage(S.view, bmp.width, bmp.height, settings.keepZoom);
@@ -891,6 +902,11 @@ function paint() {
     }
     if (S.t0 && S.painted !== S.bmp) { S.switches.push(performance.now() - S.t0); S.t0 = 0; }
     S.painted = S.bmp;
+  }
+  if (!S.bmp && S.soft) {
+    const r = V.rect(S.softView);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(S.soft, r.x * dpr, r.y * dpr, r.w * dpr, r.h * dpr);
   }
   paintOverview();
   updateStatus();
@@ -1060,7 +1076,7 @@ function updateHistogram(bmp) {
 }
 
 function updateStatus() {
-  const it = S.item;
+  const it = S.soft ? S.want : S.item; // the thumbnail is of the image asked for
   const z = S.bmp ? `${Math.round(V.zoomLevel(S.view) * 100)} %` : '—';
   $('#zoomLabel').textContent = z;
   if (!S.viewing) return;

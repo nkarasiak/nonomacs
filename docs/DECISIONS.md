@@ -1096,3 +1096,5 @@ A held key paints 61 images in 2 s.
 - Measured, same script on both versions, 2,000 images over several months: loading keeps the browser busy 1.3 s (7.3 s before), first images after 0.32 s (0.63 s), a letter in the search 16 to 71 ms (616 to 1,111 ms for the first four), peak memory 311 MB (448 MB). With all the images of one day: a letter 22 to 120 ms (400 to 575 ms), loading about the same.
 - No gain: hovering, scrolling and stepping in the viewer, already fast. Going back to a very big folder (5,000 images) still takes about 0.35 s, the browser's own layout.
 - **Tests:** browser (failed on the old code): the page built once while 400 headers load, one date per month, one redraw a letter, no hidden thumbnails.
+
+**D106. A photo opens with its thumbnail at once, sharp when it is decoded.** Before, the screen stayed empty while a photo that was not decoded ahead was read. The enlarged thumbnail shows exactly where the photo will be, under the photo's name. Measured on 24 MP photos: something to see after about 55 ms, the sharp photo after 0.4 to 0.65 s as before. Stepping in the viewer is unchanged (D22): the current photo stays until the next is ready.
