@@ -968,3 +968,12 @@ A held key paints 61 images in 2 s.
 - On a French keyboard the 1 key types & and the 0 key types à, so Ctrl+1, Ctrl+0 and 0 matched nothing, and the browser took them (Ctrl+1 goes to its first tab). D85 only covered digits typed with Shift.
 - When the typed character matches no shortcut, the digit printed on the key is tried. The character comes first, so the French - (on the 6 key) still zooms out.
 - **Test (browser, failed on the old code):** Ctrl+0, Ctrl+1, 0 and - as a French keyboard sends them. Also checked with real key events: US, French with and without Shift, number pad.
+
+**D87. Prototypes: subfolders on the folder page, three ways (user: "I don't see subfolders, so it feels like there's nothing or too few images").** `mockups/subfolders/`
+
+- Today subfolders are only in a menu on the folder's name (D38), and a folder that holds only subfolders says "No images in this folder".
+- One clickable page, on sample folders or a folder of the user's own (read in the browser, nothing uploaded or saved):
+  - **A, folder tiles:** a tile per subfolder, before the photos, with its first photos and its counts;
+  - **B, one line:** the names and counts in a line above the photos, like ls;
+  - **C, all together:** the photos of every subfolder in one page, under the name of their folder.
+- Waiting for the user's choice.
