@@ -1185,6 +1185,32 @@ try {
     await ctxC.close();
   }
 
+  // a folder of n small images and one subfolder, in a page of its own
+  const tripPage = async (n = 12) => {
+    const c = await browser.newContext({ viewport: { width: 1300, height: 800 } }), p = await c.newPage();
+    p.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    await p.goto(`http://127.0.0.1:${PORT}/`); await p.waitForFunction(() => !!window.nonomacs);
+    await p.evaluate(async (n) => {
+      window.__png = async (w, h, colour) => { const c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.fillStyle = colour; g.fillRect(0, 0, w, h); return c.convertToBlob(); };
+      window.__slow = (blob, name, ms) => { const f = new File([blob], name, { type: 'image/png' }), cut = f.slice.bind(f); f.slice = (...a) => { const x = cut(...a), read = x.arrayBuffer.bind(x); x.arrayBuffer = async () => { await new Promise((r) => setTimeout(r, ms)); return read(); }; return x; }; return f; }; // its header takes ms to read
+      window.__put = async (d, name, x) => { const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(x); await w.close(); };
+      const root = window.__root = await (await navigator.storage.getDirectory()).getDirectoryHandle('Trip', { create: true });
+      for (let i = 0; i < n; i++) await window.__put(root, `img${String(i).padStart(3, '0')}.png`, await window.__png(300 + i, 200, ['red', 'lime', 'blue'][i % 3]));
+      await window.__put(await root.getDirectoryHandle('Rome', { create: true }), 'r1.png', await window.__png(300, 200, 'red'));
+      window.showDirectoryPicker = async () => root;
+    }, n);
+    return p;
+  };
+  const openTrip = async (p) => { await p.click('#emptyDir'); await p.waitForFunction(() => window.nonomacs.S.all.length && window.nonomacs.S.all.every((x) => x.width) && document.querySelector('.sub')); await p.waitForTimeout(500); };
+
+  step = 'messages show on the folder page too (D97)';
+  {
+    const p = await tripPage(); await openTrip(p);
+    await p.evaluate(() => window.nonomacs.openDir({ name: 'Bad', scan: async () => { throw new Error('denied'); } }));
+    await p.waitForFunction(() => { const t = document.querySelector('#toast'); return /denied/.test(t.textContent) && t.checkVisibility() && +getComputedStyle(t).opacity > 0.9; }, null, { timeout: 1200 });
+    await p.context().close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

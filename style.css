@@ -184,7 +184,7 @@ dt { color: var(--muted); } dd { margin: 0; color: #D4D4D8; overflow-wrap: anywh
 #stage.dragging { cursor: grabbing; }
 #overview { position: absolute; right: 16px; bottom: 16px; width: 180px; height: 120px; border: 1px solid #52525B; background: #18181BE6; cursor: crosshair; }
 #msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #D4D4D8; padding: 24px; }
-#toast { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 12px; background: var(--accent-soft); color: var(--accent-text); font-weight: 500; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#toast { position: fixed; top: 46px; z-index: 7; left: 50%; transform: translateX(-50%); padding: 6px 12px; background: var(--accent-soft); color: var(--accent-text); font-weight: 500; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #toast.on { opacity: 1; }
 #caption { position: absolute; left: 16px; bottom: 16px; padding: 5px 10px; background: #0F0F11B3; color: #D4D4D8; font-size: 12px; white-space: pre; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 32px); pointer-events: none; opacity: 0; transition: opacity .25s; }
 body.viewing.caption #caption { opacity: 1; }

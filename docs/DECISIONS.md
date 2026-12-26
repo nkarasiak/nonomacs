@@ -1048,3 +1048,5 @@ A held key paints 61 images in 2 s.
 - Measured, 5 subfolders with 90 images each in deeper folders: 80 ms (193 ms before, counts included).
 - Limit: when that first image is itself a grid of small pictures (a contact sheet, a screenshot of a gallery), the card looks like one.
 - **Tests:** unit (3 of 5,004 names read, deeper folders, very deep, unreadable and dot folders) and browser (failed on the old page): one file reached, the folder below not opened, no count.
+
+**D97. Messages show on every page (bug, found in a review the user asked for).** They were inside the photo view, which the folder page hides, so "Can't read this folder" was never seen there. Tests for D97 to D103: one browser step each, every one failed on the old code.

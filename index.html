@@ -102,7 +102,6 @@
   <canvas id="overview" title="Drag to move the view" hidden></canvas>
   <div id="msg" hidden></div>
   <div id="caption" class="mono" aria-hidden="true"></div>
-  <div id="toast" role="status" aria-live="polite"></div>
   <div id="ask" class="ask" role="dialog" aria-label="Open the folder" hidden><span></span><button class="btn primary"></button><button class="close" aria-label="No thanks">×</button></div>
 </main>
 
@@ -122,6 +121,7 @@
 
 <footer id="strip" aria-label="Thumbnails"></footer>
 
+<div id="toast" role="status" aria-live="polite"></div><!-- outside the views: both show it (D97) -->
 <div id="drop" hidden>Drop to open</div>
 
 <div id="update" class="ask" role="dialog" aria-label="Update" hidden><span></span><button class="btn primary"></button><button class="close" aria-label="Later" title="Later">×</button></div>
