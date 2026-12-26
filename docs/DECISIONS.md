@@ -1064,3 +1064,5 @@ A held key paints 61 images in 2 s.
 **D100. Enter presses the button that has the focus (bug).** With the Tab key, Enter did nothing on the start page, opened the viewer instead of a menu, and opened the selected image instead of the one reached. Tab on an image now selects it. After a click with the mouse the button loses the focus, so Enter is still full screen in the viewer.
 
 **D101. The name filter is emptied when another folder opens (bug).** Filter "rome", open Rome/: none of its images matched, so the page was empty. An image opened while a filter was on did not show either.
+
+**D102. Opening several images shows the first at once (bug).** The viewer waited for the header of every file, then opened even over another folder opened meanwhile. Dropping files with no image in them, or several folders, used to replace the open folder with an empty one: now a message says so and the folder stays. Limit: several folders dropped together are still not opened.

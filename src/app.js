@@ -1,7 +1,7 @@
 // nonomacs: the UI. Pure logic lives in view.js, meta.js, folder.js and histogram.js (tested); this file wires it to the page.
 import * as V from './view.js';
 import { readMeta, formatExif } from './meta.js';
-import { IMAGE_RE, dateLabel, sortItems, filterItems, sizeKey, groupBySize, firstImage, fromHandle, fromFileList, fromEntry, fromFiles, openAll } from './folder.js';
+import { IMAGE_RE, isImage, dateLabel, sortItems, filterItems, sizeKey, groupBySize, firstImage, fromHandle, fromFileList, fromEntry, fromFiles, openAll } from './folder.js';
 import { histogram, histogramPath } from './histogram.js';
 import { plan, bitmapBytes, budgetBytes } from './prefetch.js';
 import { VERSION, pretty } from './version.js';
@@ -39,7 +39,7 @@ const S = {
 };
 
 // ---------- opening ----------
-async function openDir(dir, focus) { // focus: the name of the image to show first
+async function openDir(dir, focus, view) { // focus: the name of the image to show first; view: in the viewer
   const token = ++S.load;
   const gone = () => token !== S.load, half = S.reading && dir !== S.dir;
   let res;
@@ -68,7 +68,7 @@ async function openDir(dir, focus) { // focus: the name of the image to show fir
   const at = focus ? S.list.findIndex((x) => x.name === focus) : -1;
   if (at >= 0) S.sel = at;
   renderSide();
-  if (S.viewing && S.list.length) show(Math.max(0, at)); else if (S.viewing) setViewing(false);
+  if (S.viewing && S.list.length) show(Math.max(0, at)); else if (S.viewing || view) setViewing(!S.viewing);
   if (!files) {
     files = await opening;
     if (gone()) return;
@@ -197,8 +197,8 @@ $('#fileInput').onchange = (e) => {
 };
 async function openFiles(files, name) {
   if (!files.length) return;
-  await openDir(fromFiles(files, name));
-  if (S.list.length) setViewing(true);
+  if (!files.some(isImage)) { toast('No image to open. Drop images, or one folder at a time.', 4000); return; } // the open folder stays (D102)
+  await openDir(fromFiles(files, name), undefined, true); // shown at once, not once every header is read (D102)
 }
 $('#emptyDir').onclick = pickDir; // the folder bar's items have data-act (D68)
 $('#emptyFiles').onclick = pickFiles;

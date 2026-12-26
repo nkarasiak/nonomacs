@@ -1276,6 +1276,21 @@ try {
     await p.context().close();
   }
 
+  step = 'opening files: the first shows at once, and files without an image change nothing (D102)';
+  {
+    const p = await tripPage();
+    const r = await p.evaluate(async () => {
+      const S = window.nonomacs.S, x = await window.__png(40, 40, 'red'), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const done = window.nonomacs.openFiles(Array.from({ length: 300 }, (_, i) => window.__slow(x, `m${i}.png`, 40))); await wait(400); const early = S.viewing && !!S.bmp;
+      document.querySelector('#toHome').click(); document.querySelector('#openDir').click(); await done; await wait(600);
+      return [early, S.dir.name, S.viewing];
+    });
+    assert.deepEqual(r, [true, 'Trip', false], 'and the viewer does not open by itself over the next folder');
+    await p.evaluate(() => window.nonomacs.openFiles([new File(['x'], 'notes.txt', { type: 'text/plain' }), new File([], 'A folder')], 'Dropped images'));
+    assert.deepEqual(await p.evaluate(() => [window.nonomacs.S.dir.name, window.nonomacs.S.all.length, document.querySelector('#toast').textContent]), ['Trip', 12, 'No image to open. Drop images, or one folder at a time.']);
+    await p.context().close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
