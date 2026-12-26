@@ -1248,6 +1248,24 @@ try {
     await p.context().close();
   }
 
+  step = 'Enter presses the button that has the focus (D100)';
+  {
+    const p = await tripPage(), S = (k) => p.evaluate((k) => window.nonomacs.S[k], k);
+    await p.focus('#emptyDir'); await p.keyboard.press('Enter');
+    await p.waitForFunction(() => window.nonomacs.S.all.length === 12 && window.nonomacs.S.all.every((x) => x.width), null, { timeout: 3000 }); await p.waitForTimeout(500);
+    await p.focus('#hFile > summary'); await p.keyboard.press('Enter');
+    assert.deepEqual([await p.evaluate(() => document.querySelector('#hFile').open), await S('viewing')], [true, false], 'a menu opens');
+    await p.keyboard.press('Escape');
+    await p.focus('.tile'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
+    const third = await p.evaluate(() => document.activeElement.item.name); await p.keyboard.press('Enter'); await p.waitForFunction(() => window.nonomacs.S.bmp);
+    assert.equal(await p.evaluate(() => window.nonomacs.S.item.name), third, 'the tile reached with Tab');
+    await p.evaluate(() => { document.documentElement.requestFullscreen = async () => { window.__full = (window.__full || 0) + 1; }; });
+    await p.click('#mImage > summary'); await p.click('#mImage [data-act="next"]'); await p.waitForFunction((n) => window.nonomacs.S.item.name !== n, third);
+    const next = await p.evaluate(() => window.nonomacs.S.item.name); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+    assert.deepEqual([await p.evaluate(() => window.__full), await p.evaluate(() => window.nonomacs.S.item.name)], [1, next], 'after a click with the mouse: full screen, not the same button again');
+    await p.context().close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

@@ -1060,3 +1060,5 @@ A held key paints 61 images in 2 s.
 - The thumbnail bar went back to the current image, and the menu of subfolders closed: both stay as they are.
 - After a jump (End), the thumbnails that load pushed the current one out of view: each has its width before its picture.
 - Limit: a click held at the moment a file is added to the folder on disk can still be lost.
+
+**D100. Enter presses the button that has the focus (bug).** With the Tab key, Enter did nothing on the start page, opened the viewer instead of a menu, and opened the selected image instead of the one reached. Tab on an image now selects it. After a click with the mouse the button loses the focus, so Enter is still full screen in the viewer.

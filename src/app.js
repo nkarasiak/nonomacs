@@ -498,6 +498,7 @@ function select(i, scroll = true) {
 $('#grid').addEventListener('click', (e) => { const t = e.target.closest('.tile'); if (t) { S.openedAt = performance.now(); openViewer(S.list.indexOf(t.item)); } });
 // pointermove, not pointerover: a grid scrolled by the keys under a resting mouse must not take the selection (D99)
 $('#grid').addEventListener('pointermove', (e) => { const t = e.pointerType === 'mouse' && e.target.closest('.tile'); if (t && t.item !== S.list[S.sel]) select(S.list.indexOf(t.item), false); });
+$('#grid').addEventListener('focusin', (e) => { const t = e.target.closest('.tile'); if (t) select(S.list.indexOf(t.item), false); }); // Tab selects too
 $('#openViewer').onclick = () => openViewer(S.sel);
 
 // Up/Down in justified rows (no columns): the tile of the next row nearest in x
@@ -1101,7 +1102,7 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || (e.key === 'Enter' && t.id === 'filter')) t.blur();
     return;
   }
-  if (e.key === 'Enter' && t.folder) return; // Enter on a subfolder's card opens it
+  if (e.key === 'Enter' && t.matches?.('button:not(.tile), summary')) return; // Enter presses the button that has the focus (D100); on a tile, the selected one opens
   const digit = !e.shiftKey && /^Digit(\d)$/.exec(e.code)?.[1]; // a French keyboard: the 1 key types & and 0 types à (D86)
   const hit = keymap.get(combo(e)) || (digit && keymap.get(combo(e, digit)));
   if (!hit || (hit[1] === 'v' && !S.viewing) || (hit[1] === 'h' && S.viewing)) return;
@@ -1112,6 +1113,7 @@ addEventListener('keydown', (e) => {
   S.repeat = false;
 });
 
+document.addEventListener('click', (e) => { if (e.detail && !$('#help').open) e.target.closest?.('button, summary')?.blur(); }, true); // clicked with the mouse: Enter stays the viewer's. Before the button acts: closing Help gives the focus back
 for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => act[b.dataset.act]());
 
 // help dialog from the same table
