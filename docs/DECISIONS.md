@@ -1115,3 +1115,11 @@ A held key paints 61 images in 2 s.
 - A path too long for the window keeps the nearest folders and the photo's name.
 - Limit: the path starts at the folder that was opened. The browser doesn't let a page see the folders above it.
 - **Tests:** browser (failed on the old page): each way in, Esc up folder by folder, back to the results, a path of 13 folders in a small window.
+
+**D110. Right click: three prototypes (user: "we can add lot of options by using the right click").** `mockups/menu/`, over the real app, with working actions.
+
+- **A, short:** at most six actions, those of what is pointed at (photo, folder, page).
+- **B, full:** the photo's name and size, then every action in groups, with submenus (Sort, Show, Zoom, Turn, Copy).
+- **C, type to find:** every action in one list, with a field to find one by a few letters.
+- Rename and delete are left out: they need the right to change the files, and a browser deletes for good, without a bin.
+- **Outcome:** waiting for the user's choice.
