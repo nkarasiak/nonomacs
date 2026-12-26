@@ -1104,3 +1104,5 @@ A held key paints 61 images in 2 s.
 - The app's files load together on the first visit: 350 ms instead of 387 on a slow line (60 ms a round trip). Nothing changes on later visits.
 - Thumbnails are made 300 px before they scroll into view. This was meant from the start, but the browser ignores `rootMargin` inside a page that scrolls by itself; `scrollMargin` does it (Chromium 120 and later; elsewhere as before).
 - Six thumbnails at once on a computer with 8 cores and 8 GB, three elsewhere: twelve 24 MP photos in about 0.6 s instead of 0.9 s. The very first one comes about 60 ms later; peak memory is the same.
+
+**D108. No image, no details panel (user: "in a folder without image, the info/histogram is still showing with no data").** A folder that holds only subfolders gives them the whole width. While a folder is read, or when a search matches nothing, the panel's place stays but it is empty, so the page doesn't jump. An image found below brings the panel back. Test: browser (failed on the old page).

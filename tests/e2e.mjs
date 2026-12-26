@@ -1423,6 +1423,22 @@ try {
     await p.context().close();
   }
 
+  step = 'no image, no details panel (D108)';
+  {
+    const p = await tripPage(3); await openTrip(p);
+    const panel = () => p.evaluate(() => { const i = document.querySelector('#info'), h = document.querySelector('#home').getBoundingClientRect(); return [i.checkVisibility(), document.querySelector('#hist').checkVisibility({ visibilityProperty: true }), Math.round(innerWidth - h.right)]; });
+    assert.deepEqual(await panel(), [true, true, 300], 'an image is selected: its details');
+    await p.fill('#filter', 'nowhere'); await p.waitForFunction(() => !document.querySelector('.tile')); assert.deepEqual(await panel(), [true, false, 300], 'no match: nothing in the panel, the page does not move');
+    await p.fill('#filter', ''); await p.waitForSelector('.tile'); assert.deepEqual(await panel(), [true, true, 300]);
+    await p.evaluate(async () => { const d = await window.__root.getDirectoryHandle('Albums', { create: true }); await window.__put(await d.getDirectoryHandle('X', { create: true }), 'x.png', await window.__png(90, 60, 'red')); document.querySelector('#openDir').click(); });
+    await p.locator('.sub', { hasText: 'Albums' }).click(); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'Albums'); await p.waitForSelector('.sub'); await p.waitForTimeout(300);
+    assert.deepEqual(await panel(), [false, false, 0], 'only subfolders: they have the whole width');
+    if (shots) await p.screenshot({ path: `${shots}/no-image.png` });
+    await p.fill('#filter', 'x'); await p.waitForSelector('.tile'); assert.deepEqual(await panel(), [true, true, 300], 'an image found below: its details');
+    await p.locator('.sub').click(); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'X' && window.nonomacs.S.list.length === 1); assert.deepEqual(await panel(), [true, true, 300]);
+    await p.context().close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

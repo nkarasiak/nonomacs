@@ -401,6 +401,8 @@ function applyList() {
   S.list = xs;
   S.sel = keepSel ? Math.max(0, xs.indexOf(keepSel)) : xs.length ? 0 : -1;
   if (keepCur) S.idx = xs.indexOf(keepCur);
+  document.body.classList.toggle('no-image', !xs.length && !S.all.length && !S.reading); // only subfolders: they take the panel's place (D108)
+  document.body.classList.toggle('no-match', !xs.length); // the panel stays, empty: the page must not jump while a folder is read or a word is typed
   renderGrid(); renderStrip(); renderInfo();
 }
 

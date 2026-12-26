@@ -43,8 +43,9 @@ body.home #bar, body.home #stageWrap, body.home #strip { display: none; }
 body.viewing #home, body.viewing #homeBar, body.viewing .home-only { display: none !important; }
 body:not(.has-folder) .needs-folder { display: none !important; }
 body.home { --info: clamp(300px, 15vw, 400px); } /* a little wider on a large screen (D84) */
-body.home.no-info, body.home:not(.has-folder) { --info: 0px; }
-body.home.no-info #info, body.home:not(.has-folder) #info { display: none; }
+body.home:is(.no-info, .no-image), body.home:not(.has-folder) { --info: 0px; }
+body.home:is(.no-info, .no-image) #info, body.home:not(.has-folder) #info { display: none; }
+body.home.no-match #info > * { visibility: hidden; } /* nothing selected: no empty histogram (D108) */
 body.no-strip #strip { display: none !important; } /* off by default; Shift+T shows it, × hides it (D63) */
 body.viewing.quiet :is(#bar, #strip, #info, #caption, #overview) { display: none !important; } /* H: image only, for this visit (D34) */
 body.no-hist #histBox, body.no-file #fileBox, body.no-exif #exifBox { display: none; }
