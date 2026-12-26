@@ -1049,6 +1049,47 @@ try {
     await ctxG.close();
   }
 
+  step = 'subfolders: a card each, with their first image and count (D89)';
+  {
+    const ctxD = await browser.newContext({ viewport: { width: 1440, height: 900 } }), pD = await ctxD.newPage();
+    pD.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    await pD.goto(`http://127.0.0.1:${PORT}/`); await pD.waitForFunction(() => !!window.nonomacs);
+    await pD.evaluate(async () => {
+      const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('Photos', { create: true });
+      window.__put = async (path, colour) => {
+        let d = root; const parts = path.split('/'), name = parts.pop(); for (const p of parts) d = await d.getDirectoryHandle(p, { create: true });
+        if (!name) return;
+        const c = new OffscreenCanvas(900, 600), g = c.getContext('2d'); g.fillStyle = colour; g.fillRect(0, 0, 900, 600);
+        const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(await c.convertToBlob({ type: 'image/png' })); await w.close();
+      };
+      await window.__put('loose.png', 'blue'); await window.__put('Rome/r10.png', 'blue'); await window.__put('Rome/r2.png', 'red'); await window.__put('Rome/Day 1/d.png', 'blue');
+      await window.__put('Albums/X/x.png', 'red'); await window.__put('Empty/', '');
+      window.showDirectoryPicker = async () => root;
+    });
+    await pD.click('#emptyDir');
+    const cards = () => pD.evaluate(() => [...document.querySelectorAll('.sub')].map((b) => [b.querySelector('b').textContent, b.querySelector('small').textContent].join(' ')));
+    const heads = () => pD.evaluate(() => [...document.querySelectorAll('#grid h3')].map((h) => h.firstChild.textContent));
+    await pD.waitForFunction(() => document.querySelectorAll('.sub').length === 3 && [...document.querySelectorAll('.sub small')].every((s) => s.textContent !== '…'));
+    assert.deepEqual(await cards(), ['Albums/ 1 image', 'Empty/ 0 images', 'Rome/ 3 images'], 'names, and counts with their own subfolders');
+    assert.deepEqual(await heads(), ['Folders', 'Today'], 'folders first, then the images');
+    const colour = (i) => pD.evaluate((i) => { const c = document.querySelectorAll('.sub canvas')[i], o = new OffscreenCanvas(1, 1), g = o.getContext('2d'); g.drawImage(c, 0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].join(); }, i);
+    await pD.waitForFunction(() => [0, 2].every((i) => document.querySelectorAll('.sub canvas')[i].width === 160));
+    assert.deepEqual([await colour(0), await colour(2)], ['255,0,0,255', '255,0,0,255'], 'the first image by name');
+    if (shots) await pD.screenshot({ path: `${shots}/subfolders.png` });
+
+    await pD.locator('.sub').nth(2).focus(); await pD.evaluate(() => { window.__card = document.querySelectorAll('.sub')[2]; return window.__put('new.png', 'blue'); });
+    await pD.evaluate(() => dispatchEvent(new Event('focus'))); await pD.waitForFunction(() => window.nonomacs.S.all.length === 2);
+    assert.deepEqual(await pD.evaluate(() => [document.querySelectorAll('.sub')[2] === window.__card, document.activeElement === window.__card]), [true, true], 'a new image: the cards and the focus stay');
+
+    await pD.fill('#filter', 'rom'); assert.deepEqual(await cards(), ['Rome/ 3 images'], 'the filter finds folders too');
+    await pD.fill('#filter', ''); await pD.locator('.sub').nth(0).focus(); await pD.keyboard.press('Enter');
+    await pD.waitForFunction(() => window.nonomacs.S.dir.name === 'Albums');
+    assert.equal(await pD.locator('#grid > p').textContent(), 'No images directly in this folder.', 'only subfolders: said so');
+    await pD.locator('.sub').click(); await pD.waitForFunction(() => window.nonomacs.S.dir.name === 'X' && document.querySelectorAll('.tile').length === 1);
+    assert.equal(await pD.locator('.sub').count(), 0);
+    await ctxD.close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

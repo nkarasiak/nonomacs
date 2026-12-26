@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dateLabel, sortItems, filterItems, groupBySize, fromFileList, fromFiles, isImage, naturalCompare } from '../src/folder.js';
+import { dateLabel, sortItems, filterItems, groupBySize, peek, fromHandle, fromEntry, fromFileList, fromFiles, isImage, naturalCompare } from '../src/folder.js';
 import { histogram, histogramPath } from '../src/histogram.js';
 
 const it = (name, size, lastModified, width, height) => ({ name, size, lastModified, width, height });
@@ -85,4 +85,25 @@ test('date headers: Today, Yesterday, then month and year (D38)', () => {
     [at(2027, 0, 2), 'January 2027'], // a clock ahead of the camera: no "in 8 days"
   ];
   for (const [ts, want] of cases) assert.equal(dateLabel(ts, now, 'en'), want, new Date(ts).toString());
+});
+
+test('peek: images of a folder and its subfolders, the first one by name, no file opened (D89)', async () => {
+  let opened = 0;
+  const file = (name) => ({ kind: 'file', name, isFile: true, getFile: async () => { opened++; return new File(['x'], name); }, file: (ok) => { opened++; ok(new File(['x'], name)); } });
+  const folder = (name, ...kids) => ({ kind: 'directory', name, isDirectory: true, values: async function* () { yield* kids; }, createReader: () => { let left = [kids, []]; return { readEntries: (ok) => ok(left.shift()) }; } });
+  const tree = folder('Trip', file('b10.jpg'), file('b2.jpg'), file('notes.txt'), folder('Day 1', file('a.png'), folder('Raw', file('r.webp'))), folder('Empty'));
+  const paths = [['Trip/b10.jpg'], ['Trip/b2.jpg'], ['Trip/notes.txt'], ['Trip/Day 1/a.png'], ['Trip/Day 1/Raw/r.webp']].map(([p]) => Object.assign(new File(['x'], p.split('/').at(-1)), { webkitRelativePath: p }));
+  for (const dir of [fromHandle(tree), fromEntry(tree), fromFileList(paths)]) {
+    const p = await peek(dir);
+    assert.deepEqual([p.count, p.first.name, p.more], [4, 'b2.jpg', false]);
+  }
+  assert.equal(opened, 0);
+  assert.deepEqual((await fromEntry(tree).list()).files.map((f) => f.name), ['b10.jpg', 'b2.jpg'], 'a dropped folder still lists its files');
+  const only = await peek(fromHandle(folder('Albums', folder('Empty'), folder('X', file('x.jpg')))));
+  assert.deepEqual([only.count, only.first.name], [1, 'x.jpg'], 'only subfolders: the first image inside them');
+  assert.deepEqual(await peek(fromHandle(folder('None'))), { count: 0, first: null, more: false });
+  const loop = folder('Loop', file('l.jpg')); const { values } = loop; loop.values = async function* () { yield* values(); yield loop; };
+  assert.deepEqual([(await peek(fromHandle(loop))).count, (await peek(fromHandle(loop))).more], [300, true], 'very deep: stops, and says so');
+  const bad = folder('Bad'); bad.values = async function* () { throw new Error('no'); };
+  assert.equal((await peek(fromHandle(folder('Mix', bad, folder('Ok', file('o.jpg')))))).count, 1, 'an unreadable subfolder does not hide the others');
 });

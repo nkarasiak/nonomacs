@@ -984,7 +984,7 @@ A held key paints 61 images in 2 s.
   - **A1, small cards:** one photo, the name and the count, about 55 px high;
   - **A2, in the grid:** folders are the first tiles of the photo grid, as tall as the photos, with a bar on top and the name always shown;
   - **A3, one row:** the large tiles of A, one row at most; the last tile, "+ 9 more folders", shows the rest.
-- Waiting for the user's choice.
+- **Outcome:** A1 (D89, D90).
 - "It's not working": the browser still had the first page's `sub.js` (GitHub Pages lets it keep a file for 10 minutes), so the new page ran with the old script and its folders disappeared. Both pages now load `sub.js?v=2` and `sub.css?v=2`; raise the number when a shared mockup file changes.
 
 **D91. Grid: a long file name wraps inside its own tile (user: "the label passes behind the other thumbnails").**
@@ -992,3 +992,13 @@ A held key paints 61 images in 2 s.
 - The label never wrapped, so on a narrow image it stuck out past the tile and the next tile covered it.
 - It now takes as many lines as it needs, upwards from the bottom of the image. The whole name shows, and it can't leave the grid at the right edge.
 - **Test (browser, failed on the old page):** a 45-character name on a portrait image, first and last in the row.
+
+**D89. Folder page: subfolders are small cards above the images (user chose prototype A1).**
+
+- A "Folders" section comes first: one card per subfolder, by name, with its first image (by name), its name and its count. The menu on the folder's name stays.
+- The count includes the images of deeper folders. It is read when the card comes into view, two folders at a time, from the file names only; just the one image shown is opened. It stops after 300 folders and then reads "120+ images".
+- The name filter also filters the folders; choosing an image size hides them.
+- A folder that holds only subfolders says "No images directly in this folder."
+- Cards can be reached with Tab and opened with Enter. When the folder changes on disk, known cards and the focus stay.
+- Limits: the arrow keys move through the images only; a card's count is not updated while the page is open.
+- **Tests:** unit (counts and first image in the three kinds of folder, no file opened, very deep and unreadable folders) and browser (failed on the old page).

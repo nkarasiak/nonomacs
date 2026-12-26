@@ -46,9 +46,32 @@ export function groupBySize(items) {
 
 const sortDirs = (dirs) => dirs.sort((a, b) => naturalCompare(a.name, b.name));
 
+// What a subfolder's card shows (D89): how many images it holds, with those of its own subfolders, and the first one.
+// Names only, no file is opened. It stops after 300 folders, then `more` is true.
+export async function peek(dir, alive = () => true, left = { dirs: 300 }) {
+  left.dirs--;
+  const { files, dirs } = await (dir.scan || dir.list)();
+  let first = files.reduce((a, b) => (a && naturalCompare(a.name, b.name) <= 0 ? a : b), null), count = files.length, more = false;
+  for (const d of dirs) {
+    if (left.dirs <= 0 || !alive()) { more = true; break; }
+    const p = await peek(d, alive, left).catch(() => null); // an unreadable subfolder: count the others
+    if (!p) continue;
+    count += p.count; first ||= p.first; more ||= p.more;
+  }
+  return { count, first, more };
+}
+
 export function fromHandle(handle, parent = null) {
   const dir = {
     name: handle.name, parent, handle,
+    async scan() { // as list(), without opening the files
+      const files = [], dirs = [];
+      for await (const h of handle.values()) {
+        if (h.kind === 'directory') dirs.push(fromHandle(h, dir));
+        else if (IMAGE_RE.test(h.name)) files.push({ name: h.name, open: () => h.getFile() });
+      }
+      return { files, dirs: sortDirs(dirs) };
+    },
     async list() {
       const files = [], dirs = [];
       for await (const h of handle.values()) {
@@ -87,7 +110,7 @@ export function fromFileList(fileList) {
 export function fromEntry(entry, parent = null) {
   const dir = {
     name: entry.name, parent,
-    async list() {
+    async scan() {
       const reader = entry.createReader();
       const all = [];
       for (;;) {
@@ -95,11 +118,14 @@ export function fromEntry(entry, parent = null) {
         if (!batch.length) break;
         all.push(...batch);
       }
-      const files = await Promise.allSettled(all.filter((e) => e.isFile && IMAGE_RE.test(e.name)).map((e) => new Promise((ok, ko) => e.file(ok, ko))));
       return {
-        files: files.filter((r) => r.status === 'fulfilled').map((r) => r.value),
+        files: all.filter((e) => e.isFile && IMAGE_RE.test(e.name)).map((e) => ({ name: e.name, open: () => new Promise((ok, ko) => e.file(ok, ko)) })),
         dirs: sortDirs(all.filter((e) => e.isDirectory).map((e) => fromEntry(e, dir))),
       };
+    },
+    async list() {
+      const { files, dirs } = await dir.scan();
+      return { files: (await Promise.allSettled(files.map((f) => f.open()))).filter((r) => r.status === 'fulfilled').map((r) => r.value), dirs };
     },
   };
   return dir;

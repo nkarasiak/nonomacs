@@ -1,7 +1,7 @@
 // nonomacs: the UI. Pure logic lives in view.js, meta.js, folder.js and histogram.js (tested); this file wires it to the page.
 import * as V from './view.js';
 import { readMeta, formatExif } from './meta.js';
-import { IMAGE_RE, dateLabel, sortItems, filterItems, sizeKey, groupBySize, fromHandle, fromFileList, fromEntry, fromFiles } from './folder.js';
+import { IMAGE_RE, dateLabel, sortItems, filterItems, sizeKey, groupBySize, peek, fromHandle, fromFileList, fromEntry, fromFiles } from './folder.js';
 import { histogram, histogramPath } from './histogram.js';
 import { plan, bitmapBytes, budgetBytes } from './prefetch.js';
 import { VERSION, pretty } from './version.js';
@@ -52,7 +52,7 @@ async function openDir(dir, focus) { // focus: the name of the image to show fir
   S.all = res.files.map(toItem);
   S.sel = S.all.length ? 0 : -1; S.idx = -1; S.item = null; S.bmp = null;
   document.body.classList.add('has-folder');
-  applyList();
+  applyList(); $('#home').scrollTop = 0;
   const at = focus ? S.list.findIndex((x) => x.name === focus) : -1;
   if (at >= 0) S.sel = at;
   renderSide();
@@ -82,7 +82,7 @@ async function pool(items, n, fn, cancelled, progress) {
 }
 
 function dropFolder() { // free what the open folder holds: tiles, thumbnails, decoded images
-  io.disconnect(); // the old folder's tiles go away
+  io.disconnect(); dirIo.disconnect(); // the old folder's tiles go away
   for (const it of S.all) if (it.thumb) URL.revokeObjectURL(it.thumb);
   for (const e of S.cache.values()) { e.dead = true; release(e.bmp); }
   S.cache.clear();
@@ -143,7 +143,7 @@ async function refreshDir() {
       const e = S.cache.get(it);
       if (e) { S.cache.delete(it); e.dead = true; if (e.bmp && e.bmp !== S.bmp) release(e.bmp); }
     }
-    S.all = all; S.dirs = res.dirs;
+    S.all = all; S.dirs = res.dirs.map((d) => S.dirs.find((o) => o.name === d.name) || d); // a known subfolder keeps its card
     applyList(); renderSide();
     if (S.viewing && cur && old.has(cur.name)) { // the shown image was deleted or changed
       const same = S.list.findIndex((x) => x.name === cur.name);
@@ -360,12 +360,53 @@ function tile(it) {
   return it.tile;
 }
 
+// ---------- subfolders: a small card each, above the images (D89) ----------
+// the count and the first image are read when the card comes into view, two folders at a time
+const dirQueue = [];
+let dirBusy = 0;
+const dirIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { dirIo.unobserve(e.target); dirQueue.push(e.target.folder); pumpDirs(); } }, { rootMargin: '300px' });
+function pumpDirs() {
+  while (dirBusy < (S.viewing ? 1 : 2) && dirQueue.length) {
+    const d = dirQueue.shift();
+    if (!S.dirs.includes(d)) continue; // folder changed
+    dirBusy++;
+    fillCard(d).catch(() => {}).finally(() => { dirBusy--; pumpDirs(); }); // an image that can't be decoded: no picture
+  }
+}
+async function fillCard(d) {
+  const alive = () => S.dirs.includes(d), n = d.card.querySelector('small');
+  const p = await peek(d, alive).catch(() => null);
+  if (!alive()) return;
+  n.textContent = p ? `${p.count}${p.more ? '+' : ''} image${p.count === 1 ? '' : 's'}` : "Can't be read";
+  if (!p?.first) return;
+  const bmp = await decode(p.first.open ? await p.first.open() : p.first, { resizeWidth: 160, resizeQuality: 'medium' });
+  const c = d.card.querySelector('canvas');
+  c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+}
+function dirCard(d) {
+  if (!d.card) {
+    const b = el('button', 'sub'), t = el('span');
+    t.append(el('b', '', `${d.name}/`), el('small', '', '…'));
+    b.append(el('canvas'), t);
+    b.folder = d; b.title = d.name; b.onclick = () => openDir(d);
+    d.card = b;
+    dirIo.observe(b);
+  }
+  return d.card;
+}
+
 function renderGrid() {
-  const grid = $('#grid');
+  const grid = $('#grid'), focused = document.activeElement;
   grid.replaceChildren();
+  const dirs = S.sizeFilter ? [] : filterItems(S.dirs, $('#filter').value);
+  if (dirs.length) {
+    const sec = el('section'), h = el('h3', '', 'Folders'), cards = el('div', 'subs');
+    h.append(el('span', '', String(dirs.length)));
+    cards.append(...dirs.map(dirCard)); sec.append(h, cards); grid.append(sec);
+  }
   const sections = new Map(), now = Date.now();
   for (const it of S.list) {
-    const k = settings.group ? sizeKey(it) || 'Size not known yet' : settings.sort === 'date' ? dateLabel(it.lastModified, now) : '';
+    const k = settings.group ? sizeKey(it) || 'Size not known yet' : settings.sort === 'date' ? dateLabel(it.lastModified, now) : dirs.length ? 'Images' : '';
     if (!sections.has(k)) sections.set(k, []);
     sections.get(k).push(it);
   }
@@ -378,7 +419,8 @@ function renderGrid() {
     sec.append(tiles);
     grid.append(sec);
   }
-  if (S.dir && !S.list.length) grid.append(el('p', 'muted', S.all.length ? 'No image matches the filter.' : 'No images in this folder.'));
+  if (S.dir && !S.list.length) grid.append(el('p', 'muted', S.all.length ? 'No image matches the filter.' : S.dirs.length ? 'No images directly in this folder.' : 'No images in this folder.'));
+  if (focused?.folder?.card.isConnected) focused.focus({ preventScroll: true }); // a redraw must not take the focus off a card
   markSel();
 }
 
@@ -987,6 +1029,7 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || (e.key === 'Enter' && t.id === 'filter')) t.blur();
     return;
   }
+  if (e.key === 'Enter' && t.folder) return; // Enter on a subfolder's card opens it
   const digit = !e.shiftKey && /^Digit(\d)$/.exec(e.code)?.[1]; // a French keyboard: the 1 key types & and 0 types à (D86)
   const hit = keymap.get(combo(e)) || (digit && keymap.get(combo(e, digit)));
   if (!hit || (hit[1] === 'v' && !S.viewing) || (hit[1] === 'h' && S.viewing)) return;
