@@ -1074,3 +1074,15 @@ A held key paints 61 images in 2 s.
 - File > Close folder went up one folder since D90: it closes, from any depth. Esc still goes up.
 - A folder that failed to open stopped the reading of the sizes in the current one.
 - The right button dragged the image.
+
+**D104. The search finds the images of every folder below (user: "when I search, I want the search to find any filter in all the subfolder").**
+
+- The filter field is now a search: this folder first, then each folder below, at any depth, under its path. No new design: the grid's own sections.
+- Every word must appear in the image's name or in its path below this folder: "beach", "rome night".
+- The names of the tree are read when the field gets the focus (no file opened), nearest folders first, and results show while the rest is read. Only the files that match are opened. Each new search reads the disk again.
+- The viewer steps through the results and shows the path; Esc goes back to them.
+- At most 500 results from the folders below, then "N more in the subfolders": each is a tile with its thumbnail.
+- Hidden folders are searched only when they are shown (D92).
+- Measured, 200 folders and 10,200 files: 0.5 s for the first search, 30 to 140 ms for the next words.
+- Limits: the size menu lists the sizes of this folder only; a file added below during a search shows at the next one.
+- **Tests:** unit (paths) and browser (failed on the old page): depth, a slow, an unreadable and a hidden folder, same names, only matching files opened, the viewer, more than 500, a browser without folder access.

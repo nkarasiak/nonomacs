@@ -1,7 +1,7 @@
 // nonomacs: the UI. Pure logic lives in view.js, meta.js, folder.js and histogram.js (tested); this file wires it to the page.
 import * as V from './view.js';
 import { readMeta, formatExif } from './meta.js';
-import { IMAGE_RE, isImage, dateLabel, sortItems, filterItems, sizeKey, groupBySize, firstImage, fromHandle, fromFileList, fromEntry, fromFiles, openAll } from './folder.js';
+import { IMAGE_RE, isImage, naturalCompare, dateLabel, sortItems, filterItems, sizeKey, groupBySize, firstImage, fromHandle, fromFileList, fromEntry, fromFiles, openAll } from './folder.js';
 import { histogram, histogramPath } from './histogram.js';
 import { plan, bitmapBytes, budgetBytes } from './prefetch.js';
 import { VERSION, pretty } from './version.js';
@@ -31,7 +31,8 @@ const save = () => { try { localStorage.setItem('nonomacs.settings', JSON.string
 
 // ---------- state ----------
 const S = {
-  dir: null, dirs: [], reading: 0, all: [], list: [], sel: -1, idx: -1, viewing: false,
+  dir: null, dirs: [], reading: 0, all: [], found: [], more: 0, tree: null, list: [], // found: images of the folders below that match the search (D104)
+  sel: -1, idx: -1, viewing: false,
   sizeFilter: '', seed: (Math.random() * 1e9) | 0,
   view: V.create(1, 1), bmp: null, item: null, ovBmp: null,
   cache: new Map(), nav: 0, load: 0, step: 1, // step: direction of travel, for decoding ahead
@@ -103,9 +104,11 @@ async function pool(items, n, fn, cancelled, progress) {
   await Promise.all(Array.from({ length: n }, worker));
 }
 
+function drop(it) { it.dead = true; if (it.thumb) URL.revokeObjectURL(it.thumb); }
 function dropFolder() { // free what the open folder holds: tiles, thumbnails, decoded images
   io.disconnect(); dirIo.disconnect(); // the old folder's tiles go away
-  for (const it of S.all) if (it.thumb) URL.revokeObjectURL(it.thumb);
+  for (const it of S.all) drop(it);
+  dropTree();
   for (const e of S.cache.values()) { e.dead = true; release(e.bmp); }
   S.cache.clear();
   release(S.bmp);
@@ -165,15 +168,15 @@ async function refreshDir() {
     if (!added.length && !old.size && subs(res.dirs) === subs(S.dirs)) return;
     const cur = S.item, at = S.idx;
     for (const it of old.values()) { // deleted, or changed and read again
-      if (it.thumb) URL.revokeObjectURL(it.thumb);
+      drop(it);
       const e = S.cache.get(it);
       if (e) { S.cache.delete(it); e.dead = true; if (e.bmp && e.bmp !== S.bmp) release(e.bmp); }
     }
     S.all = all; S.dirs = res.dirs.map((d) => S.dirs.find((o) => o.name === d.name) || d); // a known subfolder keeps its card
     checkDirs(S.dirs, () => token !== S.load);
     applyList(); renderSide();
-    if (S.viewing && cur && old.has(cur.name)) { // the shown image was deleted or changed
-      const same = S.list.findIndex((x) => x.name === cur.name);
+    if (S.viewing && cur && old.get(cur.name) === cur) { // the shown image was deleted or changed
+      const same = S.list.findIndex((x) => x.name === cur.name && !x.where);
       if (!S.list.length) setViewing(false);
       else show(same >= 0 ? same : Math.min(Math.max(at, 0), S.list.length - 1));
     }
@@ -319,6 +322,52 @@ if ('launchQueue' in window) {
   });
 }
 
+// ---------- search in the folders below (D104) ----------
+// The names of the whole tree are read once per search, no file opened; then only the files that match are.
+const MAX_FOUND = 500; // results shown at once: each is a tile with its thumbnail
+let seeking = false, seekAgain = false;
+function dropTree() {
+  for (const e of S.tree?.files || []) if (e.it) drop(e.it);
+  S.tree = null; S.found = []; S.more = 0;
+}
+async function walkTree() {
+  const tree = S.tree = { files: [], done: false }, gone = () => S.tree !== tree;
+  let level = S.dirs.map((d) => [d, '']), last = performance.now();
+  while (level.length && !gone()) { // the nearest folders first
+    const next = [];
+    await pool(level, 6, async ([d, above]) => {
+      if (d.name[0] === '.' && !settings.allDirs) return;
+      const r = await (d.scan || d.list)().catch(() => null), where = `${above}${d.name}/`;
+      if (!r || gone()) return; // an unreadable folder: search the others
+      for (const f of r.files) tree.files.push({ name: f.name, where, open: f.open || (async () => f) });
+      for (const k of r.dirs) next.push([k, where]);
+      if (performance.now() - last > 250) { last = performance.now(); search(); }
+    }, gone);
+    level = next;
+  }
+  if (!gone()) { tree.done = true; search(); }
+}
+async function search() { // S.found: the images of the tree that match what is typed
+  if (seeking) { seekAgain = true; return; }
+  seeking = true;
+  do {
+    seekAgain = false;
+    const q = $('#filter').value, tree = S.tree;
+    if (!tree) continue;
+    const hits = q.trim() ? filterItems(tree.files, q) : [], some = hits.slice(0, MAX_FOUND), fresh = some.filter((e) => !e.it && !e.lost);
+    const other = () => S.tree !== tree || $('#filter').value !== q; // something else is typed, or another folder opened
+    await pool(fresh, 16, async (e) => { try { const it = Object.assign(toItem(await e.open()), { where: e.where }); if (S.tree === tree) e.it = it; } catch { e.lost = true; } }, other);
+    if (other()) continue;
+    S.found = some.filter((e) => e.it).map((e) => e.it); S.more = hits.length - some.length;
+    scheduleList();
+    readHeaders(S.found, other); // each header once, whatever is typed meanwhile
+  } while (seekAgain);
+  seeking = false;
+  if (!held) applyList(); // now, not at the next redraw
+}
+$('#filter').onfocus = () => { if (S.dir && !$('#filter').value) { dropTree(); walkTree(); } }; // read before the first letter; each new search sees the disk as it is
+$('#filter').oninput = () => { if (S.dir && !S.tree) walkTree(); search(); applyList(); };
+
 // ---------- list: filter, sort, group ----------
 // At most one rebuild every 400 ms: a big folder sends a size update per file while its headers are read.
 let listQueued = false, lastList = 0, held = 0; // held: when the mouse button went down
@@ -337,9 +386,11 @@ function scheduleList() {
 function applyList() {
   S.renders = (S.renders || 0) + 1; // read by tests/e2e.mjs
   const keepSel = S.list[S.sel], keepCur = S.want || S.item; // the requested image, even while it decodes
-  let xs = filterItems(S.all, $('#filter').value);
+  const q = $('#filter').value.trim();
+  let xs = filterItems(q ? S.all.concat(S.found) : S.all, q);
   if (S.sizeFilter) xs = xs.filter((it) => sizeKey(it) === S.sizeFilter);
   xs = sortItems(xs, settings.sort, settings.desc, S.seed);
+  if (q) xs.sort((a, b) => naturalCompare(a.where || '', b.where || '')); // folder by folder, this one first
   if (settings.group) {
     // the viewer steps through the grid's order, so same-size images follow each other
     const rank = new Map(groupBySize(xs).map(([k], i) => [k, i]));
@@ -387,7 +438,7 @@ function tile(it) {
     b.item = it;
     const img = el('img'); img.alt = ''; img.decoding = 'async';
     b.append(img, el('span', '', it.name));
-    b.title = it.name;
+    b.title = `${it.where || ''}${it.name}`;
     it.tile = b;
     img.src = it.thumb || BLANK;
     io.observe(b);
@@ -464,7 +515,7 @@ function renderGrid() {
   }
   const sections = new Map(), now = Date.now();
   for (const it of S.list) {
-    const k = settings.group ? sizeKey(it) || 'Size not known yet' : settings.sort === 'date' ? dateLabel(it.lastModified, now) : dirs.length ? 'Images' : '';
+    const k = settings.group ? sizeKey(it) || 'Size not known yet' : it.where ? it.where : settings.sort === 'date' ? dateLabel(it.lastModified, now) : dirs.length ? 'Images' : '';
     if (!sections.has(k)) sections.set(k, []);
     sections.get(k).push(it);
   }
@@ -477,13 +528,16 @@ function renderGrid() {
     sec.append(tiles);
     grid.append(sec);
   }
-  if (S.dir && !S.list.length) grid.append(el('p', 'muted', S.reading ? `Reading ${S.reading} image${S.reading === 1 ? '' : 's'}…` : S.all.length ? 'No image matches the filter.' : shownDirs().length ? 'No images directly in this folder.' : 'No images in this folder.'));
+  const q = $('#filter').value.trim();
+  if (q && (seeking || (S.tree && !S.tree.done))) grid.append(el('p', 'muted', 'Searching the subfolders…'));
+  else if (q && S.more) grid.append(el('p', 'muted', `${S.more} more in the subfolders. Type more to narrow it down.`));
+  else if (S.dir && !S.list.length) grid.append(el('p', 'muted', S.reading ? `Reading ${S.reading} image${S.reading === 1 ? '' : 's'}…` : q || S.all.length ? 'No image matches the filter.' : shownDirs().length ? 'No images directly in this folder.' : 'No images in this folder.'));
   if (focused?.folder?.card.isConnected) focused.focus({ preventScroll: true }); // a redraw must not take the focus off a card
   markSel();
 }
 
 function markSel() {
-  for (const it of S.all) it.tile?.classList.toggle('sel', it === S.list[S.sel]);
+  for (const it of S.all.concat(S.found)) it.tile?.classList.toggle('sel', it === S.list[S.sel]);
 }
 
 let selTimer = 0;
@@ -533,7 +587,7 @@ function queueThumb(it) {
 function pumpThumbs() {
   while (thumbBusy < (S.viewing ? 1 : 3) && thumbQueue.length) { // the viewer's decodes come first
     const it = thumbQueue.shift();
-    if (!S.all.includes(it)) continue; // folder changed
+    if (it.dead) continue; // folder changed
     thumbBusy++;
     makeThumb(it).finally(() => { thumbBusy--; pumpThumbs(); });
   }
@@ -550,7 +604,7 @@ async function quickThumb(it) { // the camera's own small preview, at once, unti
   const c = it.camera && !it.thumb && await cameraPreview(it.file, it.camera).catch(() => null);
   if (!c) return;
   const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
-  if (!it.thumb && S.all.includes(it)) setThumb(it, blob, 160);
+  if (!it.thumb && !it.dead) setThumb(it, blob, 160);
 }
 async function makeThumb(it) {
   const MAX = thumbMax();
@@ -564,11 +618,11 @@ async function makeThumb(it) {
     const c = new OffscreenCanvas(Math.max(1, Math.round(bmp.width * s)), Math.max(1, Math.round(bmp.height * s)));
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
     it.thumbBlob = await c.convertToBlob({ type: 'image/webp', quality: 0.8 });
-    if (!S.all.includes(it)) return;
+    if (it.dead) return;
     setThumb(it, it.thumbBlob, MAX);
   } catch { it.broken = true; it.thumbMax = Infinity; } finally {
     bmp?.close(); it.thumbing = false;
-    if (S.all.includes(it)) queueThumb(it); // the tiles grew meanwhile: once more, sharper
+    if (!it.dead) queueThumb(it); // the tiles grew meanwhile: once more, sharper
   }
 }
 
@@ -962,6 +1016,7 @@ function renderInfo() {
   if (!it) { rows($('#fileRows'), []); rows($('#exifRows'), []); $('#preview').removeAttribute('src'); clearHist(); return; }
   const pos = S.list.indexOf(it);
   rows($('#fileRows'), [
+    ...(it.where ? [['Folder', it.where]] : []),
     ['Dimensions', it.width ? `${it.width} × ${it.height}` : '…'],
     ['File size', fmtBytes(it.size)],
     ['Modified', it.lastModified ? new Date(it.lastModified).toLocaleString() : '—'],
@@ -994,7 +1049,7 @@ function updateStatus() {
   const z = S.bmp ? `${Math.round(V.zoomLevel(S.view) * 100)} %` : '—';
   $('#zoomLabel').textContent = z;
   if (!S.viewing) return;
-  const text = it ? [it.name, `${S.list.indexOf(it) + 1} / ${S.list.length}`, S.bmp && `${S.bmp.width} × ${S.bmp.height}`].filter(Boolean).join('  ·  ') : '';
+  const text = it ? [`${it.where || ''}${it.name}`, `${S.list.indexOf(it) + 1} / ${S.list.length}`, S.bmp && `${S.bmp.width} × ${S.bmp.height}`].filter(Boolean).join('  ·  ') : '';
   $('#title').textContent = text;
   $('#toHome').textContent = `${S.dir?.name ?? 'images'}/`; // $ view <folder>/<name>: back to the grid (D58)
   const cap = text && `${text}  ·  ${z}`;
@@ -1078,7 +1133,7 @@ const KEYS = [
   [['F'], 'fullscreen', 'Full screen'], [['M'], 'pin', 'Keep the toolbar shown', 'v'], [['I'], 'info', 'Details panel'],
   [['Shift+T'], 'strip', 'Thumbnails: show / hide', 'v'], [['H'], 'quiet', 'Hide all the info (image only)', 'v'], [['Shift+H'], 'hist', 'Histogram'], [['Shift+I'], 'file', 'File info'], [['O'], 'overview', 'Zoom overview', 'v'],
   [['A'], 'smooth', 'Smooth / sharp pixels when magnified', 'v'], [['B'], 'checker', 'Transparency pattern', 'v'],
-  [['Ctrl+F'], 'filter', 'Filter by name'],
+  [['Ctrl+F'], 'filter', 'Search by name, in the subfolders too'],
   [['Ctrl+O'], 'openFiles', 'Open images'], [['Ctrl+Shift+O'], 'openDir', 'Open folder'],
   [['?', 'F1'], 'help', 'This window'],
 ];
@@ -1252,6 +1307,7 @@ $('#allDirs').onchange = (e) => {
   pictures.length = 0;
   for (const d of S.dirs) Object.assign(d, { card: null, has: undefined, first: null, seen: false, drawn: false }); // the first image may be another one
   const token = S.load; checkDirs(S.dirs, () => token !== S.load);
+  if (S.tree) { dropTree(); walkTree(); } // hidden folders are searched only when shown
   applyList(); renderSide();
 };
 $('#tile').value = settings.tile;
@@ -1261,7 +1317,7 @@ function tileUi() { // the selected image, if in view, stays where it is while t
   const seen = r?.height && r.bottom > h.top && r.top < h.bottom;
   document.documentElement.style.setProperty('--tile', `${tilePx()}px`);
   if (seen) home.scrollTop += t.getBoundingClientRect().top - r.top;
-  if (thumbMax() > thumbWas && thumbWas) for (const it of S.all) if (it.tile) { io.unobserve(it.tile); io.observe(it.tile); } // those in view get sharper thumbnails
+  if (thumbMax() > thumbWas && thumbWas) for (const it of S.all.concat(S.found)) if (it.tile) { io.unobserve(it.tile); io.observe(it.tile); } // those in view get sharper thumbnails
   thumbWas = thumbMax();
 }
 addEventListener('resize', tileUi);
@@ -1272,7 +1328,6 @@ function tileZoom(f) { // + and - on the grid, within the slider's range; 0: bac
 }
 $('#tile').oninput = (e) => { settings.tile = +e.target.value; save(); tileUi(); };
 $('#tile').onpointerup = (e) => e.target.blur(); // a mouse drag should not keep the keys
-$('#filter').oninput = () => applyList();
 tileUi(); panelUi(); updateStatus();
 reopenLast();
 

@@ -87,6 +87,13 @@ test('date headers: Today, Yesterday, then month and year (D38)', () => {
   for (const [ts, want] of cases) assert.equal(dateLabel(ts, now, 'en'), want, new Date(ts).toString());
 });
 
+test('filterItems: an image found in a folder below matches by its path too (D104)', () => {
+  const xs = [{ name: 'IMG_1.jpg' }, { name: 'IMG_1.jpg', where: 'Trips/Rome/' }, { name: 'rome.jpg', where: 'Old/' }];
+  assert.deepEqual(filterItems(xs, 'ROME').map((x) => x.where), ['Trips/Rome/', 'Old/']);
+  assert.deepEqual(filterItems(xs, 'img trips').map((x) => x.where), ['Trips/Rome/']);
+  assert.equal(filterItems(xs, ' ').length, 3);
+});
+
 test('firstImage: the first one reached, in the folder or below; nothing more is read, no file opened (D96)', async () => {
   let opened = 0, read = 0;
   const file = (name) => ({ kind: 'file', name, isFile: true, getFile: async () => { opened++; return new File(['x'], name); }, file: (ok) => { opened++; ok(new File(['x'], name)); } });

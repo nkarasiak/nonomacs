@@ -1325,6 +1325,55 @@ try {
     await p.context().close();
   }
 
+  step = 'the search finds the images of every folder below (D104)';
+  {
+    const p = await tripPage(3);
+    await p.evaluate(async () => {
+      const sub = async (path) => { let d = window.__root; for (const n of path.split('/')) d = await d.getDirectoryHandle(n, { create: true }); return d; };
+      const put = async (path, name) => window.__put(await sub(path), name, await window.__png(120, 80, 'red'));
+      await put('Rome/Day 1/Night', 'beach.png'); await put('Rome', 'beach.png'); await put('Rome/Day 10', 'other.png'); await put('Rome/Day 2', 'Beach 2.png'); await put('.cache', 'beach.png'); await put('Locked', 'beach.png');
+      await window.__put(window.__root, 'beach.png', await window.__png(120, 80, 'red'));
+      window.__opened = []; const { getFile } = FileSystemFileHandle.prototype, { values } = FileSystemDirectoryHandle.prototype;
+      FileSystemFileHandle.prototype.getFile = function () { window.__opened.push(this.name); return getFile.call(this); };
+      FileSystemDirectoryHandle.prototype.values = async function* () { if (this.name === 'Locked') throw new Error('no'); if (this.name === 'Night') await window.__night; yield* values.call(this); };
+      window.__night = new Promise((r) => { window.__openNight = r; });
+    });
+    await openTrip(p);
+    const results = () => p.evaluate(() => [...document.querySelectorAll('#grid section')].filter((s) => s.querySelector('.tiles')).map((s) => `${s.querySelector('h3').firstChild.textContent}: ${[...s.querySelectorAll('.tile')].map((t) => t.textContent)}`));
+    const note = () => p.evaluate(() => document.querySelector('#grid > p')?.textContent), shows = (n) => p.waitForFunction((n) => document.querySelectorAll('.tile').length === n, n, { timeout: 3000 });
+    await p.evaluate(() => { window.__opened = []; }); await p.keyboard.press('Control+f'); await p.keyboard.type('beach'); await shows(3);
+    assert.deepEqual([await results(), await note()], [['Today: beach.png', 'Rome/: beach.png', 'Rome/Day 2/: Beach 2.png'], 'Searching the subfolders…'], 'this folder first; results show while a slow folder is still read');
+    await p.evaluate(() => window.__openNight()); await shows(4); await p.waitForFunction(() => !document.querySelector('#grid > p'));
+    assert.deepEqual(await results(), ['Today: beach.png', 'Rome/: beach.png', 'Rome/Day 1/Night/: beach.png', 'Rome/Day 2/: Beach 2.png'], 'no hidden folder; a folder that can\'t be read hides nothing');
+    assert.deepEqual((await p.evaluate(() => window.__opened)).filter((n) => !/beach/i.test(n) && n !== 'r1.png' && n !== 'x.png'), [], 'only the files that match are opened');
+    await p.waitForFunction(() => window.nonomacs.S.list.every((x) => x.thumb && x.width === 120));
+
+    await p.locator('.tile').nth(2).click(); await p.waitForFunction(() => window.nonomacs.S.bmp);
+    assert.match(await p.locator('#title').textContent(), /^Rome\/Day 1\/Night\/beach\.png\s+·\s+3 \/ 4/, 'the viewer steps through the results, and says where each is');
+    await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => window.nonomacs.S.item.name === 'Beach 2.png');
+    await p.keyboard.press('Escape'); assert.equal((await results()).length, 4, 'Esc: back to the results');
+
+    await p.fill('#filter', 'day 10'); await p.waitForFunction(() => document.querySelector('.tile')?.textContent === 'other.png'); assert.deepEqual(await results(), ['Rome/Day 10/: other.png'], 'by the folder\'s name too');
+    await p.fill('#filter', 'nowhere'); await p.waitForFunction(() => document.querySelector('#grid > p')?.textContent === 'No image matches the filter.');
+    await p.fill('#filter', ''); await shows(4); assert.equal((await results()).length, 1, 'emptied: the folder as before');
+
+    await p.evaluate(async () => { document.querySelector('#filter').blur(); await window.__put(await window.__root.getDirectoryHandle('Rome'), 'beach new.png', await window.__png(120, 80, 'blue')); });
+    await p.fill('#filter', 'beach new'); await shows(1); // a new search reads the disk again
+    await p.fill('#filter', 'beach'); await shows(5); await p.evaluate(async () => { const d = await window.__root.getDirectoryHandle('Rome'); await window.__root.removeEntry('beach.png'); dispatchEvent(new Event('focus')); });
+    await shows(4); assert.equal((await results())[0], 'Rome/: beach new.png,beach.png', 'an image of the same name deleted in this folder: the found one stays');
+
+    await p.evaluate(async () => { // many matches, given as a browser without folder access does: files only
+      const x = await window.__png(20, 20, 'red'), files = Array.from({ length: 700 }, (_, i) => new File([x], `m${i}.png`, { type: 'image/png' })); const kid = { name: 'Many', list: async () => ({ files, dirs: [] }) };
+      await window.nonomacs.openDir({ name: 'Picked', parent: null, list: async () => ({ files: [], dirs: [kid] }) });
+    });
+    assert.deepEqual(await p.evaluate(() => [window.nonomacs.S.found.length, document.querySelectorAll('.tile').length]), [0, 0], 'another folder: the results go away');
+    await p.fill('#filter', 'm'); await shows(500); assert.equal(await note(), '200 more in the subfolders. Type more to narrow it down.');
+    await p.fill('#filter', 'm69'); await shows(11); assert.equal(await note(), undefined);
+    await p.waitForFunction(() => window.nonomacs.S.list.every((x) => x.width === 20), null, { timeout: 3000 });
+    if (shots) { await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await openTrip(p); await p.fill('#filter', 'beach'); await shows(4); await p.waitForTimeout(500); await p.screenshot({ path: `${shots}/search.png` }); }
+    await p.context().close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

@@ -26,10 +26,10 @@ export function sortItems(items, mode = 'name', desc = false, seed = 0) {
   return desc ? out.reverse() : out;
 }
 
-// Every word must appear in the name, any case.
+// Every word must appear in the name, any case; for an image found in a folder below, in its path (D104).
 export function filterItems(items, query) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return words.length ? items.filter((it) => words.every((w) => it.name.toLowerCase().includes(w))) : items;
+  return words.length ? items.filter((it) => { const n = `${it.where || ''}${it.name}`.toLowerCase(); return words.every((w) => n.includes(w)); }) : items;
 }
 
 export const sizeKey = (it) => (it.width && it.height ? `${it.width} × ${it.height}` : '');
