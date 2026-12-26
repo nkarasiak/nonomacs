@@ -8,7 +8,7 @@ Status keys: ✅ done · 🔨 in progress · ⏳ waiting on the user · ☐ to d
 - ✅ Feature list with tiers (FEATURES.md)
 - ✅ Decision log (DECISIONS.md)
 - ✅ Pure viewport maths with keep-zoom, plus tests (`src/view.js`, `tests/view.test.js`)
-- ✅ Keep-zoom prototype (`prototype/keepzoom.html`)
+- ✅ Keep-zoom prototype (`dev` branch)
 - ✅ Three layout mockups on the Design canvas
 - ✅ The user picked A (viewer) + C (no image open), installable as an app (D12)
 

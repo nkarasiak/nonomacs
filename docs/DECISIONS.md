@@ -1139,3 +1139,5 @@ A held key paints 61 images in 2 s.
 - What it does, how to start, search, right click, the useful keys, installing. Three screenshots, with drawn landscapes.
 - The notes for developers moved to `docs/DEVELOPMENT.md`.
 - The description, on GitHub and in the app's page and manifest: "Your photos at lightning speed, right in your browser. Nothing is uploaded."
+
+**D113. The main branch holds only the app (user: "clean the main repo", "mockups can stay in dev").** `mockups/` and `prototype/` are on the `dev` branch; the paths to them in this log are paths there. The site publishes `main`, so the mockup pages are no longer online.
