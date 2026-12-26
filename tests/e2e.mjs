@@ -1052,7 +1052,7 @@ try {
     await ctxG.close();
   }
 
-  step = 'subfolders: a card each, with their first image and count (D89)';
+  step = 'subfolders: a card each, with their first image (D89, D96)';
   {
     const ctxD = await browser.newContext({ viewport: { width: 1440, height: 900 } }), pD = await ctxD.newPage();
     pD.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -1065,20 +1065,23 @@ try {
         const c = new OffscreenCanvas(900, 600), g = c.getContext('2d'); g.fillStyle = colour; g.fillRect(0, 0, 900, 600);
         const w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(await c.convertToBlob({ type: 'image/png' })); await w.close();
       };
-      await window.__put('loose.png', 'blue'); await window.__put('Rome/r10.png', 'blue'); await window.__put('Rome/r2.png', 'red'); await window.__put('Rome/Day 1/d.png', 'blue');
+      await window.__put('loose.png', 'blue'); await window.__put('Rome/r10.png', 'red'); await window.__put('Rome/r2.png', 'red'); await window.__put('Rome/Day 1/d.png', 'blue');
       await window.__put('Albums/X/x.png', 'red'); await window.__put('Empty/', ''); await window.__put('Text/Deeper/', ''); await window.__put('.trash/t.png', 'blue'); await window.__put('Rome/.thumbs/t.png', 'blue');
       window.showDirectoryPicker = async () => root;
     });
+    await pD.evaluate(() => { window.__read = {}; const { values } = FileSystemDirectoryHandle.prototype; FileSystemDirectoryHandle.prototype.values = async function* () { for await (const h of values.call(this)) { window.__read[this.name] = (window.__read[this.name] || 0) + (h.kind === 'file' ? 1 : 0); yield h; } }; });
     await pD.click('#emptyDir');
-    const cards = () => pD.evaluate(() => [...document.querySelectorAll('.sub')].map((b) => [b.querySelector('b').textContent, b.querySelector('small').textContent].join(' ')));
+    const cards = () => pD.evaluate(() => [...document.querySelectorAll('.sub')].map((b) => b.textContent));
     const heads = () => pD.evaluate(() => [...document.querySelectorAll('#grid h3')].map((h) => h.firstChild.textContent));
-    await pD.waitForFunction(() => document.querySelectorAll('.sub').length === 2 && [...document.querySelectorAll('.sub small')].every((s) => s.textContent !== '…'));
-    assert.deepEqual(await cards(), ['Albums/ 1 image', 'Rome/ 3 images'], 'names, and counts with their own subfolders; no hidden or empty folder (D92)');
+    await pD.waitForFunction(() => document.querySelectorAll('.sub').length === 2);
+    assert.deepEqual(await cards(), ['Albums/', 'Rome/'], 'their names; no hidden or empty folder (D92)');
     assert.deepEqual(await pD.locator('#folder select option').allTextContents(), ['Photos', 'Albums/', 'Rome/'], 'nor in the menu');
     assert.deepEqual(await heads(), ['Folders', 'Today'], 'folders first, then the images');
     const colour = (i) => pD.evaluate((i) => { const c = document.querySelectorAll('.sub canvas')[i], o = new OffscreenCanvas(1, 1), g = o.getContext('2d'); g.drawImage(c, 0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data].join(); }, i);
     await pD.waitForFunction(() => [0, 1].every((i) => document.querySelectorAll('.sub canvas')[i].width === 160));
-    assert.deepEqual([await colour(0), await colour(1)], ['255,0,0,255', '255,0,0,255'], 'the first image by name');
+    assert.deepEqual([await colour(0), await colour(1)], ['255,0,0,255', '255,0,0,255'], 'a picture each: an image of the folder, or of a folder below');
+    await pD.waitForTimeout(500);
+    assert.deepEqual(await pD.evaluate(() => [window.__read.Rome, window.__read['Day 1'] || 0]), [1, 0], 'only the first image is reached, nothing is counted (D96)');
     if (shots) await pD.screenshot({ path: `${shots}/subfolders.png` });
 
     await pD.locator('.sub').nth(1).focus(); await pD.evaluate(() => { window.__card = document.querySelectorAll('.sub')[1]; return window.__put('new.png', 'blue'); });
@@ -1086,12 +1089,12 @@ try {
     assert.deepEqual(await pD.evaluate(() => [document.querySelectorAll('.sub')[1] === window.__card, document.activeElement === window.__card]), [true, true], 'a new image: the cards and the focus stay');
 
     const toggle = async () => { await pD.click('#hView > summary'); await pD.click('#allDirs'); await pD.click('#hView > summary'); };
-    await toggle(); await pD.waitForFunction(() => document.querySelectorAll('.sub').length === 5 && [...document.querySelectorAll('.sub small')].every((s) => s.textContent !== '…'));
-    assert.deepEqual(await cards(), ['.trash/ 1 image', 'Albums/ 1 image', 'Empty/ 0 images', 'Rome/ 4 images', 'Text/ 0 images'], 'View > Hidden and empty folders: all of them');
+    await toggle(); await pD.waitForFunction(() => document.querySelectorAll('.sub').length === 5);
+    assert.deepEqual(await cards(), ['.trash/', 'Albums/', 'Empty/', 'Rome/', 'Text/'], 'View > Hidden and empty folders: all of them');
     assert.equal(await pD.evaluate(() => JSON.parse(localStorage.getItem('nonomacs.settings')).allDirs), true, 'saved');
-    await toggle(); await pD.waitForFunction(() => document.querySelectorAll('.sub').length === 2 && [...document.querySelectorAll('.sub small')].every((s) => s.textContent !== '…'));
-    assert.deepEqual(await cards(), ['Albums/ 1 image', 'Rome/ 3 images'], 'and back');
-    await pD.fill('#filter', 'rom'); assert.deepEqual(await cards(), ['Rome/ 3 images'], 'the filter finds folders too');
+    await toggle(); await pD.waitForFunction(() => document.querySelectorAll('.sub').length === 2);
+    assert.deepEqual(await cards(), ['Albums/', 'Rome/'], 'and back');
+    await pD.fill('#filter', 'rom'); assert.deepEqual(await cards(), ['Rome/'], 'the filter finds folders too');
     await pD.fill('#filter', ''); await pD.locator('.sub').nth(0).focus(); await pD.keyboard.press('Enter');
     await pD.waitForFunction(() => window.nonomacs.S.dir.name === 'Albums');
     assert.equal(await pD.locator('#grid > p').textContent(), 'No images directly in this folder.', 'only subfolders: said so');

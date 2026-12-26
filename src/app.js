@@ -1,7 +1,7 @@
 // nonomacs: the UI. Pure logic lives in view.js, meta.js, folder.js and histogram.js (tested); this file wires it to the page.
 import * as V from './view.js';
 import { readMeta, formatExif } from './meta.js';
-import { IMAGE_RE, dateLabel, sortItems, filterItems, sizeKey, groupBySize, peek, fromHandle, fromFileList, fromEntry, fromFiles, openAll } from './folder.js';
+import { IMAGE_RE, dateLabel, sortItems, filterItems, sizeKey, groupBySize, firstImage, fromHandle, fromFileList, fromEntry, fromFiles, openAll } from './folder.js';
 import { histogram, histogramPath } from './histogram.js';
 import { plan, bitmapBytes, budgetBytes } from './prefetch.js';
 import { VERSION, pretty } from './version.js';
@@ -386,23 +386,23 @@ function tile(it) {
 }
 
 // ---------- subfolders: a small card each, above the images (D89) ----------
-// when a card comes into view: its picture first, then, once the pictures are done, its count (D93)
+// its name, and the first image reached in it as soon as the card is in view; nothing else is read (D96)
 const shownDirs = () => (settings.allDirs ? S.dirs : S.dirs.filter((d) => d.has !== false && d.name[0] !== '.')); // not known yet: shown (D95)
 // Which subfolders hold images, themselves or deeper: the others go away (D92). One found empty is looked at again, itself only.
 async function checkDirs(dirs, gone) {
   const everything = settings.allDirs, stale = () => gone() || settings.allDirs !== everything;
   const todo = dirs.filter((d) => !d.has && (settings.allDirs || d.name[0] !== '.'));
   await pool(todo, 6, async (d) => {
-    const again = d.has === false, p = await peek(d, () => !stale(), { left: again ? 1 : 300, any: true, dots: settings.allDirs }).catch(() => null);
+    const again = d.has === false, p = await firstImage(d, () => !stale(), { left: again ? 1 : 300, dots: settings.allDirs }).catch(() => null);
     if (stale()) return;
     d.first = p?.first; wantPicture(d);
     d.has = !!p?.first || (!again && (!p || p.more)); // can't be read, or too deep to know: shown
     if (d.has === again && S.dirs.includes(d)) scheduleList(); // it comes back, or goes away
   }, stale);
 }
-const pictures = [], counts = [];
-let pictureBusy = 0, countBusy = 0;
-const dirIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { dirIo.unobserve(e.target); const d = e.target.folder; d.seen = true; counts.push(d); wantPicture(d); pumpDirs(); } }, { rootMargin: '300px' });
+const pictures = [];
+let pictureBusy = 0;
+const dirIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { dirIo.unobserve(e.target); const d = e.target.folder; d.seen = true; wantPicture(d); } }, { rootMargin: '300px' });
 function wantPicture(d) { if (d.seen && d.first && !d.drawn) { d.drawn = true; pictures.push(d); pumpDirs(); } }
 function pumpDirs() {
   while (pictureBusy < 4 && pictures.length) {
@@ -411,23 +411,12 @@ function pumpDirs() {
     pictureBusy++;
     drawCard(d).catch(() => {}).finally(() => { pictureBusy--; pumpDirs(); }); // an image that can't be decoded: no picture
   }
-  while (!countBusy && !pictureBusy && counts.length) {
-    const d = counts.shift();
-    if (!S.dirs.includes(d)) continue;
-    countBusy++;
-    countCard(d).catch(() => {}).finally(() => { countBusy--; pumpDirs(); });
-  }
 }
 async function drawCard(d) {
   const file = d.first.open ? await d.first.open() : d.first, c = d.card.querySelector('canvas');
   const m = readMeta(await file.slice(0, HEAD).arrayBuffer());
   const img = await cameraPreview(file, m).catch(() => null) || await decode(file, { resizeWidth: 160, resizeQuality: 'medium' });
   c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); img.close?.();
-}
-async function countCard(d) {
-  const alive = () => S.dirs.includes(d), n = d.card.querySelector('small');
-  const p = await peek(d, alive, { left: 300, dots: settings.allDirs }).catch(() => null);
-  if (alive()) n.textContent = p ? !p.count && p.more ? 'Too deep to count' : `${p.count}${p.more ? '+' : ''} image${p.count === 1 ? '' : 's'}` : "Can't be read";
 }
 // The small JPEG a camera stores inside the photo (about 160 x 120): upright, without its black bars. Null if there is none,
 // or if its shape doesn't fit the photo (left over from before an edit).
@@ -445,9 +434,8 @@ async function cameraPreview(file, m) {
 }
 function dirCard(d) {
   if (!d.card) {
-    const b = el('button', 'sub'), t = el('span');
-    t.append(el('b', '', `${d.name}/`), el('small', '', '…'));
-    b.append(el('canvas'), t);
+    const b = el('button', 'sub');
+    b.append(el('canvas'), el('b', '', `${d.name}/`));
     b.folder = d; b.title = d.name; b.onclick = () => openDir(d);
     d.card = b;
     dirIo.observe(b);
@@ -1241,8 +1229,8 @@ $('#group').onchange = (e) => { settings.group = e.target.checked; save(); apply
 $('#allDirs').checked = settings.allDirs;
 $('#allDirs').onchange = (e) => {
   settings.allDirs = e.target.checked; save();
-  pictures.length = counts.length = 0;
-  for (const d of S.dirs) Object.assign(d, { card: null, has: undefined, first: null, seen: false, drawn: false }); // the counts change too
+  pictures.length = 0;
+  for (const d of S.dirs) Object.assign(d, { card: null, has: undefined, first: null, seen: false, drawn: false }); // the first image may be another one
   const token = S.load; checkDirs(S.dirs, () => token !== S.load);
   applyList(); renderSide();
 };

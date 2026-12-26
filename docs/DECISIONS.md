@@ -1040,3 +1040,11 @@ A held key paints 61 images in 2 s.
 - Measured on a simulated slow disk (25 ms per file, 8 at once), 600 images and 5 subfolders: cards after 0.3 s (2.2 s before), their pictures after 0.55 s (2.5 s), the images after 2.2 s as before. On a fast disk, no difference; 5,000 images are listed in 0.5 s as before.
 - Limit: where the browser has no folder access of its own (Firefox, Safari), it reads the whole tree before the app gets anything.
 - **Tests:** unit (order, 16 at a time, unreadable files) and browser (failed on the old page): files held back, an empty folder found late, another folder that fails to open meanwhile, the folder closed while it is read.
+
+**D96. A subfolder's card is its name and the first image reached, nothing else (user: "just reach the first image of a subfolder, and use it as a card, like that it will be instant").**
+
+- The app goes through the folder, then the folders inside it, and stops at the first image. It no longer compares 4 images (D93), and no longer counts: the "90 images" text is gone (D89), as counting read every name in the tree.
+- "First" is the order the disk gives, so it may not be the first by name.
+- Measured, 5 subfolders with 90 images each in deeper folders: 80 ms (193 ms before, counts included).
+- Limit: when that first image is itself a grid of small pictures (a contact sheet, a screenshot of a gallery), the card looks like one.
+- **Tests:** unit (3 of 5,004 names read, deeper folders, very deep, unreadable and dot folders) and browser (failed on the old page): one file reached, the folder below not opened, no count.

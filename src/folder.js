@@ -46,23 +46,19 @@ export function groupBySize(items) {
 
 const sortDirs = (dirs) => dirs.sort((a, b) => naturalCompare(a.name, b.name));
 
-// What a subfolder's card shows (D89): how many images it holds, with those of its own subfolders, and the first one.
-// Names only, no file is opened. It stops after `left` folders, then `more` is true; with `any`, at the first folder with an image,
-// looking at 4 of its images at most (D93).
-// Folders whose name starts with a dot are left out, unless `dots` (D92).
-export async function peek(dir, alive = () => true, o = { left: 300 }) {
+// The first image reached in a folder or below it, for its card: nothing is counted or compared, no file is opened (D96).
+// It gives up after `left` folders, then `more` is true. Folders whose name starts with a dot are left out, unless `dots` (D92).
+export async function firstImage(dir, alive = () => true, o = { left: 300 }) {
   o.left--;
-  const { files, dirs } = await (dir.scan || dir.list)(o.any);
-  let first = files.reduce((a, b) => (a && naturalCompare(a.name, b.name) <= 0 ? a : b), null), count = files.length, more = false;
+  const { files, dirs } = await (dir.scan || dir.list)(true);
+  if (files.length) return { first: files[0], more: false };
   for (const d of dirs) {
-    if (o.any && first) break;
     if (!o.dots && d.name[0] === '.') continue;
-    if (o.left <= 0 || !alive()) { more = true; break; }
-    const p = await peek(d, alive, o).catch(() => null); // an unreadable subfolder: count the others
-    if (!p) continue;
-    count += p.count; first ||= p.first; more ||= p.more;
+    if (o.left <= 0 || !alive()) return { first: null, more: true };
+    const p = await firstImage(d, alive, o).catch(() => null); // an unreadable subfolder: try the others
+    if (p?.first || p?.more) return p;
   }
-  return { count, first, more };
+  return { first: null, more: false };
 }
 
 // Open the files of scan(), 16 at a time so that a slow disk can answer others in between (D95); unreadable ones are left out.
@@ -77,12 +73,12 @@ export async function openAll(files, alive = () => true) {
 export function fromHandle(handle, parent = null) {
   const dir = {
     name: handle.name, parent, handle,
-    async scan(any) { // as list(), without opening the files; any: 4 images are enough
+    async scan(any) { // as list(), without opening the files; any: stop at the first image
       const files = [], dirs = [];
       for await (const h of handle.values()) {
         if (h.kind === 'directory') dirs.push(fromHandle(h, dir));
         else if (IMAGE_RE.test(h.name)) files.push({ name: h.name, open: async () => Object.assign(await h.getFile(), { handle: h }) });
-        if (any && files.length === 4) break;
+        if (any && files.length) break;
       }
       return { files, dirs: sortDirs(dirs) };
     },
@@ -117,13 +113,14 @@ export function fromFileList(fileList) {
 export function fromEntry(entry, parent = null) {
   const dir = {
     name: entry.name, parent,
-    async scan() {
+    async scan(any) {
       const reader = entry.createReader();
       const all = [];
       for (;;) {
         const batch = await new Promise((ok, ko) => reader.readEntries(ok, ko));
         if (!batch.length) break;
         all.push(...batch);
+        if (any && batch.some((e) => e.isFile && IMAGE_RE.test(e.name))) break;
       }
       return {
         files: all.filter((e) => e.isFile && IMAGE_RE.test(e.name)).map((e) => ({ name: e.name, open: () => new Promise((ok, ko) => e.file(ok, ko)) })),
