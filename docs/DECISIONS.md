@@ -985,3 +985,4 @@ A held key paints 61 images in 2 s.
   - **A2, in the grid:** folders are the first tiles of the photo grid, as tall as the photos, with a bar on top and the name always shown;
   - **A3, one row:** the large tiles of A, one row at most; the last tile, "+ 9 more folders", shows the rest.
 - Waiting for the user's choice.
+- "It's not working": the browser still had the first page's `sub.js` (GitHub Pages lets it keep a file for 10 minutes), so the new page ran with the old script and its folders disappeared. Both pages now load `sub.js?v=2` and `sub.css?v=2`; raise the number when a shared mockup file changes.
