@@ -415,7 +415,7 @@ A held key paints 61 images in 2 s.
   - **B:** a thin double-line wordmark, with version and maker under it, an 8-key "Essentials" card, and "All shortcuts · 38" folded with a search field. The links are in the footer.
   - **C:** a half-block pixel wordmark in a terminal panel (`$ nonomacs --version`, `--about`, `--keys`). It shows 4 keys per group and folds the other 18.
 - The ASCII was checked in DejaVu Sans Mono only: JetBrains Mono isn't on this machine.
-- Waiting for the user's choice.
+- **Outcome:** the user keeps today's wordmark ("today is perfect"). They meant the app icon: see D71.
 
 **D40. With M, the image sits between the bars; the pixel readout only with M (user: "no need for the color pixel when opening the image. When M is activated (top and bottom bar), the canvas view must be between both").**
 
@@ -817,4 +817,14 @@ A held key paints 61 images in 2 s.
   - **B · Slant:** the same, leaning forward;
   - **C · Small:** three lines.
 - **Finding:** at 32 px none of the banners stays readable in the bar, and B loses its bottom row. The page therefore also shows the bar with the name as bold amber text, plain or in brackets.
+- Waiting for the user's choice.
+
+**D71. Mockup: three app icons (user: "I meant the icon").** `mockups/icon/`
+
+- Today's icon is an amber rounded square with a mountain and sun.
+- The three proposals are square, drawn in pixels like the wordmark, amber on the app's dark background:
+  - **A · Pixel n:** the wordmark's first letter;
+  - **B · [n] key:** the n in the landing's key brackets;
+  - **C · Pixel picture:** today's mountain and sun, in pixels.
+- Each is shown at 192, 64, 32 and 16 px, cut round as on Android, and in a light browser tab.
 - Waiting for the user's choice.
