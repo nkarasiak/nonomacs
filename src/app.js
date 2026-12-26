@@ -106,7 +106,7 @@ async function pool(items, n, fn, cancelled, progress) {
 
 function drop(it) { it.dead = true; if (it.thumb) URL.revokeObjectURL(it.thumb); }
 function dropFolder() { // free what the open folder holds: tiles, thumbnails, decoded images
-  io.disconnect(); dirIo.disconnect(); // the old folder's tiles go away
+  io.disconnect(); dirIo.disconnect(); $('#strip').replaceChildren(); // the old folder's tiles go away
   for (const it of S.all) drop(it);
   dropTree();
   for (const e of S.cache.values()) { e.dead = true; release(e.bmp); }
@@ -347,26 +347,28 @@ async function walkTree() {
   }
   if (!gone()) { tree.done = true; search(); }
 }
-async function search() { // S.found: the images of the tree that match what is typed
+async function search(typed) { // S.found: the images of the tree that match what is typed; typed: the caller redraws
   if (seeking) { seekAgain = true; return; }
   seeking = true;
+  let redraw = !typed;
   do {
     seekAgain = false;
     const q = $('#filter').value, tree = S.tree;
-    if (!tree) continue;
+    if (!tree || (!q.trim() && !S.found.length)) { redraw &&= !!q.trim(); continue; }
     const hits = q.trim() ? filterItems(tree.files, q) : [], some = hits.slice(0, MAX_FOUND), fresh = some.filter((e) => !e.it && !e.lost);
     const other = () => S.tree !== tree || $('#filter').value !== q; // something else is typed, or another folder opened
-    await pool(fresh, 16, async (e) => { try { const it = Object.assign(toItem(await e.open()), { where: e.where }); if (S.tree === tree) e.it = it; } catch { e.lost = true; } }, other);
+    if (fresh.length) redraw = true;
+    if (fresh.length) await pool(fresh, 16, async (e) => { try { const it = Object.assign(toItem(await e.open()), { where: e.where }); if (S.tree === tree) e.it = it; } catch { e.lost = true; } }, other);
     if (other()) continue;
     S.found = some.filter((e) => e.it).map((e) => e.it); S.more = hits.length - some.length;
-    scheduleList();
-    readHeaders(S.found, other); // each header once, whatever is typed meanwhile
+    if (seekAgain) scheduleList();
+    if (S.found.length) readHeaders(S.found, other); // each header once, whatever is typed meanwhile
   } while (seekAgain);
   seeking = false;
-  if (!held) applyList(); // now, not at the next redraw
+  if (redraw && held) scheduleList(); else if (redraw) applyList(); // now, not at the next redraw
 }
 $('#filter').onfocus = () => { if (S.dir && !$('#filter').value) { dropTree(); walkTree(); } }; // read before the first letter; each new search sees the disk as it is
-$('#filter').oninput = () => { if (S.dir && !S.tree) walkTree(); search(); applyList(); };
+$('#filter').oninput = () => { if (S.dir && !S.tree) walkTree(); search(true); applyList(); };
 
 // ---------- list: filter, sort, group ----------
 // At most one rebuild every 400 ms: a big folder sends a size update per file while its headers are read.
@@ -390,7 +392,7 @@ function applyList() {
   let xs = filterItems(q ? S.all.concat(S.found) : S.all, q);
   if (S.sizeFilter) xs = xs.filter((it) => sizeKey(it) === S.sizeFilter);
   xs = sortItems(xs, settings.sort, settings.desc, S.seed);
-  if (q) xs.sort((a, b) => naturalCompare(a.where || '', b.where || '')); // folder by folder, this one first
+  if (q && S.found.length) xs.sort((a, b) => naturalCompare(a.where || '', b.where || '')); // folder by folder, this one first
   if (settings.group) {
     // the viewer steps through the grid's order, so same-size images follow each other
     const rank = new Map(groupBySize(xs).map(([k], i) => [k, i]));
@@ -504,40 +506,51 @@ function dirCard(d) {
   return d.card;
 }
 
+let gridShown = [];
 function renderGrid() {
   const grid = $('#grid'), focused = document.activeElement;
-  grid.replaceChildren();
   const dirs = S.sizeFilter ? [] : filterItems(shownDirs(), $('#filter').value);
-  if (dirs.length) {
-    const sec = el('section'), h = el('h3', '', 'Folders'), cards = el('div', 'subs');
-    h.append(el('span', '', String(dirs.length)));
-    cards.append(...dirs.map(dirCard)); sec.append(h, cards); grid.append(sec);
-  }
   const sections = new Map(), now = Date.now();
   for (const it of S.list) {
     const k = settings.group ? sizeKey(it) || 'Size not known yet' : it.where ? it.where : settings.sort === 'date' ? dateLabel(it.lastModified, now) : dirs.length ? 'Images' : '';
     if (!sections.has(k)) sections.set(k, []);
     sections.get(k).push(it);
+    const ar = it.width && it.height ? (it.width / it.height).toFixed(4) : '1.5'; // justified rows
+    if (it.ar !== ar) tile(it).style.setProperty('--ar', it.ar = ar);
+  }
+  const note = gridNote(), shown = [...dirs.map(dirCard), ...[...sections].flat(2), note];
+  if (shown.length === gridShown.length && shown.every((x, i) => x === gridShown[i])) { markSel(); return; } // nothing moved: big folders are slow to rebuild (D105)
+  gridShown = shown;
+  grid.replaceChildren();
+  if (dirs.length) {
+    const sec = el('section'), h = el('h3', '', 'Folders'), cards = el('div', 'subs');
+    h.append(el('span', '', String(dirs.length)));
+    cards.append(...dirs.map(dirCard)); sec.append(h, cards); grid.append(sec);
   }
   for (const [k, items] of sections) {
     const sec = el('section');
     if (k) { const h = el('h3', '', k); h.append(el('span', '', `${items.length} image${items.length > 1 ? 's' : ''}`)); sec.append(h); }
     const tiles = el('div', 'tiles');
-    for (const it of items) tile(it).style.setProperty('--ar', it.width && it.height ? (it.width / it.height).toFixed(4) : '1.5'); // justified rows
     tiles.append(...items.map(tile));
     sec.append(tiles);
     grid.append(sec);
   }
-  const q = $('#filter').value.trim();
-  if (q && (seeking || (S.tree && !S.tree.done))) grid.append(el('p', 'muted', 'Searching the subfolders…'));
-  else if (q && S.more) grid.append(el('p', 'muted', `${S.more} more in the subfolders. Type more to narrow it down.`));
-  else if (S.dir && !S.list.length) grid.append(el('p', 'muted', S.reading ? `Reading ${S.reading} image${S.reading === 1 ? '' : 's'}…` : q || S.all.length ? 'No image matches the filter.' : shownDirs().length ? 'No images directly in this folder.' : 'No images in this folder.'));
+  if (note) grid.append(el('p', 'muted', note));
   if (focused?.folder?.card.isConnected) focused.focus({ preventScroll: true }); // a redraw must not take the focus off a card
   markSel();
 }
+function gridNote() { // the line under the images
+  const q = $('#filter').value.trim();
+  if (q && (seeking || (S.tree && !S.tree.done))) return 'Searching the subfolders…';
+  if (q && S.more) return `${S.more} more in the subfolders. Type more to narrow it down.`;
+  return !S.dir || S.list.length ? '' : S.reading ? `Reading ${S.reading} image${S.reading === 1 ? '' : 's'}…` : q || S.all.length ? 'No image matches the filter.' : shownDirs().length ? 'No images directly in this folder.' : 'No images in this folder.';
+}
 
+let selTile;
 function markSel() {
-  for (const it of S.all.concat(S.found)) it.tile?.classList.toggle('sel', it === S.list[S.sel]);
+  const t = S.list[S.sel]?.tile;
+  if (t !== selTile) selTile?.classList.remove('sel');
+  selTile = t; t?.classList.add('sel');
 }
 
 let selTimer = 0;
@@ -648,7 +661,7 @@ function setViewing(on) {
   document.body.classList.toggle('home', !on);
   if (!on) document.body.classList.remove('quiet');
   if (on) wake(); else { clearTimeout(idleTimer); document.body.classList.remove('chrome', 'idle', 'show-top', 'show-bottom'); }
-  if (on) { fitCanvas(); if (!S.bmp) show(S.idx >= 0 ? S.idx : S.sel); else draw(); }
+  if (on) { fitCanvas(); if (!S.bmp) show(S.idx >= 0 ? S.idx : S.sel); else draw(); setTimeout(() => renderStrip(true)); }
   else { if (S.idx >= 0) select(S.idx); if (document.fullscreenElement) document.exitFullscreen(); }
   renderInfo();
 }
@@ -801,8 +814,8 @@ function present(it, bmp) {
 }
 
 function markStrip(cur) {
-  stripCur = cur;
-  for (const it of S.list) it.thumbEl?.classList.toggle('cur', it === cur); // no same-size outline: it flickered on every step (D46)
+  stripCur?.thumbEl?.classList.remove('cur');
+  stripCur = cur; cur.thumbEl?.classList.add('cur'); // no same-size outline: it flickered on every step (D46)
   cur.thumbEl?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
@@ -810,9 +823,10 @@ const stripX = el('button', 'strip-x', '×'); // closes the thumbnails (D63)
 stripX.title = 'Hide the thumbnails (Shift+T)'; stripX.setAttribute('aria-label', stripX.title);
 stripX.onclick = () => togglePanel('strip');
 let stripCur = null;
-function renderStrip() {
+function renderStrip(opened) { // opened: it has just come into view
+  if (!S.viewing || !settings.strip) return; // hidden: thousands of thumbnails for nothing (D105)
   const strip = $('#strip'), x = strip.scrollLeft;
-  strip.replaceChildren(stripX, ...S.list.map((it) => {
+  const els = S.list.map((it) => {
     if (!it.thumbEl) {
       const b = el('button', 'thumb');
       b.title = it.name; b.setAttribute('aria-label', it.name);
@@ -825,10 +839,11 @@ function renderStrip() {
     }
     it.thumbEl.style.setProperty('--ar', it.width && it.height ? (it.width / it.height).toFixed(4) : 'auto'); // its width before its picture: loading must not push the current one away (D99)
     return it.thumbEl;
-  }));
+  });
+  if (els.length !== strip.children.length - 1 || els.some((e, i) => e !== strip.children[i + 1])) strip.replaceChildren(stripX, ...els);
   strip.scrollLeft = x; // a redraw leaves it where the user scrolled it (D99)
   const cur = S.list[S.idx];
-  if (cur && cur !== stripCur) markStrip(cur);
+  if (cur && (opened || cur !== stripCur)) markStrip(cur);
 }
 $('#strip').addEventListener('wheel', (e) => { if (e.deltaY && !e.deltaX) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); // the wheel scrolls it sideways
 $('#strip').addEventListener('click', (e) => { const t = e.target.closest('.thumb'); if (t) show(S.list.indexOf(t.item)); });
@@ -1274,7 +1289,7 @@ for (const d of document.querySelectorAll('.menus details.menu')) {
   sum.addEventListener('pointerenter', () => { if (!d.open && $('.menus details.menu[open]')) { d.open = true; d.pointedAt = performance.now(); } }); // a menu bar: pointing moves between open menus
   sum.addEventListener('click', (e) => { if (performance.now() - (d.pointedAt || 0) < 500) e.preventDefault(); }); // the click that came with it must not close it again
 }
-function togglePanel(name) { settings[name] = !settings[name]; save(); panelUi(); }
+function togglePanel(name) { settings[name] = !settings[name]; save(); panelUi(); if (name === 'strip') renderStrip(true); }
 function panelUi() {
   const b = document.body.classList;
   b.toggle('no-info', !settings.info); b.toggle('pinned', settings.pin); b.toggle('no-strip', !settings.strip);

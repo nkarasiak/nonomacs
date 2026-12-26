@@ -1374,6 +1374,27 @@ try {
     await p.context().close();
   }
 
+  step = 'a big folder: nothing is rebuilt or formatted for nothing (D105)';
+  {
+    const p = await tripPage(60); await p.evaluate(() => { const real = Date.prototype.toLocaleDateString; window.__dates = 0; Date.prototype.toLocaleDateString = function (...a) { window.__dates++; return real.apply(this, a); }; });
+    const built = await p.evaluate(async () => {
+      const x = await window.__png(300, 200, 'red'), files = Array.from({ length: 400 }, (_, i) => { const f = window.__slow(x, `s${i}.png`, 30); Object.defineProperty(f, 'lastModified', { value: new Date(2020, i % 3, 5).getTime() }); return f; }), S = window.nonomacs.S;
+      window.__built = 0; new MutationObserver((l) => { window.__built += l.some((m) => m.addedNodes.length); }).observe(document.querySelector('#grid'), { childList: true });
+      window.nonomacs.openDir({ name: 'Slow', parent: null, list: async () => ({ files, dirs: [] }) }); while (S.dir?.name !== 'Slow') await new Promise((r) => setTimeout(r, 5));
+      const r0 = S.renders; while (!S.all.every((x) => x.width)) await new Promise((r) => setTimeout(r, 20)); await new Promise((r) => setTimeout(r, 600));
+      return { redrawn: S.renders - r0 > 2, built: window.__built, ar: [...document.querySelectorAll('.tile')].every((t) => t.style.getPropertyValue('--ar') === '1.5000'), dates: window.__dates, strip: document.querySelectorAll('.thumb').length };
+    });
+    assert.deepEqual(built, { redrawn: true, built: 1, ar: true, dates: 3, strip: 0 }, 'while its headers load: the images take their shape, the page is built once, a month is written once, no hidden thumbnails');
+    await p.focus('#filter'); await p.waitForTimeout(300); const r1 = await p.evaluate(() => window.nonomacs.S.renders); await p.keyboard.type('s1'); await p.waitForTimeout(600);
+    assert.deepEqual([await p.evaluate(() => window.nonomacs.S.renders) - r1, await p.locator('.tile').count()], [2, 111], 'one redraw a letter');
+    await p.locator('.tile').nth(100).click(); await p.waitForFunction(() => window.nonomacs.S.bmp); await p.keyboard.press('Shift+T'); await p.waitForTimeout(300);
+    const cur = () => p.evaluate(() => { const c = document.querySelectorAll('.thumb.cur'), r = c[0]?.getBoundingClientRect(); return [document.querySelectorAll('.thumb').length, c.length, c[0]?.item === window.nonomacs.S.item, r?.left >= 0 && r?.right <= innerWidth]; });
+    assert.deepEqual(await cur(), [111, 1, true, true], 'the thumbnails are there when they show, at the image');
+    await p.keyboard.press('Escape'); await p.locator('.tile').nth(3).click(); await p.waitForTimeout(400); assert.deepEqual(await cur(), [111, 1, true, true], 'and after another image is opened');
+    await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelector('#openDir').click()); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'Trip'); assert.equal(await p.locator('.thumb').count(), 0, 'another folder: the old thumbnails are let go');
+    await p.context().close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

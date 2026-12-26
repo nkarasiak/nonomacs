@@ -139,13 +139,17 @@ export function fromFiles(files, name = 'Opened files') {
 }
 
 // Date header of a photo (D38): "Today", "Yesterday", else month and year, in the given locale.
+const months = new Map(); // the labels: formatting a date is slow, and a folder has few months (D105)
 export function dateLabel(ts, now = Date.now(), locale) {
   const d = new Date(ts), n = new Date(now);
   const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const ago = Math.round((day(n) - day(d)) / 864e5); // whole local days; rounding absorbs DST
   if (ago === 0 || ago === 1) {
-    const s = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-ago, 'day');
-    return s[0].toLocaleUpperCase(locale) + s.slice(1);
+    const key = `${locale} ${ago}`;
+    if (!months.has(key)) { const s = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-ago, 'day'); months.set(key, s[0].toLocaleUpperCase(locale) + s.slice(1)); }
+    return months.get(key);
   }
-  return d.toLocaleDateString(locale, { month: 'long', year: 'numeric' }).replace(/^\p{Ll}/u, (c) => c.toLocaleUpperCase(locale));
+  const key = `${locale} ${d.getFullYear()} ${d.getMonth()}`;
+  if (!months.has(key)) months.set(key, d.toLocaleDateString(locale, { month: 'long', year: 'numeric' }).replace(/^\p{Ll}/u, (c) => c.toLocaleUpperCase(locale)));
+  return months.get(key);
 }

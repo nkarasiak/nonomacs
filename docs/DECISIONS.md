@@ -1086,3 +1086,13 @@ A held key paints 61 images in 2 s.
 - Measured, 200 folders and 10,200 files: 0.5 s for the first search, 30 to 140 ms for the next words.
 - Limits: the size menu lists the sizes of this folder only; a file added below during a search shows at the next one.
 - **Tests:** unit (paths) and browser (failed on the old page): depth, a slow, an unreadable and a hidden folder, same names, only matching files opened, the viewer, more than 500, a browser without folder access.
+
+**D105. Big folders: work that changes nothing is no longer done (user: "find again how to optimize performances").** Found by profiling, not by reading.
+
+- The date headers were formatted again for every image at every redraw: each label is now made once.
+- The viewer's thumbnail bar was rebuilt at every redraw of the folder page, where it is hidden: it is built when it shows, and let go with its folder.
+- The page is rebuilt only when an image comes, goes or moves; while the headers load, each image only takes its shape.
+- One redraw per letter typed in the search, instead of two or three.
+- Measured, same script on both versions, 2,000 images over several months: loading keeps the browser busy 1.3 s (7.3 s before), first images after 0.32 s (0.63 s), a letter in the search 16 to 71 ms (616 to 1,111 ms for the first four), peak memory 311 MB (448 MB). With all the images of one day: a letter 22 to 120 ms (400 to 575 ms), loading about the same.
+- No gain: hovering, scrolling and stepping in the viewer, already fast. Going back to a very big folder (5,000 images) still takes about 0.35 s, the browser's own layout.
+- **Tests:** browser (failed on the old code): the page built once while 400 headers load, one date per month, one redraw a letter, no hidden thumbnails.
