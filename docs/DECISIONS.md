@@ -892,3 +892,15 @@ A held key paints 61 images in 2 s.
 - On screens wider than about 2080 px, the text and the wordmark grow with the width, up to 17 px and 42 px (at 2560 px about 1.23 × and 1.24 ×). C went to about 1.4 ×.
 - The command list grows with the text. Below 2080 px the sizes are as before, and phones keep their own rule.
 - **Test (browser, failed on the old landing):** at 2560 and 1440 px, the content is centred within 2 px and the text is 16.64 px and 13.5 px; the 960 and 390 px fit checks still pass.
+
+**D80. The shortcut list scrolls down and can be searched (user: "the shortcuts names must be in vertical scroll and searchable").**
+
+- In the help window's Keys tab, the list is one column that scrolls down. Before, it was two newspaper columns that spilled sideways.
+- A search field above the list keeps the shortcuts whose name or key contains the text, for example "zoom", "rotate" or "ctrl+o". When nothing matches, it says so.
+- While typing in the search, the tab keys (a, k, ← →) type letters instead of switching tabs.
+- **Test (browser, failed on the old list):**
+  - one column, scrolling down, never sideways;
+  - "rotate" keeps two shortcuts, and the a in it does not switch tabs;
+  - "ctrl+o" finds Open images;
+  - "zzz" shows the "no match" line;
+  - clearing the search shows all the shortcuts again.

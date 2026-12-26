@@ -610,6 +610,18 @@ try {
   assert.match(await page.locator('#kbdStatus').textContent(), /Rotate right.*Rotate left/, 'pointing at R tells what it does');
   await page.locator('#keyList li', { hasText: 'Histogram' }).hover();
   assert.deepEqual(await page.locator('#kbd .key.hl').allTextContents(), ['H', 'Shift', 'Shift'], 'pointing at a shortcut lights its keys');
+  assert.deepEqual(await page.evaluate(() => { const u = document.querySelector('#keyList'); return [getComputedStyle(u).columnCount, u.scrollWidth <= u.clientWidth, u.scrollHeight > u.clientHeight]; }),
+    ['auto', true, true], 'the shortcuts are one list that scrolls down, not sideways (D80)');
+  await page.click('#keyFind'); await page.keyboard.type('rotate');
+  const listed = () => page.locator('#keyList li:visible').allTextContents();
+  assert.deepEqual([await page.locator('#helpKeys').isVisible(), (await listed()).length, (await listed()).every((t) => /rotate/i.test(t))], [true, 2, true], 'search keeps the matches; typing a or k does not switch tabs');
+  await page.fill('#keyFind', 'ctrl+o');
+  assert.deepEqual(await listed(), ['Ctrl+OOpen images'], 'search by key too');
+  await page.fill('#keyFind', 'zzz');
+  assert.deepEqual([(await listed()).length, await page.locator('#keyNone').isVisible()], [0, true], 'nothing matches: it says so');
+  await page.fill('#keyFind', '');
+  assert.deepEqual([(await listed()).length > 25, await page.locator('#keyNone').isVisible()], [true, false], 'cleared: every shortcut again');
+  await page.click('#tabKeys'); // the tab keys work again once the search is left
   await page.keyboard.press('a');
   assert.equal(await page.locator('#helpAbout').isVisible(), true, 'a: back to About');
   await page.keyboard.press('ArrowRight');

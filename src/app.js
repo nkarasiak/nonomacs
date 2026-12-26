@@ -1038,6 +1038,12 @@ for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('cli
     li.onmouseenter = () => light(r.caps); li.onmouseleave = () => light(new Set());
     return li;
   }));
+  const items = [...$('#keyList').children]; // the same order as rows
+  $('#keyFind').oninput = (e) => { // search by name or key (D80)
+    const q = e.target.value.trim().toLowerCase();
+    items.forEach((li, i) => { li.hidden = !!q && !`${rows[i].keys} ${rows[i].text}`.toLowerCase().includes(q); });
+    $('#keyNone').hidden = items.some((li) => !li.hidden);
+  };
   idle();
 
   const tabs = [...document.querySelectorAll('#help [role=tab]')];
@@ -1048,7 +1054,7 @@ for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('cli
   });
   tabs.forEach((t, i) => { t.onclick = () => pick(i); });
   $('#help').addEventListener('keydown', (e) => { // the dialog's own keys; Esc closes it (native)
-    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.ctrlKey || e.altKey || e.metaKey || e.target.id === 'keyFind') return; // typing a search is not a tab key
     const cur = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
     const hot = tabs.findIndex((t) => t.dataset.key === e.key.toLowerCase());
     if (hot >= 0) { e.preventDefault(); pick(hot, true); }
