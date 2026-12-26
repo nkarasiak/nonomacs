@@ -601,6 +601,10 @@ try {
   assert.equal(await page.locator('#helpAbout').isVisible(), false);
   assert.equal(await page.evaluate(() => document.body.classList.contains('quiet') || document.body.classList.contains('drawer-info')), false, 'keys in the dialog do not reach the viewer');
   assert.ok((await page.locator('#keyList li').count()) > 25, 'every shortcut is listed');
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('#kbd').checkVisibility(), document.querySelector('#kbdToggle').textContent, [...document.querySelectorAll('#keyList li')].filter((li) => { const r = li.getBoundingClientRect(), u = document.querySelector('#keyList').getBoundingClientRect(); return r.bottom <= u.bottom + 1; }).length >= 14]),
+    [false, '▸ The keyboard map shows which keys do something[m] Show it', true], 'the list first: no keyboard map, at least 14 shortcuts in view (D82)');
+  await page.keyboard.press('m');
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('#kbd').checkVisibility(), document.querySelector('#kbdToggle b').textContent]), [true, '[m] Hide it'], 'm shows the keyboard map');
   assert.equal(await page.locator('#keyList li', { hasText: /colour|sync/i }).count(), 0, 'no colour picker, no tab sync (D48, D49)');
   const lit = await page.locator('#kbd .key.lit').evaluateAll((ks) => ks.map((k) => k.textContent));
   for (const k of ['Esc', 'F1', '1', '0', '-', '=', 'R', 'T', 'I', 'O', 'A', 'F', 'H', 'B', 'M', '/', 'Enter', 'Shift', 'Ctrl', 'Home', 'End', 'PgUp', 'PgDn', '←', '→', '↑', '↓'])
@@ -622,6 +626,8 @@ try {
   await page.fill('#keyFind', '');
   assert.deepEqual([(await listed()).length > 25, await page.locator('#keyNone').isVisible()], [true, false], 'cleared: every shortcut again');
   await page.click('#tabKeys'); // the tab keys work again once the search is left
+  await page.click('#kbdToggle');
+  assert.equal(await page.locator('#kbd').isVisible(), false, 'a click on the line hides the map again');
   await page.keyboard.press('a');
   assert.equal(await page.locator('#helpAbout').isVisible(), true, 'a: back to About');
   await page.keyboard.press('ArrowRight');

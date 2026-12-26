@@ -923,4 +923,15 @@ A held key paints 61 images in 2 s.
   - **G2:** a grid capped at about 1840 px and centred;
   - **G3:** today's thumbnails, with a details panel that grows into a large preview.
 - From now on, every mockup offers three alternatives.
-- Waiting for the user's choice.
+- **Outcome:** C for the Keys tab (D82). Folder page: undecided, so it stays as it is.
+
+**D82. Keys tab: the list first, the keyboard map on request (user chose mockup C).**
+
+- The tab opens on the search and the list, which shows about sixteen shortcuts (five before).
+- One line above them reads "▸ The keyboard map shows which keys do something · [m] Show it". Clicking it, or pressing m (outside the search), shows the keyboard map and its pointing line above the list. The line then reads "[m] Hide it".
+- The map starts hidden each time the page loads.
+- On phones, the map and its line stay hidden, as before.
+- **Test (browser, failed on the old tab):**
+  - with the map hidden, at least 14 shortcuts are in view and the line reads "Show it";
+  - m shows the map and the line reads "Hide it";
+  - a click on the line hides the map again.

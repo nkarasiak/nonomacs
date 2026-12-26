@@ -1038,6 +1038,11 @@ for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('cli
     li.onmouseenter = () => light(r.caps); li.onmouseleave = () => light(new Set());
     return li;
   }));
+  const mapUi = (on) => { // the list first; the keyboard map on request (D82)
+    $('#helpKeys').classList.toggle('map', on); $('#kbdToggle').setAttribute('aria-expanded', String(on));
+    $('#kbdToggle b').textContent = on ? '[m] Hide it' : '[m] Show it';
+  };
+  $('#kbdToggle').onclick = () => mapUi(!$('#helpKeys').classList.contains('map'));
   const items = [...$('#keyList').children]; // the same order as rows
   $('#keyFind').oninput = (e) => { // search by name or key (D80)
     const q = e.target.value.trim().toLowerCase();
@@ -1057,7 +1062,8 @@ for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('cli
     if (e.ctrlKey || e.altKey || e.metaKey || e.target.id === 'keyFind') return; // typing a search is not a tab key
     const cur = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
     const hot = tabs.findIndex((t) => t.dataset.key === e.key.toLowerCase());
-    if (hot >= 0) { e.preventDefault(); pick(hot, true); }
+    if (e.key.toLowerCase() === 'm' && !$('#helpKeys').hidden) { e.preventDefault(); $('#kbdToggle').click(); }
+    else if (hot >= 0) { e.preventDefault(); pick(hot, true); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pick((cur + 1) % tabs.length, true); }
   });
 }
