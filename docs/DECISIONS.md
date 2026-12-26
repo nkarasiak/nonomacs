@@ -884,4 +884,11 @@ A held key paints 61 images in 2 s.
   - **C:** centred, with text and wordmark that grow with the screen (capped).
 - Folder page: the thumbnails grow with the screen width (the slider still sets their size relative to that), and the details panel goes from 300 to 384 px.
 - The photo view and the help window already use the whole screen or sit centred.
-- Waiting for the user's choice.
+- **Outcome:** the user asked for a landing between A and C (D78). The folder page is unchanged for now.
+
+**D78. The landing is a centred column that grows a little on large screens (user: "in between a and c").**
+
+- The terminal session is a column centred on the screen, a little way down (12 % of the height, at least 56 px).
+- On screens wider than about 2080 px, the text and the wordmark grow with the width, up to 17 px and 42 px (at 2560 px about 1.23 × and 1.24 ×). C went to about 1.4 ×.
+- The command list grows with the text. Below 2080 px the sizes are as before, and phones keep their own rule.
+- **Test (browser, failed on the old landing):** at 2560 and 1440 px, the content is centred within 2 px and the text is 16.64 px and 13.5 px; the 960 and 390 px fit checks still pass.

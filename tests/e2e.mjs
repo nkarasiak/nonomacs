@@ -734,6 +734,14 @@ try {
       await p2.setViewportSize({ width, height: 800 });
       assert.equal(await p2.evaluate(() => { const e = document.querySelector('#empty'); return e.scrollWidth <= e.clientWidth; }), true, `the landing fits ${width} px`);
     }
+    for (const [width, size] of [[2560, 16.64], [1440, 13.5]]) { // large screens: centred, a little larger (D78)
+      await p2.setViewportSize({ width, height: 1000 });
+      assert.deepEqual(await p2.evaluate(() => {
+        const e = document.querySelector('#empty'), kids = [...e.children].filter((c) => c.checkVisibility()).map((c) => c.getBoundingClientRect());
+        const l = Math.min(...kids.map((r) => r.left)), r = Math.max(...kids.map((r) => r.right));
+        return [Math.abs(l - (innerWidth - r)) <= 2, +parseFloat(getComputedStyle(e).fontSize).toFixed(2)];
+      }), [true, size], `the landing is centred at ${width} px, its text ${size} px`);
+    }
     await p2.setViewportSize({ width: 1280, height: 800 });
     await p2.evaluate(async () => {
       const day = 864e5, now = Date.now();

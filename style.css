@@ -147,13 +147,13 @@ details.menu[open] > summary { background: var(--accent-soft); color: var(--acce
 .tile:hover span, .tile.sel span, .tile:focus-visible span { opacity: 1; } /* names only on hover or selection */
 .tile.sel img { outline-color: var(--accent); }
 /* landing: a terminal session (D55) */
-#empty { height: 100%; overflow: auto; padding: 56px 72px; font-size: 13.5px; line-height: 1.7; }
+#empty { height: 100%; overflow: auto; padding: max(56px, 12vh) 72px 56px; font-size: clamp(13.5px, 0.65vw, 17px); line-height: 1.7; display: grid; grid-template-columns: minmax(0, max-content); justify-content: center; align-content: start; } /* a centred column that grows a little on large screens, between mockups A and C (D78) */
 body.has-folder #empty { display: none; }
 body:not(.has-folder) #homeBar { display: none; } /* the landing's own commands open things */
-#empty .art { font-size: min(34px, calc((100vw - 170px) / 25)); margin: 0 0 26px; } /* about 24 widths of its font size: no sideways scroll */
+#empty .art { font-size: clamp(min(34px, calc((100vw - 170px) / 25)), 1.65vw, 42px); margin: 0 0 26px; } /* about 24 widths of its font size: no sideways scroll; up to 42 px on large screens */
 .term .gap { margin-top: 18px; }
 .cm { color: #8B8B95; }
-.cmds { margin: 6px 0 0 2ch; display: flex; flex-direction: column; gap: 2px; width: min(560px, calc(100% - 2ch)); }
+.cmds { margin: 6px 0 0 2ch; display: flex; flex-direction: column; gap: 2px; width: min(41.5em, calc(100% - 2ch)); } /* 560 px at the base size, growing with the text */
 .cmds button { display: flex; gap: 14px; padding: 1px 8px; margin-left: -8px; border: 0; background: none; text-align: left; color: #D4D4D8; }
 .cmds .hot { color: var(--accent-text); }
 .cmds .m { margin-left: auto; color: var(--muted); }
