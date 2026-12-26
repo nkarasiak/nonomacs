@@ -986,3 +986,9 @@ A held key paints 61 images in 2 s.
   - **A3, one row:** the large tiles of A, one row at most; the last tile, "+ 9 more folders", shows the rest.
 - Waiting for the user's choice.
 - "It's not working": the browser still had the first page's `sub.js` (GitHub Pages lets it keep a file for 10 minutes), so the new page ran with the old script and its folders disappeared. Both pages now load `sub.js?v=2` and `sub.css?v=2`; raise the number when a shared mockup file changes.
+
+**D91. Grid: a long file name wraps inside its own tile (user: "the label passes behind the other thumbnails").**
+
+- The label never wrapped, so on a narrow image it stuck out past the tile and the next tile covered it.
+- It now takes as many lines as it needs, upwards from the bottom of the image. The whole name shows, and it can't leave the grid at the right edge.
+- **Test (browser, failed on the old page):** a 45-character name on a portrait image, first and last in the row.

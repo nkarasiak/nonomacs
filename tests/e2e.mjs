@@ -1030,6 +1030,22 @@ try {
     await french('-', 'Digit6', false); assert.ok(await k() < k1, 'its - key, on the 6, still zooms out');
     await pG.keyboard.press('Escape'); await pG.keyboard.press('+');
     await french('à', 'Digit0', false); assert.equal((await grid()).tile, '160px', '0 on the folder page: automatic size');
+
+    step = 'a long name on a narrow image: the whole label shows, on its own tile (D91)';
+    await pG.evaluate(async () => {
+      const c = new OffscreenCanvas(600, 1200); c.getContext('2d').fillRect(0, 0, 300, 300); const blob = await c.convertToBlob({ type: 'image/jpeg' });
+      await window.nonomacs.openFiles([1, 2, 3].map((i) => new File([blob], `IMG_20261226_181500_a_rather_long_name_${i}.jpg`, { type: 'image/jpeg', lastModified: Date.now() - i })));
+    });
+    if (await pG.evaluate(() => window.nonomacs.S.viewing)) await pG.keyboard.press('Escape');
+    await pG.waitForFunction(() => document.querySelectorAll('.tile').length === 3 && window.nonomacs.S.all.every((x) => x.width === 600) && document.querySelector('.tile').offsetWidth < 120);
+    for (const i of [0, 2]) {
+      await pG.locator('.tile').nth(i).hover(); await pG.waitForTimeout(200);
+      assert.deepEqual(await pG.evaluate((i) => {
+        const t = document.querySelectorAll('.tile')[i], s = t.querySelector('span'), a = t.getBoundingClientRect(), b = s.getBoundingClientRect();
+        return [t.classList.contains('sel'), b.left >= a.left - 1 && b.right <= a.right + 1 && b.top >= a.top, s.scrollWidth <= s.clientWidth && s.scrollHeight <= s.clientHeight];
+      }, i), [true, true, true], 'selected, inside its tile, nothing cut off');
+    }
+    if (shots) await pG.screenshot({ path: `${shots}/label.png` });
     await ctxG.close();
   }
 
