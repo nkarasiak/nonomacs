@@ -1052,3 +1052,11 @@ A held key paints 61 images in 2 s.
 **D97. Messages show on every page (bug, found in a review the user asked for).** They were inside the photo view, which the folder page hides, so "Can't read this folder" was never seen there. Tests for D97 to D103: one browser step each, every one failed on the old code.
 
 **D98. An update deletes only nonomacs' own old versions (bug).** All of a user's GitHub Pages sites share one address, and each update emptied the offline storage of the others too. The caches are now named `nonomacs-<version>`; the older bare version names are still cleaned up.
+
+**D99. The redraws while a folder loads no longer get in the way (bugs).**
+
+- A click during a redraw was lost: a redraw waits for the button to be released (1 s at most).
+- The arrow keys jumped back when the mouse rested on the grid, as the scrolling grid moved under it: only a mouse that moves selects.
+- The thumbnail bar went back to the current image, and the menu of subfolders closed: both stay as they are.
+- After a jump (End), the thumbnails that load pushed the current one out of view: each has its width before its picture.
+- Limit: a click held at the moment a file is added to the folder on disk can still be lost.

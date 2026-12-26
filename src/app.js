@@ -319,12 +319,17 @@ if ('launchQueue' in window) {
 
 // ---------- list: filter, sort, group ----------
 // At most one rebuild every 400 ms: a big folder sends a size update per file while its headers are read.
-let listQueued = false, lastList = 0;
+let listQueued = false, lastList = 0, held = 0; // held: when the mouse button went down
+addEventListener('pointerdown', () => { held = performance.now(); }, true);
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { held = 0; }, true);
 function scheduleList() {
   if (listQueued) return;
   listQueued = true;
-  setTimeout(() => requestAnimationFrame(() => { listQueued = false; lastList = performance.now(); applyList(); renderSide(); }),
-    Math.max(0, 400 - (performance.now() - lastList)));
+  const redraw = () => requestAnimationFrame(() => {
+    if (held && performance.now() - held < 1000) { setTimeout(redraw, 50); return; } // a redraw in the middle of a click loses the click (D99)
+    listQueued = false; lastList = performance.now(); applyList(); renderSide();
+  });
+  setTimeout(redraw, Math.max(0, 400 - (performance.now() - lastList)));
 }
 
 function applyList() {
@@ -345,20 +350,23 @@ function applyList() {
 }
 
 // ---------- sidebar ----------
+let crumb = [];
 function renderSide() { // the folder crumb (parent, subfolders) and the size menu, in the top bar (D38)
-  const f = $('#folder');
-  f.replaceChildren();
-  if (S.dir) {
-    if (S.dir.parent) { const up = el('button', '', `${S.dir.parent.name} /`); up.title = 'Parent folder'; up.onclick = () => openDir(S.dir.parent); f.append(up); }
-    const dirs = shownDirs();
-    if (dirs.length) { // the folder's name is a menu of its subfolders
-      const sel = el('select', 'mono'); sel.setAttribute('aria-label', 'Subfolders');
-      sel.append(new Option(S.dir.name, ''), ...dirs.map((d, i) => new Option(`${d.name}/`, String(i))));
-      sel.onchange = () => { if (sel.value) openDir(dirs[+sel.value]); };
-      f.append(sel);
-    } else f.append(el('span', 'mono', S.dir.name));
-    f.append(el('span', 'n', String(S.reading || S.all.length)));
+  const f = $('#folder'), dirs = S.dir ? shownDirs() : [], now = [S.dir, ...dirs];
+  if (now.length !== crumb.length || now.some((d, i) => d !== crumb[i])) { // rebuilt only when it changes: an open menu must not close (D99)
+    crumb = now; f.replaceChildren();
+    if (S.dir) {
+      if (S.dir.parent) { const up = el('button', '', `${S.dir.parent.name} /`); up.title = 'Parent folder'; up.onclick = () => openDir(S.dir.parent); f.append(up); }
+      if (dirs.length) { // the folder's name is a menu of its subfolders
+        const sel = el('select', 'mono'); sel.setAttribute('aria-label', 'Subfolders');
+        sel.append(new Option(S.dir.name, ''), ...dirs.map((d, i) => new Option(`${d.name}/`, String(i))));
+        sel.onchange = () => { const d = dirs[+sel.value]; sel.value = ''; openDir(d); }; // back to the name of the folder on screen
+        f.append(sel);
+      } else f.append(el('span', 'mono', S.dir.name));
+      f.append(el('span', 'n'));
+    }
   }
+  if (S.dir) f.querySelector('.n').textContent = S.reading || S.all.length;
   const opts = [['', `All sizes · ${S.all.length}`], ...groupBySize(S.all).map(([k, n]) => [k, `${k} · ${n}`])];
   const sizes = $('#sizeSel'), sig = opts.map((o) => o[1]).join('|');
   if (sizes.dataset.sig !== sig) { // rebuilt only when it changes: an open menu must not close while headers load
@@ -488,7 +496,8 @@ function select(i, scroll = true) {
 
 // one click opens; pointing with a mouse selects, so the details follow the pointer (D47)
 $('#grid').addEventListener('click', (e) => { const t = e.target.closest('.tile'); if (t) { S.openedAt = performance.now(); openViewer(S.list.indexOf(t.item)); } });
-$('#grid').addEventListener('pointerover', (e) => { const t = e.pointerType === 'mouse' && e.target.closest('.tile'); if (t && t.item !== S.list[S.sel]) select(S.list.indexOf(t.item), false); });
+// pointermove, not pointerover: a grid scrolled by the keys under a resting mouse must not take the selection (D99)
+$('#grid').addEventListener('pointermove', (e) => { const t = e.pointerType === 'mouse' && e.target.closest('.tile'); if (t && t.item !== S.list[S.sel]) select(S.list.indexOf(t.item), false); });
 $('#openViewer').onclick = () => openViewer(S.sel);
 
 // Up/Down in justified rows (no columns): the tile of the next row nearest in x
@@ -735,6 +744,7 @@ function present(it, bmp) {
 }
 
 function markStrip(cur) {
+  stripCur = cur;
   for (const it of S.list) it.thumbEl?.classList.toggle('cur', it === cur); // no same-size outline: it flickered on every step (D46)
   cur.thumbEl?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
@@ -742,8 +752,9 @@ function markStrip(cur) {
 const stripX = el('button', 'strip-x', '×'); // closes the thumbnails (D63)
 stripX.title = 'Hide the thumbnails (Shift+T)'; stripX.setAttribute('aria-label', stripX.title);
 stripX.onclick = () => togglePanel('strip');
+let stripCur = null;
 function renderStrip() {
-  const strip = $('#strip');
+  const strip = $('#strip'), x = strip.scrollLeft;
   strip.replaceChildren(stripX, ...S.list.map((it) => {
     if (!it.thumbEl) {
       const b = el('button', 'thumb');
@@ -755,10 +766,12 @@ function renderStrip() {
       it.thumbEl = b;
       io.observe(b);
     }
+    it.thumbEl.style.setProperty('--ar', it.width && it.height ? (it.width / it.height).toFixed(4) : 'auto'); // its width before its picture: loading must not push the current one away (D99)
     return it.thumbEl;
   }));
+  strip.scrollLeft = x; // a redraw leaves it where the user scrolled it (D99)
   const cur = S.list[S.idx];
-  if (cur) markStrip(cur);
+  if (cur && cur !== stripCur) markStrip(cur);
 }
 $('#strip').addEventListener('wheel', (e) => { if (e.deltaY && !e.deltaX) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); // the wheel scrolls it sideways
 $('#strip').addEventListener('click', (e) => { const t = e.target.closest('.thumb'); if (t) show(S.list.indexOf(t.item)); });

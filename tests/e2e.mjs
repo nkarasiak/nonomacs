@@ -1220,6 +1220,34 @@ try {
     await c.close();
   }
 
+  step = 'redraws while headers load: clicks, the selection, the thumbnails and the folder menu are left alone (D99)';
+  {
+    const p = await tripPage(120);
+    await p.evaluate(async () => { const x = await window.__png(300, 200, 'red'), files = Array.from({ length: 300 }, (_, i) => window.__slow(x, `s${i}.png`, 40)); window.nonomacs.openDir({ name: 'Slow', parent: null, list: async () => ({ files, dirs: [] }) }); });
+    await p.waitForFunction(() => document.querySelectorAll('.tile').length === 300);
+    const r = await p.locator('.tile').nth(2).boundingBox(); await p.mouse.move(r.x + 20, r.y + 20); await p.mouse.down(); await p.waitForTimeout(600); await p.mouse.up();
+    await p.waitForFunction(() => window.nonomacs.S.viewing, null, { timeout: 1000 }); // a slow click still opens
+    await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await openTrip(p);
+
+    const t = await p.locator('.tile').nth(1).boundingBox(); await p.mouse.move(t.x + 40, t.y + 40);
+    const at = []; for (let i = 0; i < 10; i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(80); at.push(await p.evaluate(() => window.nonomacs.S.sel)); }
+    assert.ok(at.every((v, i) => !i || v > at[i - 1]), `down is always down, the mouse resting on the grid: ${at}`);
+    const u = await p.evaluate(() => { const h = innerHeight / 2, e = document.elementsFromPoint(300, h).find((x) => x.closest('.tile'))?.closest('.tile'); return e && [e.item.name, h]; });
+    if (u) { await p.mouse.move(300, u[1]); assert.equal(await p.evaluate(() => window.nonomacs.S.list[window.nonomacs.S.sel].name), u[0], 'a mouse that moves selects'); }
+
+    await p.evaluate(() => { window.__menu = document.querySelector('#folder select'); });
+    const add = async (name) => { await p.evaluate(async (name) => { await window.__put(window.__root, name, await window.__png(77, 20, 'red')); dispatchEvent(new Event('focus')); }, name); await p.waitForFunction((name) => window.nonomacs.S.all.find((x) => x.name === name)?.width, name); await p.waitForTimeout(600); };
+    await add('new1.png');
+    assert.deepEqual(await p.evaluate(() => [window.__menu.isConnected, document.querySelector('#folder .n').textContent]), [true, '121'], 'the same menu, the new count');
+
+    await p.locator('.tile').last().click(); await p.waitForFunction(() => window.nonomacs.S.bmp); await p.keyboard.press('Home'); await p.waitForTimeout(200);
+    await p.keyboard.press('Shift+T'); await p.waitForTimeout(200); await p.evaluate(() => { document.querySelector('#strip').scrollLeft = 3000; }); await add('new2.png');
+    assert.equal(await p.evaluate(() => document.querySelector('#strip').scrollLeft), 3000, 'the thumbnails stay where they were scrolled');
+    await p.keyboard.press('End'); await p.waitForTimeout(300);
+    assert.ok(await p.evaluate(() => { const s = document.querySelector('#strip').getBoundingClientRect(), c = document.querySelector('.thumb.cur').getBoundingClientRect(); return c.left >= s.left && c.right <= s.right + 1; }), 'and follow the image');
+    await p.context().close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
