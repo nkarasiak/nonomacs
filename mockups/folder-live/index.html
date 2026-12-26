@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nonomacs: folder page prototypes</title>
+<link rel="stylesheet" href="../../style.css"><link rel="stylesheet" href="proto.css"></head>
+<body class="home has-folder va">
+<header id="homeBar">
+  <div class="tabs" role="tablist" aria-label="Prototype">
+    <button role="tab" data-v="a"><b>A</b> Growing grid</button><button role="tab" data-v="b"><b>B</b> Grid + preview</button><button role="tab" data-v="c"><b>C</b> Timeline</button>
+  </div>
+  <span class="grow"></span>
+  <div class="zoom" role="group" aria-label="Thumbnail size"><button id="less" aria-label="Smaller thumbnails">−</button><button id="px" title="Back to the automatic size (0)"></button><button id="more" aria-label="Larger thumbnails">+</button></div>
+  <button id="own" class="box">Try your folder…</button><input id="dir" type="file" webkitdirectory multiple hidden>
+</header>
+<p id="hint" role="status"></p>
+<main id="home" aria-label="Images"><div id="grid"></div></main>
+<aside id="info" aria-label="Selected image"><img id="big" alt=""><div id="name"></div><dl id="facts"></dl></aside>
+<div id="split" role="separator" aria-orientation="vertical" aria-label="Preview width"></div>
+<nav id="rail" aria-label="Dates"><div id="now" hidden></div></nav>
+<dialog id="view" aria-label="Image"><img id="full" alt=""><div id="cap"></div></dialog>
+<script type="module" src="proto.js"></script>
+</body></html>

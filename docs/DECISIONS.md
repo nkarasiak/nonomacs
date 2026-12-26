@@ -935,3 +935,13 @@ A held key paints 61 images in 2 s.
   - with the map hidden, at least 14 shortcuts are in view and the line reads "Show it";
   - m shows the map and the line reads "Hide it";
   - a click on the line hides the map again.
+
+**D83. Prototypes: the folder page, three ways, clickable (user: "show me prototypes").** `mockups/folder-live/`
+
+- One page, on 180 drawn sample photos or up to 300 photos from a folder of the user's own (read in the browser, nothing uploaded or saved).
+  - **A, growing grid:** thumbnails grow with the window (160 px up to 1920 px wide, 205 px at 2560 px); the panel widens a little.
+  - **B, grid and preview:** a large, sharp preview follows the pointer or the arrows; its width is dragged.
+  - **C, timeline:** a date rail replaces the scrollbar; the details panel is gone.
+- In all three, + and − change the thumbnail size, and 0 goes back to automatic.
+- G2 of D81 (a centred, capped grid) is dropped: it leaves the extra width empty. C takes its place.
+- Waiting for the user's choice.
