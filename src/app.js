@@ -967,9 +967,9 @@ const PAN = { 'Ctrl+ArrowLeft': 'panLeft', 'Ctrl+ArrowRight': 'panRight', 'Ctrl+
 const keymap = new Map();
 for (const [keys, a, , scope] of KEYS) for (const k of keys) keymap.set(k, [a || PAN[k], scope]);
 
-function combo(e) {
-  const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
-  const symbol = e.key.length === 1 && !/[a-z]/i.test(e.key); // '+', '?', and the digits of a French keyboard: Shift is part of typing them
+function combo(e, k = e.key) {
+  const key = k.length === 1 ? k.toUpperCase() : k;
+  const symbol = k.length === 1 && !/[a-z]/i.test(k); // '+', '?', and the digits of a French keyboard: Shift is part of typing them
   return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey && !symbol ? 'Shift+' : '') + key;
 }
 addEventListener('keydown', (e) => {
@@ -987,7 +987,8 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || (e.key === 'Enter' && t.id === 'filter')) t.blur();
     return;
   }
-  const hit = keymap.get(combo(e));
+  const digit = !e.shiftKey && /^Digit(\d)$/.exec(e.code)?.[1]; // a French keyboard: the 1 key types & and 0 types à (D86)
+  const hit = keymap.get(combo(e)) || (digit && keymap.get(combo(e, digit)));
   if (!hit || (hit[1] === 'v' && !S.viewing) || (hit[1] === 'h' && S.viewing)) return;
   e.preventDefault();
   S.t0 = performance.now();

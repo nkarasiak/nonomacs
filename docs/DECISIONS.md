@@ -962,3 +962,9 @@ A held key paints 61 images in 2 s.
 - In the viewer, + and − still zoom the image, and 0 does nothing.
 - Digits typed with Shift (French keyboards) now match their shortcuts, so Ctrl+0 and Ctrl+1 should work there too.
 - **Test (browser, failed on the old page):** each key, both limits, the saved value, the selected image's position, Shift+0, and + in the viewer.
+
+**D86. Digit shortcuts work on French keyboards without Shift (user: "shortcut ctrl1 etc doesn't work").**
+
+- On a French keyboard the 1 key types & and the 0 key types à, so Ctrl+1, Ctrl+0 and 0 matched nothing, and the browser took them (Ctrl+1 goes to its first tab). D85 only covered digits typed with Shift.
+- When the typed character matches no shortcut, the digit printed on the key is tried. The character comes first, so the French - (on the 6 key) still zooms out.
+- **Test (browser, failed on the old code):** Ctrl+0, Ctrl+1, 0 and - as a French keyboard sends them. Also checked with real key events: US, French with and without Shift, number pad.

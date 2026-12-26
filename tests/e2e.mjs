@@ -998,7 +998,7 @@ try {
     await pG.evaluate(() => { const t = document.querySelector('#tile'); t.value = 240; t.dispatchEvent(new Event('input')); });
     assert.equal((await grid()).tile, '307px', 'the slider still sets the size, on top of that');
     await pG.setViewportSize({ width: 1440, height: 900 });
-    assert.equal((await grid()).tile, '240px', 'back on an ordinary screen: the size chosen');
+    await pG.waitForFunction(() => document.documentElement.style.getPropertyValue('--tile') === '240px', null, { timeout: 5000 }); // back on an ordinary screen: the size chosen (the resize event comes a frame later)
 
     step = 'folder page: + and - change the thumbnail size, 0 goes back to automatic (D85)';
     const press = async (k) => { await pG.keyboard.press(k); return pG.evaluate(() => [document.documentElement.style.getPropertyValue('--tile'), document.querySelector('#tile').value, JSON.parse(localStorage.getItem('nonomacs.settings')).tile].join(' ')); };
@@ -1020,6 +1020,16 @@ try {
     const k = () => pG.evaluate(() => window.nonomacs.S.view.k), k0 = await k();
     await pG.keyboard.press('+'); assert.ok(await k() > k0, 'in the viewer + still zooms the image');
     assert.equal(await press('0'), '160px 160 160', 'and leaves the thumbnails alone');
+
+    step = 'digit shortcuts on a French keyboard, where the 1 key types & and the 0 key types à (D86)';
+    const french = (key, code, ctrlKey) => pG.evaluate((o) => { const e = new KeyboardEvent('keydown', { ...o, bubbles: true, cancelable: true }); document.body.dispatchEvent(e); return e.defaultPrevented; }, { key, code, ctrlKey });
+    assert.equal(await french('à', 'Digit0', true), true, 'Ctrl+0 is ours, not the browser\'s'); assert.equal(await k(), 1, 'Ctrl+0: fit');
+    assert.equal(await french('&', 'Digit1', true), true, 'Ctrl+1 is ours, not the browser\'s');
+    assert.ok(Math.abs(await pG.evaluate(async () => (await import('./src/view.js')).zoomLevel(window.nonomacs.S.view)) - 1) < 1e-9, 'Ctrl+1: actual size');
+    const k1 = await k(); assert.notEqual(k1, 1);
+    await french('-', 'Digit6', false); assert.ok(await k() < k1, 'its - key, on the 6, still zooms out');
+    await pG.keyboard.press('Escape'); await pG.keyboard.press('+');
+    await french('à', 'Digit0', false); assert.equal((await grid()).tile, '160px', '0 on the folder page: automatic size');
     await ctxG.close();
   }
 
