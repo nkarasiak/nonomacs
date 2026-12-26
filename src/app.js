@@ -922,7 +922,7 @@ const act = {
   hist: () => togglePanel('hist'), file: () => togglePanel('file'), overview: () => { settings.overview = !settings.overview; save(); draw(); },
   filter: () => { $('#filter').focus(); $('#filter').select(); },
   openDir: pickDir, openFiles: pickFiles,
-  help: () => $('#help').showModal(),
+  help: () => { $('#help').showModal(); if (S.dir || S.viewing) $('#tabAbout').click(); else { $('#tabKeys').click(); $('#keyFind').focus(); } }, // the landing's [?] Shortcuts opens the keys (D79)
 };
 function rotate(deg) {
   const it = S.item; if (!it) return;

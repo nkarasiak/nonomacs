@@ -740,6 +740,10 @@ try {
     assert.equal(await p2.locator('#emptyInstall').isVisible(), true, 'the landing offers to install the app');
     await p2.keyboard.press('?');
     assert.equal(await p2.locator('#help').isVisible(), true, '? opens the help');
+    assert.deepEqual(await p2.evaluate(() => [document.querySelector('#helpKeys').checkVisibility(), document.activeElement.id]), [true, 'keyFind'], 'on the landing, [?] Shortcuts opens the Keys tab, ready to search (D79)');
+    await p2.keyboard.press('Escape');
+    await p2.click('#empty [data-act=help]');
+    assert.equal(await p2.locator('#helpKeys').isVisible(), true, 'clicking Shortcuts too');
     await p2.keyboard.press('Escape');
     if (shots) await p2.screenshot({ path: `${shots}/14-landing.png` });
     for (const width of [960, 390]) { // the wordmark fits: no sideways scroll on the landing

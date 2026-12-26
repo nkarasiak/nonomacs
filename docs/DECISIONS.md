@@ -904,3 +904,10 @@ A held key paints 61 images in 2 s.
   - "ctrl+o" finds Open images;
   - "zzz" shows the "no match" line;
   - clearing the search shows all the shortcuts again.
+
+**D79. On the landing, Shortcuts opens the help on its Keys tab (user: "the shortcut link must open the [keys] tab").**
+
+- On the landing, `[?] Shortcuts` (clicked or pressed) opens the help window on Keys, with the cursor in the search.
+- Everywhere else, ? and Help › Shortcuts and about open it on About, as before.
+- The window no longer reopens on the tab last left open.
+- **Test (browser, failed on the old code):** on the landing, ? and a click on Shortcuts both show the Keys tab, with the search focused.
