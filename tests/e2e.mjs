@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const shots = process.argv[2];
-const PORT = 8765;
+const PORT = +(process.env.PORT || 8765); // another port lets two runs go side by side
 const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: root, stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 
@@ -976,6 +976,30 @@ try {
     assert.deepEqual(await pR.evaluate(() => [window.nonomacs.S.dir, document.querySelector('#empty').checkVisibility(), document.querySelector('#emptyLast').hidden, document.querySelector('#toast').classList.contains('on')]),
       [null, true, true, false], 'the folder is gone: the plain landing page, no error');
     await ctxR.close();
+  }
+
+  step = 'folder page: thumbnails grow with the window, and get sharper where they are larger (D84)';
+  {
+    const ctxG = await browser.newContext({ viewport: { width: 1440, height: 900 } }), pG = await ctxG.newPage();
+    pG.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    await pG.goto(`http://127.0.0.1:${PORT}/`); await pG.waitForFunction(() => !!window.nonomacs);
+    await pG.evaluate(async () => {
+      const c = new OffscreenCanvas(1500, 1000); c.getContext('2d').fillRect(0, 0, 700, 700);
+      const blob = await c.convertToBlob({ type: 'image/jpeg' });
+      await window.nonomacs.openFiles(Array.from({ length: 60 }, (_, i) => new File([blob], `g${i}.jpg`, { type: 'image/jpeg', lastModified: Date.now() - i })));
+    });
+    await pG.waitForFunction(() => window.nonomacs.S.bmp); await pG.keyboard.press('Escape'); await pG.keyboard.press('Home');
+    const grid = () => pG.evaluate(() => ({ tile: document.documentElement.style.getPropertyValue('--tile'), info: document.querySelector('#info').offsetWidth, thumb: document.querySelector('.tile.sel img').naturalWidth }));
+    const sharp = (w) => pG.waitForFunction((w) => [...document.querySelectorAll('.tile img')].slice(0, 12).every((i) => i.naturalWidth === w), w, { timeout: 8000 });
+    await sharp(320); assert.deepEqual(await grid(), { tile: '160px', info: 300, thumb: 320 }, 'an ordinary screen: as before');
+    await pG.setViewportSize({ width: 2560, height: 1440 });
+    await sharp(640); assert.deepEqual(await grid(), { tile: '205px', info: 384, thumb: 640 }, 'a large screen: larger and sharper');
+    if (shots) await pG.screenshot({ path: `${shots}/grid-2560.png` });
+    await pG.evaluate(() => { const t = document.querySelector('#tile'); t.value = 240; t.dispatchEvent(new Event('input')); });
+    assert.equal((await grid()).tile, '307px', 'the slider still sets the size, on top of that');
+    await pG.setViewportSize({ width: 1440, height: 900 });
+    assert.equal((await grid()).tile, '240px', 'back on an ordinary screen: the size chosen');
+    await ctxG.close();
   }
 
   step = 'phone width';

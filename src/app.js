@@ -418,10 +418,13 @@ function vertical(d) {
 }
 
 // ---------- thumbnails (D15) ----------
+// the row height: grows with the window (160 px up to 2000 px wide), times the user's setting, where 160 = automatic (D84)
+const tilePx = () => Math.round(Math.min(300, Math.max(160, innerWidth * 0.08)) * settings.tile / 160);
+const thumbMax = () => (tilePx() * 2 * devicePixelRatio > 320 ? 640 : 320); // larger only where it shows: three times the memory
 const thumbQueue = [];
 let thumbBusy = 0;
 function queueThumb(it) {
-  if (!it || it.thumb || it.thumbing) return;
+  if (!it || it.thumbing || it.thumbMax >= thumbMax()) return;
   it.thumbing = true; thumbQueue.push(it); pumpThumbs();
 }
 function pumpThumbs() {
@@ -433,7 +436,7 @@ function pumpThumbs() {
   }
 }
 async function makeThumb(it) {
-  const MAX = 320;
+  const MAX = thumbMax();
   let bmp;
   try {
     // a known size lets the browser decode straight to a small bitmap; otherwise decode once and learn the size
@@ -445,10 +448,15 @@ async function makeThumb(it) {
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
     it.thumbBlob = await c.convertToBlob({ type: 'image/webp', quality: 0.8 });
     if (!S.all.includes(it)) return;
-    it.thumb = URL.createObjectURL(it.thumbBlob);
+    const old = it.thumb;
+    it.thumb = URL.createObjectURL(it.thumbBlob); it.thumbMax = MAX;
     for (const node of [it.tile, it.thumbEl]) node?.querySelector('img')?.setAttribute('src', it.thumb);
+    if (old) URL.revokeObjectURL(old);
     if (it === S.list[S.sel] && !S.viewing) renderInfo();
-  } catch { it.broken = true; } finally { bmp?.close(); }
+  } catch { it.broken = true; it.thumbMax = Infinity; } finally {
+    bmp?.close(); it.thumbing = false;
+    if (S.all.includes(it)) queueThumb(it); // the tiles grew meanwhile: once more, sharper
+  }
 }
 
 // Decode with EXIF orientation applied; SVG and some formats only decode through an <img>.
@@ -1115,7 +1123,16 @@ document.addEventListener('click', (e) => { for (const d of document.querySelect
 $('#group').checked = settings.group;
 $('#group').onchange = (e) => { settings.group = e.target.checked; save(); applyList(); };
 $('#tile').value = settings.tile;
-const tileUi = () => document.documentElement.style.setProperty('--tile', `${settings.tile}px`);
+let thumbWas = 0;
+function tileUi() { // the selected image, if in view, stays where it is while the rows change
+  const home = $('#home'), t = S.list[S.sel]?.tile, h = home.getBoundingClientRect(), r = t?.getBoundingClientRect();
+  const seen = r?.height && r.bottom > h.top && r.top < h.bottom;
+  document.documentElement.style.setProperty('--tile', `${tilePx()}px`);
+  if (seen) home.scrollTop += t.getBoundingClientRect().top - r.top;
+  if (thumbMax() > thumbWas && thumbWas) for (const it of S.all) if (it.tile) { io.unobserve(it.tile); io.observe(it.tile); } // those in view get sharper thumbnails
+  thumbWas = thumbMax();
+}
+addEventListener('resize', tileUi);
 $('#tile').oninput = (e) => { settings.tile = +e.target.value; save(); tileUi(); };
 $('#tile').onpointerup = (e) => e.target.blur(); // a mouse drag should not keep the keys
 $('#filter').oninput = () => applyList();
