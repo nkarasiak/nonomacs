@@ -1266,6 +1266,16 @@ try {
     await p.context().close();
   }
 
+  step = 'the name filter stays with its folder (D101)';
+  {
+    const p = await tripPage(); await openTrip(p);
+    await p.fill('#filter', 'rome'); await p.click('.sub'); await p.waitForFunction(() => window.nonomacs.S.dir.name === 'Rome');
+    assert.deepEqual(await p.evaluate(() => [window.nonomacs.S.list.length, document.querySelector('#filter').value]), [1, ''], 'a folder found by its name shows its images');
+    await p.fill('#filter', 'r1'); await p.evaluate(async () => window.nonomacs.openFiles([new File([await window.__png(50, 50, 'red')], 'dog.png', { type: 'image/png' })]));
+    assert.equal(await p.evaluate(() => window.nonomacs.S.viewing), true, 'an image opened while filtering shows');
+    await p.context().close();
+  }
+
   step = 'phone width';
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

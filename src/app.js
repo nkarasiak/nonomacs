@@ -55,6 +55,7 @@ async function openDir(dir, focus) { // focus: the name of the image to show fir
     : await Promise.race([Promise.all([opening, checked]).then((r) => r[0]), new Promise((r) => setTimeout(r, 120))]);
   if (gone()) return;
   dropFolder();
+  if (dir !== S.dir) $('#filter').value = ''; // it was for the other folder: here it could hide every image (D101)
   S.dir = dir; S.dirs = res.dirs; S.sizeFilter = '';
   S.reading = files ? 0 : res.files.length;
   watchDir();
