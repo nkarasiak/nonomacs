@@ -1,7 +1,7 @@
 {
   "name": "nonomacs image viewer",
   "short_name": "nonomacs",
-  "description": "A fast image viewer, inspired by nomacs. Your files stay on your device.",
+  "description": "Your photos at lightning speed, right in your browser. Nothing is uploaded.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

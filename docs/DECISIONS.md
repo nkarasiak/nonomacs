@@ -1133,3 +1133,9 @@ A held key paints 61 images in 2 s.
 - While a photo loads, the menu acts on the photo asked for, not on the one before it.
 - Left out: rename and delete (a browser deletes for good).
 - **Tests:** browser (failed on the old page): each menu, submenus, copy, save, keys, the window's edges. By hand: each of the 73 rows pressed once, no error.
+
+**D112. A README for the people who use nonomacs (user: "a beautiful README.md, just focus for end user"; "remove the 'fastest', and simplify description").**
+
+- What it does, how to start, search, right click, the useful keys, installing. Three screenshots, with drawn landscapes.
+- The notes for developers moved to `docs/DEVELOPMENT.md`.
+- The description, on GitHub and in the app's page and manifest: "Your photos at lightning speed, right in your browser. Nothing is uploaded."
