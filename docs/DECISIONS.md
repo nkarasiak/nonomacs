@@ -809,3 +809,12 @@ A held key paints 61 images in 2 s.
 - M still hides it (and shows it again), as does H for the image alone.
 - People who saved settings before get the new default too (settings version 4 drops their saved `pin`).
 - **Test (browser):** settings saved by an older version with the bar not pinned now come back pinned (failed on the old default). The other tests start unpinned, so the hiding bar stays covered.
+
+**D70. Mockup: three ASCII logos (user: "update the logo with ascii design").** `mockups/logo/`
+
+- Today's wordmark uses block characters (▄ █ ▀). The mockup shows three plain-ASCII banners (figlet fonts), in IBM Plex Mono and the same amber, on the landing and in the 32 px bar:
+  - **A · Standard:** the classic round banner, four lines;
+  - **B · Slant:** the same, leaning forward;
+  - **C · Small:** three lines.
+- **Finding:** at 32 px none of the banners stays readable in the bar, and B loses its bottom row. The page therefore also shows the bar with the name as bold amber text, plain or in brackets.
+- Waiting for the user's choice.
