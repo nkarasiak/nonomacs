@@ -910,8 +910,9 @@ const act = {
   enter: () => (S.viewing ? toggleFullscreen() : openViewer(S.sel)),
   escape: () => { if ($('#help').open) return; if (S.viewing) setViewing(false); else if (S.dir) closeFolder(); }, // one level back (D59)
   grid: () => (S.viewing ? setViewing(false) : openViewer(S.sel)),
-  zoomIn: () => { if (S.bmp) { S.view = V.zoomAt(S.view, 1.25, ...center()); draw(true); } },
-  zoomOut: () => { if (S.bmp) { S.view = V.zoomAt(S.view, 0.8, ...center()); draw(true); } },
+  zoomIn: () => { if (!S.viewing) tileZoom(1.2); else if (S.bmp) { S.view = V.zoomAt(S.view, 1.25, ...center()); draw(true); } },
+  zoomOut: () => { if (!S.viewing) tileZoom(1 / 1.2); else if (S.bmp) { S.view = V.zoomAt(S.view, 0.8, ...center()); draw(true); } },
+  tileAuto: () => tileZoom(0),
   fit: () => { S.view = V.reset(S.view); draw(true); },
   zoom100: () => { if (S.bmp) { S.view = Math.abs(V.zoomLevel(S.view) - 1) < 1e-9 ? V.reset(S.view) : V.setZoomLevel(S.view, 1, ...center()); draw(true); } },
   panLeft: () => { S.view = V.pan(S.view, 60, 0); draw(true); },
@@ -950,7 +951,7 @@ const KEYS = [
   [['Home'], 'first', 'First image'], [['End'], 'last', 'Last image'],
   [['PageDown'], 'skipNext', '10 images ahead'], [['PageUp'], 'skipPrev', '10 images back'],
   [['ArrowUp'], 'up', 'Zoom in (grid: row up)'], [['ArrowDown'], 'down', 'Zoom out (grid: row down)'],
-  [['+', '='], 'zoomIn', 'Zoom in', 'v'], [['-'], 'zoomOut', 'Zoom out', 'v'],
+  [['+', '='], 'zoomIn', 'Zoom in (grid: larger thumbnails)'], [['-'], 'zoomOut', 'Zoom out (grid: smaller thumbnails)'], [['0'], 'tileAuto', 'Automatic thumbnail size', 'h'],
   [['Ctrl+0'], 'fit', 'Fit to window', 'v'], [['Ctrl+1'], 'zoom100', 'Actual size (100 %)', 'v'],
   [['Ctrl+ArrowLeft', 'Ctrl+ArrowRight', 'Ctrl+ArrowUp', 'Ctrl+ArrowDown'], null, 'Pan', 'v'],
   [['Enter'], 'enter', 'Open image / full screen'], [['Escape'], 'escape', 'Back: image → folder → start'], [['T'], 'grid', 'Grid ↔ viewer'],
@@ -968,7 +969,7 @@ for (const [keys, a, , scope] of KEYS) for (const k of keys) keymap.set(k, [a ||
 
 function combo(e) {
   const key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
-  const symbol = e.key.length === 1 && !/[a-z0-9]/i.test(e.key); // '+', '?': Shift is part of typing them
+  const symbol = e.key.length === 1 && !/[a-z]/i.test(e.key); // '+', '?', and the digits of a French keyboard: Shift is part of typing them
   return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey && !symbol ? 'Shift+' : '') + key;
 }
 addEventListener('keydown', (e) => {
@@ -987,7 +988,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   const hit = keymap.get(combo(e));
-  if (!hit || (hit[1] === 'v' && !S.viewing)) return;
+  if (!hit || (hit[1] === 'v' && !S.viewing) || (hit[1] === 'h' && S.viewing)) return;
   e.preventDefault();
   S.t0 = performance.now();
   S.repeat = e.repeat;
@@ -1133,6 +1134,11 @@ function tileUi() { // the selected image, if in view, stays where it is while t
   thumbWas = thumbMax();
 }
 addEventListener('resize', tileUi);
+function tileZoom(f) { // + and - on the grid, within the slider's range; 0: back to automatic (D85)
+  if (!S.list.length) return;
+  $('#tile').value = f ? settings.tile * f : DEFAULTS.tile; // the slider rounds and limits it
+  settings.tile = +$('#tile').value; save(); tileUi();
+}
 $('#tile').oninput = (e) => { settings.tile = +e.target.value; save(); tileUi(); };
 $('#tile').onpointerup = (e) => e.target.blur(); // a mouse drag should not keep the keys
 $('#filter').oninput = () => applyList();

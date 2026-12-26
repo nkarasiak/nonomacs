@@ -944,4 +944,21 @@ A held key paints 61 images in 2 s.
   - **C, timeline:** a date rail replaces the scrollbar; the details panel is gone.
 - In all three, + and − change the thumbnail size, and 0 goes back to automatic.
 - G2 of D81 (a centred, capped grid) is dropped: it leaves the extra width empty. C takes its place.
-- Waiting for the user's choice.
+- **Outcome:** A (D84, D85).
+
+**D84. Folder page: thumbnails grow with the window (user chose prototype A).**
+
+- The row height is 8 % of the window's width, from 160 px (up to 2000 px wide, as before) to 300 px; 205 px at 2560.
+- The Thumbnail size slider works on top of that. Its default, 160, means automatic, so saved settings keep working.
+- The details panel grows from 300 to at most 400 px (15 % of the width).
+- Thumbnails are made at 640 px instead of 320 where the tiles need it: large screens, high-density screens, or a larger size chosen. Those in view are remade when the need grows.
+  - Measured on a 24 MP JPEG: 130 to 172 ms and 9 KB each at 320, 167 to 174 ms and 27 KB at 640. An ordinary screen stays at 320.
+- **Test (browser, failed on the old page):** 160 px tiles, 300 px panel and 320 px thumbnails at 1440; 205, 384 and 640 at 2560; the slider applies to both.
+- The browser tests take a PORT, so two runs can go side by side.
+
+**D85. Folder page: + and − change the thumbnail size, 0 goes back to automatic.**
+
+- Same range as the slider, which follows; the size is saved. The selected image stays where it is on screen.
+- In the viewer, + and − still zoom the image, and 0 does nothing.
+- Digits typed with Shift (French keyboards) now match their shortcuts, so Ctrl+0 and Ctrl+1 should work there too.
+- **Test (browser, failed on the old page):** each key, both limits, the saved value, the selected image's position, Shift+0, and + in the viewer.

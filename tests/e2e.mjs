@@ -999,6 +999,27 @@ try {
     assert.equal((await grid()).tile, '307px', 'the slider still sets the size, on top of that');
     await pG.setViewportSize({ width: 1440, height: 900 });
     assert.equal((await grid()).tile, '240px', 'back on an ordinary screen: the size chosen');
+
+    step = 'folder page: + and - change the thumbnail size, 0 goes back to automatic (D85)';
+    const press = async (k) => { await pG.keyboard.press(k); return pG.evaluate(() => [document.documentElement.style.getPropertyValue('--tile'), document.querySelector('#tile').value, JSON.parse(localStorage.getItem('nonomacs.settings')).tile].join(' ')); };
+    assert.equal(await press('0'), '160px 160 160', '0: automatic');
+    for (let i = 0; i < 24; i++) await pG.keyboard.press('ArrowRight');
+    const top = () => pG.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(document.querySelector('.tile.sel').getBoundingClientRect().top)))));
+    const y = await top();
+    assert.equal(await press('+'), '192px 192 192', '+: larger, saved, and the slider follows');
+    assert.ok(Math.abs(await top() - y) < 2, 'the selected image stays where it is');
+    assert.equal(await press('='), '232px 232 232', '= is + without Shift');
+    assert.equal(await press('-'), '192px 192 192', '-: smaller');
+    for (let i = 0; i < 8; i++) await pG.keyboard.press('-');
+    assert.equal(await press('-'), '96px 96 96', 'stops at the smallest');
+    for (let i = 0; i < 12; i++) await pG.keyboard.press('+');
+    assert.equal(await press('+'), '320px 320 320', 'stops at the largest');
+    await pG.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '0', shiftKey: true, bubbles: true }))); // a French keyboard types digits with Shift
+    assert.equal((await grid()).tile, '160px', 'Shift+0 typed as 0');
+    await pG.keyboard.press('Enter'); await pG.waitForFunction(() => window.nonomacs.S.viewing && window.nonomacs.S.bmp);
+    const k = () => pG.evaluate(() => window.nonomacs.S.view.k), k0 = await k();
+    await pG.keyboard.press('+'); assert.ok(await k() > k0, 'in the viewer + still zooms the image');
+    assert.equal(await press('0'), '160px 160 160', 'and leaves the thumbnails alone');
     await ctxG.close();
   }
 
