@@ -860,4 +860,17 @@ A held key paints 61 images in 2 s.
 - C's drawing (wide, low peaks and a small sun) is placed on a 16 × 16 grid, so that each of its blocks is one screen pixel at 16 px.
 - It keeps C's shape, is bigger and sharper than C, and lighter than C2.
 - The page shows C, C4 and C2 side by side, at 64 and 16 px.
-- Waiting for the user's go.
+- **Outcome:** the user chose C4 (D76).
+
+**D76. The app icon is C4, the pixel mountain and sun (user: "go for c4"). It replaces the pixel n (D72).**
+
+- `icons/icon.svg` is C's drawing on a 16 × 16 grid, amber on the dark background, so the 16 px tab icon is sharp: one block per screen pixel.
+- `icon-192.png` and `icon-512.png` are rendered from it, with purpose `any`.
+- Round launchers get their own copy, `icon-maskable-512.png` (purpose `maskable`), made from `icon-maskable.svg`: the same drawing at 70 %, so that the sun and the ground clear the safe circle (40 % of the width).
+- The full-size icon is no longer marked maskable, so it is never cut.
+- **Test (unit, failed on the D72 icon):**
+  - the icon is square, on a 16 × 16 grid, with a full dark background;
+  - the maskable copy is the same drawing, and every one of its blocks lies inside the safe circle;
+  - the manifest gives round launchers only the maskable copy;
+  - each PNG is the size the manifest states.
+- **Limit:** an installed app shows the new icon once the browser updates it, which can take up to a day.

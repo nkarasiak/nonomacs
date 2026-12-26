@@ -40,14 +40,20 @@ test('manifest is valid and its icons exist', () => {
   for (const i of m.icons) assert.ok(exists(i.src), i.src);
 });
 
-test('the icon is the pixel n (D72): square, dark, inside the round cut, PNGs at their stated sizes', () => {
+test('the icon is the pixel picture C4 (D76): square, dark, sharp at 16 px; the maskable copy fits the round cut', () => {
+  const rects = (svg) => [...svg.matchAll(/<rect x="(\d+)" y="(\d+)" width="1" height="1"\/>/g)].map((r) => [+r[1], +r[2]]);
   const svg = read('icons/icon.svg');
   assert.ok(!/\brx=/.test(svg), 'square corners, like the rest of the app');
-  assert.match(svg, /<rect width="64" height="64" fill="#18181B"\/>/, 'the dark background fills the square, so any cut shows it');
-  const px = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"\/>/g)].map((r) => r.slice(1).map(Number));
-  assert.equal(px.length, 11, 'the wordmark n: 11 pixels');
-  for (const [x, y, w, h] of px) for (const [cx, cy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) assert.ok(Math.hypot(cx - 32, cy - 32) <= 0.4 * 64 + 1e-9, `pixel at ${x},${y} leaves the maskable safe circle`);
-  for (const i of JSON.parse(read('manifest.webmanifest')).icons.filter((i) => i.type === 'image/png')) {
+  assert.match(svg, /viewBox="0 0 16 16"/, 'a 16 x 16 grid: one block per screen pixel in a 16 px tab');
+  assert.match(svg, /<rect width="16" height="16" fill="#18181B"\/>/, 'the dark background fills the square, so any cut shows it');
+  assert.ok(rects(svg).length > 40, 'the mountain and the sun');
+  const mask = read('icons/icon-maskable.svg'), [, tx, ty, k] = mask.match(/transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)"/).map(Number);
+  assert.deepEqual(rects(mask), rects(svg), 'the maskable copy is the same drawing');
+  for (const [x, y] of rects(mask)) for (const [cx, cy] of [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]) assert.ok(Math.hypot(tx + cx * k - 8, ty + cy * k - 8) <= 0.4 * 16 + 1e-9, `block ${x},${y} leaves the maskable safe circle`);
+  const icons = JSON.parse(read('manifest.webmanifest')).icons;
+  assert.ok(icons.some((i) => i.purpose === 'maskable' && i.src === 'icons/icon-maskable-512.png'), 'round launchers get the maskable copy');
+  assert.ok(!icons.some((i) => (i.purpose || 'any').includes('maskable') && i.src !== 'icons/icon-maskable-512.png'), 'the full-size icon is never cut round');
+  for (const i of icons.filter((i) => i.type === 'image/png')) {
     const d = readFileSync(new URL(i.src, root));
     assert.equal(`${d.readUInt32BE(16)}x${d.readUInt32BE(20)}`, i.sizes, i.src);
   }
