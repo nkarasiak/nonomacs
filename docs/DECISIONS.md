@@ -874,3 +874,14 @@ A held key paints 61 images in 2 s.
   - the manifest gives round launchers only the maskable copy;
   - each PNG is the size the manifest states.
 - **Limit:** an installed app shows the new icon once the browser updates it, which can take up to a day.
+
+**D77. Mockup: large screens (user: "the full width at landing page make the page way too at left").** `mockups/wide/`
+
+- The mockups are screenshots of the real app at 2560 × 1440, each with its layout applied.
+- Landing options:
+  - **A:** a centred column;
+  - **B:** a centred terminal window with a frame and a title line;
+  - **C:** centred, with text and wordmark that grow with the screen (capped).
+- Folder page: the thumbnails grow with the screen width (the slider still sets their size relative to that), and the details panel goes from 300 to 384 px.
+- The photo view and the help window already use the whole screen or sit centred.
+- Waiting for the user's choice.
