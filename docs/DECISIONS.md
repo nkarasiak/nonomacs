@@ -1006,3 +1006,12 @@ A held key paints 61 images in 2 s.
 **D90. Esc in a subfolder goes up one folder.** Before, it closed the folder and went to the start page (D59). From the top folder it still does.
 
 - **Test (browser, failed on the old code):** two folders deep, Esc three times: parent, top folder, start page.
+
+**D92. Hidden and empty subfolders don't show by default (user: "hide folders that start with '.', and ones without images").**
+
+- A subfolder shows, as a card and in the menu on the folder's name, when it or a folder inside it holds an image. Names that start with a dot are left out at every level, also from the counts.
+- View > Hidden and empty folders shows them all; the choice is saved, off by default.
+- Every subfolder is checked when a folder opens, by names only, up to the first image found. The page waits for it at most 120 ms, so the images rarely move down. With 1,260 folders: images after 150 ms, all checked after 490 ms (browser storage, not a real disk).
+- Not known, so shown: a folder that can't be read, or with no image in its first 300 folders ("Too deep to count").
+- An empty subfolder that gets images appears when the window gets the focus again; if they are in a folder inside it, when the folder is opened again.
+- **Tests:** unit (dot folders, stopping at the first image) and browser (failed on the old page): hidden, empty and nested empty folders, the menu entry both ways, an image copied into an empty subfolder.

@@ -47,14 +47,17 @@ export function groupBySize(items) {
 const sortDirs = (dirs) => dirs.sort((a, b) => naturalCompare(a.name, b.name));
 
 // What a subfolder's card shows (D89): how many images it holds, with those of its own subfolders, and the first one.
-// Names only, no file is opened. It stops after 300 folders, then `more` is true.
-export async function peek(dir, alive = () => true, left = { dirs: 300 }) {
-  left.dirs--;
+// Names only, no file is opened. It stops after `left` folders, then `more` is true; with `any`, at the first image found.
+// Folders whose name starts with a dot are left out, unless `dots` (D92).
+export async function peek(dir, alive = () => true, o = { left: 300 }) {
+  o.left--;
   const { files, dirs } = await (dir.scan || dir.list)();
   let first = files.reduce((a, b) => (a && naturalCompare(a.name, b.name) <= 0 ? a : b), null), count = files.length, more = false;
   for (const d of dirs) {
-    if (left.dirs <= 0 || !alive()) { more = true; break; }
-    const p = await peek(d, alive, left).catch(() => null); // an unreadable subfolder: count the others
+    if (o.any && first) break;
+    if (!o.dots && d.name[0] === '.') continue;
+    if (o.left <= 0 || !alive()) { more = true; break; }
+    const p = await peek(d, alive, o).catch(() => null); // an unreadable subfolder: count the others
     if (!p) continue;
     count += p.count; first ||= p.first; more ||= p.more;
   }

@@ -107,3 +107,15 @@ test('peek: images of a folder and its subfolders, the first one by name, no fil
   const bad = folder('Bad'); bad.values = async function* () { throw new Error('no'); };
   assert.equal((await peek(fromHandle(folder('Mix', bad, folder('Ok', file('o.jpg')))))).count, 1, 'an unreadable subfolder does not hide the others');
 });
+
+test('peek: dot folders are left out unless asked for; `any` stops at the first image (D92)', async () => {
+  const seen = [], file = (name) => ({ kind: 'file', name });
+  const folder = (name, ...kids) => ({ kind: 'directory', name, values: async function* () { seen.push(name); yield* kids; } });
+  const tree = fromHandle(folder('T', folder('.cache', file('t.jpg')), folder('A', file('a.jpg')), folder('B', file('b.jpg'))));
+  assert.equal((await peek(tree)).count, 2);
+  assert.equal((await peek(tree, undefined, { left: 300, dots: true })).count, 3);
+  seen.length = 0;
+  assert.equal((await peek(tree, undefined, { left: 300, any: true })).first.name, 'a.jpg');
+  assert.deepEqual(seen, ['T', 'A'], 'B is not read');
+  assert.equal((await peek(fromHandle(folder('Only', folder('.git', file('x.png')))))).count, 0);
+});

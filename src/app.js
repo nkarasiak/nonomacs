@@ -13,7 +13,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 // ---------- settings ----------
 const DEFAULTS = {
   keepZoom: V.KEEP.SAME_SIZE, smooth: false, checker: true, loop: true,
-  sort: 'date', desc: true, group: false, tile: 160, // newest first, not grouped (D38)
+  sort: 'date', desc: true, group: false, allDirs: false, tile: 160, // newest first, not grouped (D38)
   info: true, strip: false, overview: true, hist: true, file: true, exif: true, // strip: off, M shows it (D37)
   dInfo: false, pin: true, // viewer: details drawer closed (D25); the menu bar stays shown, M hides it (D69)
 };
@@ -44,6 +44,11 @@ async function openDir(dir, focus) { // focus: the name of the image to show fir
   let res;
   try { res = await dir.list(); } catch (e) { toast(`Can't read this folder: ${e.message}`); return; }
   if (token !== S.load) return;
+  const checked = checkDirs(res.dirs, () => token !== S.load);
+  if (res.dirs.length && !S.viewing && !focus) { // the folders are mostly known at once: a short wait, so the images don't move down
+    await Promise.race([checked, new Promise((r) => setTimeout(r, 120))]);
+    if (token !== S.load) return;
+  }
   dropFolder();
   S.dir = dir; S.dirs = res.dirs; S.sizeFilter = '';
   watchDir();
@@ -117,7 +122,10 @@ function watchDir() {
   watcher = w;
   w.observe(S.dir.handle).catch(() => { if (watcher === w) watcher = null; }); // not allowed here: the focus and timer fallback
 }
-addEventListener('focus', () => { if (!watcher) refreshDir(); });
+addEventListener('focus', () => {
+  if (!watcher) refreshDir();
+  const token = S.load; checkDirs(S.dirs, () => token !== S.load); // images copied into an empty subfolder meanwhile (D92)
+});
 setInterval(() => { if (!watcher && document.visibilityState === 'visible') refreshDir(); }, 5000);
 
 async function refreshDir() {
@@ -128,7 +136,7 @@ async function refreshDir() {
     const dir = S.dir, token = S.load;
     let res;
     try { res = await dir.list(); } catch { return; } // the folder is gone or no longer allowed: keep what is shown
-    if (token !== S.load) return;
+    if (token !== S.load || dir !== S.dir) return; // another folder was opened, or is opening
     const old = new Map(S.all.map((it) => [it.name, it])), added = [];
     const all = res.files.map((f) => {
       const it = old.get(f.name);
@@ -144,6 +152,7 @@ async function refreshDir() {
       if (e) { S.cache.delete(it); e.dead = true; if (e.bmp && e.bmp !== S.bmp) release(e.bmp); }
     }
     S.all = all; S.dirs = res.dirs.map((d) => S.dirs.find((o) => o.name === d.name) || d); // a known subfolder keeps its card
+    checkDirs(S.dirs, () => token !== S.load);
     applyList(); renderSide();
     if (S.viewing && cur && old.has(cur.name)) { // the shown image was deleted or changed
       const same = S.list.findIndex((x) => x.name === cur.name);
@@ -326,10 +335,11 @@ function renderSide() { // the folder crumb (parent, subfolders) and the size me
   f.replaceChildren();
   if (S.dir) {
     if (S.dir.parent) { const up = el('button', '', `${S.dir.parent.name} /`); up.title = 'Parent folder'; up.onclick = () => openDir(S.dir.parent); f.append(up); }
-    if (S.dirs.length) { // the folder's name is a menu of its subfolders
+    const dirs = shownDirs();
+    if (dirs.length) { // the folder's name is a menu of its subfolders
       const sel = el('select', 'mono'); sel.setAttribute('aria-label', 'Subfolders');
-      sel.append(new Option(S.dir.name, ''), ...S.dirs.map((d, i) => new Option(`${d.name}/`, String(i))));
-      sel.onchange = () => { if (sel.value) openDir(S.dirs[+sel.value]); };
+      sel.append(new Option(S.dir.name, ''), ...dirs.map((d, i) => new Option(`${d.name}/`, String(i))));
+      sel.onchange = () => { if (sel.value) openDir(dirs[+sel.value]); };
       f.append(sel);
     } else f.append(el('span', 'mono', S.dir.name));
     f.append(el('span', 'n', String(S.all.length)));
@@ -362,6 +372,19 @@ function tile(it) {
 
 // ---------- subfolders: a small card each, above the images (D89) ----------
 // the count and the first image are read when the card comes into view, two folders at a time
+const shownDirs = () => (settings.allDirs ? S.dirs : S.dirs.filter((d) => d.has && d.name[0] !== '.'));
+// Which subfolders hold images, themselves or deeper: only those show (D92). One found empty is looked at again, itself only.
+async function checkDirs(dirs, stale) {
+  if (settings.allDirs) return;
+  const todo = dirs.filter((d) => !d.has && d.name[0] !== '.');
+  await pool(todo, 2, async (d) => {
+    const again = d.has === false, p = await peek(d, () => !stale(), { left: again ? 1 : 300, any: true }).catch(() => null);
+    if (stale()) return;
+    d.has = !!p?.first || (!again && (!p || p.more)); // can't be read, or too deep to know: shown
+    if (d.has && S.dirs.includes(d)) scheduleList();
+  }, stale);
+  if (todo.length && !stale() && !S.all.length) scheduleList(); // the text of a page without images
+}
 const dirQueue = [];
 let dirBusy = 0;
 const dirIo = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { dirIo.unobserve(e.target); dirQueue.push(e.target.folder); pumpDirs(); } }, { rootMargin: '300px' });
@@ -375,9 +398,9 @@ function pumpDirs() {
 }
 async function fillCard(d) {
   const alive = () => S.dirs.includes(d), n = d.card.querySelector('small');
-  const p = await peek(d, alive).catch(() => null);
+  const p = await peek(d, alive, { left: 300, dots: settings.allDirs }).catch(() => null);
   if (!alive()) return;
-  n.textContent = p ? `${p.count}${p.more ? '+' : ''} image${p.count === 1 ? '' : 's'}` : "Can't be read";
+  n.textContent = p ? !p.count && p.more ? 'Too deep to count' : `${p.count}${p.more ? '+' : ''} image${p.count === 1 ? '' : 's'}` : "Can't be read";
   if (!p?.first) return;
   const bmp = await decode(p.first.open ? await p.first.open() : p.first, { resizeWidth: 160, resizeQuality: 'medium' });
   const c = d.card.querySelector('canvas');
@@ -398,7 +421,7 @@ function dirCard(d) {
 function renderGrid() {
   const grid = $('#grid'), focused = document.activeElement;
   grid.replaceChildren();
-  const dirs = S.sizeFilter ? [] : filterItems(S.dirs, $('#filter').value);
+  const dirs = S.sizeFilter ? [] : filterItems(shownDirs(), $('#filter').value);
   if (dirs.length) {
     const sec = el('section'), h = el('h3', '', 'Folders'), cards = el('div', 'subs');
     h.append(el('span', '', String(dirs.length)));
@@ -419,7 +442,7 @@ function renderGrid() {
     sec.append(tiles);
     grid.append(sec);
   }
-  if (S.dir && !S.list.length) grid.append(el('p', 'muted', S.all.length ? 'No image matches the filter.' : S.dirs.length ? 'No images directly in this folder.' : 'No images in this folder.'));
+  if (S.dir && !S.list.length) grid.append(el('p', 'muted', S.all.length ? 'No image matches the filter.' : shownDirs().length ? 'No images directly in this folder.' : S.dirs.some((d) => d.has === undefined && d.name[0] !== '.') ? 'Looking for images in the subfolders…' : 'No images in this folder.'));
   if (focused?.folder?.card.isConnected) focused.focus({ preventScroll: true }); // a redraw must not take the focus off a card
   markSel();
 }
@@ -1167,6 +1190,13 @@ $('#sizeSel').onchange = (e) => { S.sizeFilter = e.target.value; applyList(); e.
 document.addEventListener('click', (e) => { for (const d of document.querySelectorAll('details.menu[open]')) if (!d.contains(e.target) || e.target.closest('.pop button')) d.open = false; });
 $('#group').checked = settings.group;
 $('#group').onchange = (e) => { settings.group = e.target.checked; save(); applyList(); };
+$('#allDirs').checked = settings.allDirs;
+$('#allDirs').onchange = (e) => {
+  settings.allDirs = e.target.checked; save();
+  for (const d of S.dirs) d.card = null; // the counts change too
+  const token = S.load; checkDirs(S.dirs, () => token !== S.load);
+  applyList(); renderSide();
+};
 $('#tile').value = settings.tile;
 let thumbWas = 0;
 function tileUi() { // the selected image, if in view, stays where it is while the rows change
